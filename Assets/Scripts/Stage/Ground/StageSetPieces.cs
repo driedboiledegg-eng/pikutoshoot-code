@@ -33,7 +33,7 @@ public class StageSetPieces : MonoBehaviour
 
         foreach (StageSetPiece p in stage.setPieces)
         {
-            if (p.sprite == null) continue;
+            if (p.sprite == null || StageScenery.Active) continue;   // ★ 2026-12-25 1 枚に描いた背景の面では、置き物も絵の中
             SpriteRenderer sr = pieces.Place(p.sprite.name, p.sprite, origin + (Vector3)p.position, p.scale);
             sr.flipX = p.flipX;
             RenderLayers.Set(sr, p.onFloor ? FloorLayer : ObjectLayer);

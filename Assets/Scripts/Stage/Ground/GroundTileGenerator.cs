@@ -175,7 +175,9 @@ public class GroundTileGenerator : MonoBehaviour
         grid.cellSize = new Vector3(cellSize, cellSize, 0f);
         gridTransform = gridObj.transform;
 
-        for (int i = 0; i < layerSet.layers.Count; i++)
+        // ★ 2026-12-25 1 枚に描いた背景がある面は、タイルの層を作らずそれを流す（StageScenery）
+        if (StageScenery.Active) StageScenery.Spawn(gridTransform);
+        else for (int i = 0; i < layerSet.layers.Count; i++)
         {
             GroundLayerDef def = layerSet.layers[i];
 

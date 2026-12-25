@@ -222,7 +222,7 @@
 | 1 | 森の外の草原 | Ground_C2_Meadow | Objects_C2_Meadow | 18% | c2_meadow_standing_stone_00 |
 | 2 | 花の丘 | Ground_C2_Meadow | Objects_C2_Meadow | 18% | c2_meadow_signpost_00 |
 | 3 | 河原 | Ground_C2_River | Objects_C2_River | 16% | — |
-| 4 | 浅瀬の渡し | Ground_C2_River | Objects_C2_River | 16% | c2_river_post_00・c2_river_post_00・c2_river_post_00・c2_river_watch_post_00 |
+| 4 | 浅瀬の渡し | **1 枚に描いた背景**（`Assets/Resources/Scenery/C2_Stage04/strip.png`） | 絵の中 | — | 絵の中 |
 | 5 | 苔の森の入口 | Ground_C2_MossForest | Objects_C2_MossForest | 30% | — |
 | 6 | 森の小道 | Ground_C2_MossForest | Objects_C2_MossForest | 30% | — |
 | 7 | 樹上の見張り台 | Ground_C2_Treetop | Objects_C2_Treetop | 20% | c2_treetop_lookout_00 |

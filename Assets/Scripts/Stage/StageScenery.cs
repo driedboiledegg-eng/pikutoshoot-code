@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 1 枚に描いた流れる背景（2026-12-25。2 章 4 面「浅瀬の渡し」から。docs/WORLD_DECISIONS.md）
+//   Resources/Scenery/<面の名前>/ がある面だけ、地面のタイル・ばらまく地上物・決まった置き物の代わりに使う：
+//     strip.png  … 上下がつながる 1 枚絵（木・石碑・杭・縄まで描いてある。透明度＝水の深さ）
+//     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所
+//   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
+//   色と霧は絵の側で仕上げてあるので、背景の落ち着き（BackgroundCalm）は重ねない
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class StageScenery : MonoBehaviour
+{
+    const float Ppu = 32f;
+    const string Layer = "MidBackground";
+
+    // デバッグの画面で前の背景と比べる（0＝新しい背景、1＝前の背景）
+    const string PreviewKey = "SceneryPreview";
+    static int preview = -1;
+    public static int Preview
+    {
+        get { if (preview < 0) preview = DebugPanel.Enabled ? PlayerPrefs.GetInt(PreviewKey, 0) : 0; return preview; }
+        set { preview = value; PlayerPrefs.SetInt(PreviewKey, value); PlayerPrefs.Save(); }
+    }
+
+    // 今の面で使うか（面ごとに 1 回だけ調べる）
+    static StageData checkedStage;
+    static bool has;
+    static string Folder(StageData s) => "Scenery/" + s.name.Replace("(Clone)", "").Replace("_Data", "") + "/";
+    public static bool Active
+    {
+        get
+        {
+            StageData s = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+            if (s == null || Preview == 1) return false;
+            if (s != checkedStage) { checkedStage = s; has = Resources.Load<TextAsset>(Folder(s) + "layout") != null; }
+            return has;
+        }
+    }
+
+    class Prop { public Sprite sprite; public Vector2 pos; public bool flip, boat; }
+
+    readonly List<Prop> props = new List<Prop>();
+    readonly List<Object> made = new List<Object>();   // 自分で作った物（終わったら捨てる）
+    readonly SpriteRenderer[] strips = new SpriteRenderer[3];
+    readonly int[] tiles = { int.MinValue, int.MinValue, int.MinValue };
+    readonly List<Transform>[] boats = { new List<Transform>(), new List<Transform>(), new List<Transform>() };
+    static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView");
+    Vector2 origin;   // 0 枚目の絵の、下の真ん中（Grid の中の位置）
+    float length;     // 絵 1 枚の長さ（ユニット）
+    Camera cam;
+    MaterialPropertyBlock block;
+
+    // GroundTileGenerator が Grid を作った直後に呼ぶ
+    public static void Spawn(Transform grid)
+    {
+        if (!Active || grid == null) return;
+        StageScenery s = new GameObject("StageScenery").AddComponent<StageScenery>();
+        s.transform.SetParent(grid, false);
+        if (!s.Build(Folder(GameManager.Instance.currentStageData))) Destroy(s.gameObject);
+    }
+
+    bool Build(string folder)
+    {
+        Texture2D strip = Resources.Load<Texture2D>(folder + "strip");
+        Texture2D noise = Resources.Load<Texture2D>("Scenery/noise");
+        Shader shader = Resources.Load<Shader>("Scenery/StageScenery");
+        if (strip == null || noise == null || shader == null)
+        {
+            Debug.LogWarning($"StageScenery：{folder} の絵かシェーダーが読めません");
+            return false;
+        }
+        cam = Camera.main;
+        block = new MaterialPropertyBlock();
+        Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f);
+        length = strip.height / Ppu;
+
+        float start = 0f;
+        Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        foreach (string line in Resources.Load<TextAsset>(folder + "layout").text.Split('\n'))
+        {
+            string[] w = line.Trim().Split(' ');
+            if (w[0] == "strip") { start = Num(w[3]); continue; }
+            if (w.Length < 5) continue;
+            if (!sprites.TryGetValue(w[1], out Sprite sp)) sprites[w[1]] = sp = Make(Resources.Load<Texture2D>(folder + w[1]));
+            if (sp == null) continue;
+            props.Add(new Prop { sprite = sp, pos = new Vector2(Num(w[2]) - strip.width * 0.5f, strip.height - Num(w[3])) / Ppu, flip = w[4] == "1", boat = w[0] == "boat" });
+        }
+
+        // 自機の始まりの高さを、絵の「始まり」に合わせる。左右の真ん中はカメラの真ん中
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        Vector3 p = transform.InverseTransformPoint(player != null ? player.transform.position : Vector3.zero);
+        float cx = cam != null ? transform.InverseTransformPoint(cam.transform.position).x : 0f;
+        origin = new Vector2(cx, p.y - start / Ppu);
+
+        Sprite ground = Make(strip);
+        for (int i = 0; i < strips.Length; i++)
+        {
+            strips[i] = Add("Strip" + i, transform, ground, water, 0);
+            foreach (Prop o in props)
+            {
+                SpriteRenderer sr = Add(o.sprite.name, strips[i].transform, o.sprite, prop, 1);
+                sr.transform.localPosition = o.pos;
+                sr.flipX = o.flip;
+                sr.color = new Color(Mathf.Repeat(o.pos.x * 0.37f + o.pos.y * 0.13f, 1f), o.boat ? 0f : 1f, 0f, 1f);
+                if (o.boat) boats[i].Add(sr.transform);
+            }
+        }
+        LateUpdate();
+        return true;
+    }
+
+    static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+    Material Mat(Shader shader, Texture2D noise, float water)
+    {
+        Material m = new Material(shader);
+        m.SetTexture("_NoiseTex", noise);
+        m.SetFloat("_Water", water);
+        made.Add(m);
+        return m;
+    }
+
+    Sprite Make(Texture2D t)
+    {
+        if (t == null) return null;
+        Sprite s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0f), Ppu, 0, SpriteMeshType.FullRect);
+        s.name = t.name;
+        made.Add(s);
+        return s;
+    }
+
+    static SpriteRenderer Add(string name, Transform parent, Sprite sprite, Material m, int order)
+    {
+        SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
+        sr.transform.SetParent(parent, false);
+        sr.sprite = sprite;
+        sr.sharedMaterial = m;
+        RenderLayers.Set(sr, Layer);
+        sr.sortingOrder = order;
+        return sr;
+    }
+
+    void LateUpdate()
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null || block == null) return;
+        float half = cam.orthographicSize;
+        Vector3 c = cam.transform.position;
+        // 光と霧は画面に合わせる（見本の画面は 7×15.1 ユニット）
+        Shader.SetGlobalVector(ViewId, new Vector4(c.x - 3.5f, c.y + half, 15.125f / (half * 2f), 0f));
+
+        // 映っている所の絵を置く（k 枚目は strips[k を 3 で割った余り] を使う）
+        float bottom = transform.InverseTransformPoint(new Vector3(0f, c.y - half, 0f)).y - 1f - origin.y;
+        float top = bottom + half * 2f + 2f;
+        int first = Mathf.FloorToInt(bottom / length), last = Mathf.Min(Mathf.FloorToInt(top / length), first + strips.Length - 1);
+        float bob = Mathf.Round(Mathf.Sin(Time.time * 0.7f) * 0.8f) / Ppu;
+        for (int i = 0; i < strips.Length; i++)
+        {
+            int k = first + (((i - first) % strips.Length) + strips.Length) % strips.Length;
+            bool show = k <= last;
+            if (strips[i].gameObject.activeSelf != show) strips[i].gameObject.SetActive(show);
+            if (!show) continue;
+            if (tiles[i] != k)
+            {
+                tiles[i] = k;
+                strips[i].transform.localPosition = new Vector3(origin.x, origin.y + k * length, 0f);
+                strips[i].GetPropertyBlock(block);
+                block.SetFloat(TileId, k);
+                strips[i].SetPropertyBlock(block);
+            }
+            int n = 0;
+            foreach (Prop o in props)
+                if (o.boat) boats[i][n++].localPosition = new Vector3(o.pos.x, o.pos.y - bob, 0f);
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (Object o in made) if (o != null) Destroy(o);
+    }
+}

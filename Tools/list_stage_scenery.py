@@ -150,6 +150,11 @@ def write_doc(gm, chapters):
         out += ["| 面 | ステージ | 地面の層 | 地上物の組 | 置く確率 | 置き物 |", "|---|---|---|---|---|---|"]
         for f, s in st:
             n = re.search(r"Stage(\d+)", f)
+            # ★ 2026-12-25 1 枚に描いた背景（StageScenery）がある面は、タイル・地上物・置き物の代わりにそれを使う
+            strip = "Assets/Resources/Scenery/" + f.replace("_Data.asset", "")
+            if os.path.exists(os.path.join(ROOT, strip, "layout.txt")):
+                out.append(f"| {int(n.group(1)) if n else '?'} | {s['name']} | **1 枚に描いた背景**（`{strip}/strip.png`） | 絵の中 | — | 絵の中 |")
+                continue
             obj = read_objects(s["objects"], gm) if s["objects"] else None
             lay = read_layers(s["layers"], gm) if s["layers"] else None
             pieces = "・".join(short(p["sprite"]) for p in s["pieces"]) or "—"

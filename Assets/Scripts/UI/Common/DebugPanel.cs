@@ -26,7 +26,7 @@ public class DebugPanel : MonoBehaviour
 
     const int SortingOrder = 310;   // 設定画面（300）より手前
     const float PanelWidth = 880f;
-    const float PanelHeight = 2060f;   // ★ 2026-12-24 弓長・弓兵の見た目の分（前は 1890。低い画面では縮めて収める）   // ★ 2026-12-21 背景の見え方の切り替えの分（前は 1710）   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
+    const float PanelHeight = 2230f;   // ★ 2026-12-25 浅瀬の渡しの背景の分（前は 2060）   // ★ 2026-12-24 弓長・弓兵の見た目の分（前は 1890。低い画面では縮めて収める）   // ★ 2026-12-21 背景の見え方の切り替えの分（前は 1710）   // ★ 2026-11-01 刻印のカケラのボタンを足した分。2026-11-18 1 章コンプリートのボタンの分
     const string HomeScene = "Home";
 
     // たくさん：困らない量
@@ -169,6 +169,23 @@ public class DebugPanel : MonoBehaviour
             {
                 CodeFigureView.Preview = v;
                 Say("弓長・弓兵の見た目：" + label + "（次の戦闘から）", true);
+            });
+            UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
+        }
+
+        y += 100f;
+
+        // ★ 2026-12-25 2 章 4 面の新しい背景（StageScenery。次の戦闘から効く）
+        Heading(pr, "浅瀬の渡しの背景（次の戦闘から）", y);
+        y += 70f;
+        string[] sceneries = { "新", "前" };
+        for (int i = 0; i < sceneries.Length; i++)
+        {
+            int v = i; string label = sceneries[i];
+            Button b = NewButton(pr, label, StageScenery.Preview == v ? UITheme.Good : UITheme.PanelRaised, 28f, () =>
+            {
+                StageScenery.Preview = v;
+                Say("浅瀬の渡しの背景：" + label + "（次の戦闘から）", true);
             });
             UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
         }

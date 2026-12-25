@@ -25,6 +25,7 @@ public static class BackgroundCalm
         {
             StageData s = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
             if (s == null) return 1f;
+            if (StageScenery.Active) return 0f;   // ★ 2026-12-25 絵の側で仕上げてある
             if (s.backgroundCalm >= 0f) return s.backgroundCalm;
             return s.name.StartsWith("C2_") ? Chapter2Default : 1f;
         }

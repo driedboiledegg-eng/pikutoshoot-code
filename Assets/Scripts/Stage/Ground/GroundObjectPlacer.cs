@@ -59,6 +59,8 @@ public class GroundObjectPlacer : MonoBehaviour
 
     void Start()
     {
+        if (StageScenery.Active) { enabled = false; return; }   // ★ 2026-12-25 1 枚に描いた背景の面では、ばらまかない
+
         cam = Camera.main;
         if (ground == null) ground = GetComponent<GroundTileGenerator>();
         if (ground == null) ground = FindObjectOfType<GroundTileGenerator>();
