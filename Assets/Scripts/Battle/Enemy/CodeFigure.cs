@@ -53,6 +53,7 @@ public abstract class CodeFigure
         public double sinceAim, sinceRelease, sinceLower;   // 構え始め・放った・弓を下ろした時からの秒
         public bool leap, kneel;                        // 跳んでいる・片膝
         public bool volley, volleyFired; public double volleyWind, sinceVolley;   // 矢雨
+        public bool melee; public double sinceStrike;   // 近接の攻撃の最中・一撃が当たる瞬間からの秒
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
     // 描く 1 枚。同じなら描き直さない
@@ -84,7 +85,7 @@ public abstract class CodeFigure
     // 先に描いておく姿勢（立つ・歩く・構える・放つ・下ろす。重い敵は矢雨・跳ぶ・倒れるも）
     public System.Collections.Generic.IEnumerable<Input> CommonInputs()
     {
-        Input n = new Input { dead = -1, sinceAim = 9, sinceRelease = 9, sinceLower = 9, sinceVolley = 9, want = .84 }, i;
+        Input n = new Input { dead = -1, sinceAim = 9, sinceRelease = 9, sinceLower = 9, sinceVolley = 9, sinceStrike = 9, want = .84 }, i;
         for (double t = 0; t < 5.2; t += .05) { i = n; i.idle = t; yield return i; }
         for (int k = 0; k < Phases * 2; k++) { i = n; i.walking = true; i.distance = k * StepDots; yield return i; }
         for (double t = 0; t < .5; t += .04) { i = n; i.sinceLower = t; yield return i; }
@@ -94,6 +95,7 @@ public abstract class CodeFigure
             for (double q = 0; q <= 1; q += .05) { i = n; i.want = want; i.aiming = true; i.pull = q; yield return i; }
             for (double t = 0; t < .5; t += .03) { i = n; i.want = want; i.aiming = true; i.sinceRelease = t; yield return i; }
         }
+        for (double t = 0; t < .4; t += .04) { i = n; i.melee = true; i.sinceStrike = t; yield return i; i.sinceStrike = 9; i.sinceAim = t; yield return i; }
         for (double t = 0; t < (HasDeathAct ? 2.6 : .35); t += .05) { i = n; i.dead = t; yield return i; }
         if (!Heavy) yield break;
         i = n; i.leap = true; yield return i;

@@ -87,6 +87,9 @@ public class EnemyVisualController : MonoBehaviour
         public TrailRenderer trail;
         public float draw;             // 弓を引き絞っている量（0〜1。部品に分けた敵が弦を引く手に使う）
         public int shots;              // ★ 2026-12-08 撃った回数（手引書の左右交互）
+        public float windup;           // ★ 2026-12-25 遠距離の構えの進み（0〜1。弓でなくても入る。コードで描く敵が読む）
+        public bool swinging;          // ★ 2026-12-25 近接の動きの最中
+        public float struckAt = -10f;  // ★ 2026-12-25 近接の一撃の瞬間（Time.time）
     }
     readonly List<HeldWeapon> heldWeapons = new List<HeldWeapon>();
     ParticleSystem footMist;
@@ -138,6 +141,14 @@ public class EnemyVisualController : MonoBehaviour
     [System.NonSerialized] public bool stayStuck;
     public SpriteRenderer GetHeldWeaponRenderer(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].renderer : null;
     public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
+    // ★ 2026-12-25 コードで描く敵（CodeFigureView）が体の形を選ぶのに読む
+    public float GetHeldWindup(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].windup : 0f;
+    public bool GetHeldSwing(int i, out float struckAt)
+    {
+        bool any = i >= 0 && i < heldWeapons.Count;
+        struckAt = any ? heldWeapons[i].struckAt : -10f;
+        return any && heldWeapons[i].swinging;
+    }
     public float GetHeldWeaponDraw(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].draw : 0f;
 
     // ★ 2026-10-31 スキルを選んでいる間、効き目が届く敵を白く点滅させる（SkillTargetHighlight が毎フレーム呼ぶ。呼ばれなくなると消える）
@@ -511,11 +522,13 @@ public class EnemyVisualController : MonoBehaviour
                 if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, t.position); }
                 if (!star && hold >= RangedPose.StarCueHold) { star = true; RangedPose.StarCue(d, t.position, a, true); }   // ★ 2026-12-15 星穿ちの長弓
                 Apply(pose, along, spin, a);
+                held.windup = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime));
                 if (d.rangedMotion == RangedMotion.Draw) held.draw = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime)) * drawDepth;
                 yield return null;
             }
             if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
             held.draw = 0f;
+            held.windup = 0f;
             release(t.position);
             RangedPose.FireCue(t);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
             held.shots++;
@@ -561,6 +574,7 @@ public class EnemyVisualController : MonoBehaviour
         }
 
         held.draw = 0f;
+        held.windup = 0f;
         held.busy = false;
         SetHeldAttackLook(held, false);
     }
@@ -583,6 +597,7 @@ public class EnemyVisualController : MonoBehaviour
                                                     System.Func<bool> strike, bool defend)
     {
         held.busy = true;
+        held.swinging = true;
         SetHeldAttackLook(held, true);   // ★ 2026-11-08 攻撃中だけ attackSprite（開いた本・広がる血）
         Transform t = held.renderer.transform;
         Vector3 holdScale = t.localScale;
@@ -630,6 +645,7 @@ public class EnemyVisualController : MonoBehaviour
         // ★ 一撃：届く所にいれば当てる（飛びかかった後に相手が離れていたら空振り）
         System.Func<bool> strikeOrWave = () =>
         {
+            held.struckAt = Time.time;
             if (!defend && Vector2.Distance(transform.position, RealTarget()) > reach + 0.6f) return false;
             return strike();
         };
@@ -726,6 +742,7 @@ public class EnemyVisualController : MonoBehaviour
         if (lunge != Vector3.zero) yield return MoveBody(-lunge, Mathf.Clamp(lunge.magnitude * 0.09f, 0.12f, 0.3f));
         if (controller != null) controller.PauseMovement(0f);
         held.busy = false;
+        held.swinging = false;
         SetHeldAttackLook(held, false);
     }
 

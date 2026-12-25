@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-12-24 コードで描く人型の敵（浅瀬の弓長・エルフの弓兵。docs/WORLD_DECISIONS.md「Unity での試し」）
+// ★ 2026-12-24 コードで描く人型の敵（浅瀬の弓長・エルフの弓兵・斥候・槍衛士・見習い術士。docs/WORLD_DECISIONS.md「Unity での試し」）
 //
 // ・今の部品の絵・目・手に持った弓を隠し（消さない）、CodeFigure が描いた絵を同じ場所に出す
 // ・動き・攻撃・当たり判定・スキルは今のまま。今の状態（歩き・弓の引き・跳ぶ・片膝・矢雨・倒れる）を CodeFigure.Input にして渡す
@@ -51,6 +51,9 @@ public class CodeFigureView : MonoBehaviour
         {
             case "浅瀬の弓長": f = new HeronFigure(); break;
             case "エルフの弓兵": f = new ArcherFigure(); break;
+            case "エルフの斥候": f = new ScoutFigure(); break;
+            case "エルフの槍衛士": f = new ReedSpearFigure(); break;
+            case "エルフの見習い術士": f = new MushroomMageFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -74,7 +77,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, walkTimer, want, jump;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, walkTimer, want, jump, meleeAt = -10f;
     bool aiming;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed;
@@ -181,7 +184,7 @@ public class CodeFigureView : MonoBehaviour
         if (input.volley && parts.PoseReleased && !input.volleyFired) volleyAt = clock;
         input.volleyFired = input.volley && parts.PoseReleased;
         input.volleyWind = parts.PoseWind;
-        float pull = input.volley ? 0f : parts.actActive && parts.actBowPull >= 0f ? parts.actBowPull : visual.GetHeldWeaponDraw(0);
+        float pull = input.volley ? 0f : parts.actActive && parts.actBowPull >= 0f ? parts.actBowPull : Mathf.Max(visual.GetHeldWeaponDraw(0), visual.GetHeldWindup(0));   // 杖は引かないので、構えの進みを読む
         if (lastDraw > 0.35f && pull <= 0.01f && !input.volley) { releasedAt = clock; holdUntil = clock + HoldAfterShot; }
         if (pull > 0.01f) holdUntil = Mathf.Max(holdUntil, clock + 0.12f);
         lastDraw = pull;
@@ -189,17 +192,21 @@ public class CodeFigureView : MonoBehaviour
         if (now && !aiming) aimAt = clock;
         if (!now && aiming) loweredAt = clock;
         aiming = now;
+        bool melee = visual.GetHeldSwing(0, out float struck);   // 近接：構え → 一撃の瞬間に突き切る
+        if (melee && !input.melee) meleeAt = clock;
+        if (!melee && input.melee) loweredAt = clock;
+        input.melee = melee; input.sinceStrike = Time.time - struck;
 
         // 向き：構えている間は、自機が大きく反対へ回った時だけ変える
         if (!input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) side = to.x < 0f ? 1f : -1f;
         float goal = Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(0.1f, Mathf.Abs(to.x))), -1.1f, 1.15f);
         if ((!aiming || pull > 0.01f) && Mathf.Abs(goal - want) > 0.1f) want = goal;   // 少しのずれでは弓を動かさない
 
-        input.walking = speed > 0.15f && !input.leap && !input.kneel;
-        if (input.walking || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
+        input.walking = speed > 0.15f && !input.leap && !input.kneel && !melee;
+        if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
         input.time = clock; input.idle = clock - idleAt;
         input.aiming = aiming; input.pull = pull; input.want = want;
-        input.sinceAim = clock - aimAt; input.sinceRelease = clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
+        input.sinceAim = clock - (melee ? meleeAt : aimAt); input.sinceRelease = clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
     }
 
     void Place(float dt)
