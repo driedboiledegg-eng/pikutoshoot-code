@@ -144,6 +144,8 @@ def size_for(path):
                 return "1024x1536"
             return "1024x1024"
     p = path.lower()
+    if "/figures/" in p and "base" not in p:   # ★ 2026-12-25 姿勢を 3×2 に並べたシート
+        return "1536x1024"
     if "/stages/" in p or "/weapons/" in p or "/skills/" in p or "special_objects" in p or "/objects/" in p:
         return "1536x1024"
     if "portrait" in p:

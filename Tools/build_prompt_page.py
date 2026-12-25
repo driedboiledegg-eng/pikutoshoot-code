@@ -6,17 +6,27 @@
 #   使い方：python3 Tools/build_prompt_page.py（引数なしで 2章・1章の直しと武器の動きの文書）
 #   出力：ArtSource/work/prompt_library.html
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-import html, importlib.util, json, os, sys
+import base64, html, importlib.util, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"FIGURE_ART_PROMPTS.md": "イラスト版の弓長・弓兵（まず基準の 2 枚）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+
+
+def pose_images(refs):
+    """★ 2026-12-25 姿勢の見本（コードで描いた絵）は、別の端末でも保存できるように、ページの中に絵ごと入れる"""
+    out = []
+    for r in refs:
+        f = os.path.join(ROOT, r)
+        if "/figures/pose/" in r and os.path.exists(f):
+            out.append("data:image/png;base64," + base64.b64encode(open(f, "rb").read()).decode())
+    return out
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))
@@ -28,7 +38,7 @@ def main():
             old = os.path.join(ROOT, path[:-4] + "_old.png")
             if done and os.path.exists(old) and os.path.getsize(old) == os.path.getsize(os.path.join(ROOT, path)):
                 done = False
-            items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "prompt": prompt, "done": done})
+            items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "pose": pose_images(refs), "prompt": prompt, "done": done})
         groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
     data = json.dumps(groups, ensure_ascii=False)
     page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/"))
@@ -38,8 +48,11 @@ def main():
     print("書き出した：", os.path.relpath(out, ROOT), sum(len(g["items"]) for g in groups), "枚")
 
 
-TEMPLATE = r"""<title>ピクトシュート 生成プロンプト</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+TEMPLATE = r"""<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ピクトシュート 生成プロンプト</title>
+<meta name="claude:search" content="ゲームの絵を生成するためのプロンプト集。文書ごとに並んだプロンプトをコピーし、置き場所と見本の絵を確かめられる。姿勢の見本の画像も保存できる。">
+<style>body{margin:0}img{max-width:100%}*{box-sizing:border-box}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1+Code:wght@400;600&display=swap">
 <style>
 /* 作業台の帳面：暗い木の机に、写す紙が並ぶ。紙ごとにコピーのボタン */
@@ -62,6 +75,7 @@ h2{font-family:var(--display);font-size:1.2rem;margin:8px 0 0}
 .head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
 .name{font-family:var(--mono);font-weight:600;font-size:1rem;word-break:break-all}
 .meta{color:var(--sub);font-size:.8rem;font-family:var(--mono);word-break:break-all}
+.pose{margin:10px 0}.pose img{display:block;width:100%;max-width:480px;height:auto;image-rendering:pixelated}.pose figcaption{font-size:.8rem;color:var(--sub)}
 .refs{font-size:.8rem;color:var(--sub)} .refs code{font-family:var(--mono);background:var(--code);padding:1px 4px;border-radius:3px;word-break:break-all}
 pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:4px;padding:10px;font-family:var(--mono);font-size:.78rem;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -96,6 +110,7 @@ function render(){
       h += `<div class="card ${d?"done":""}"><div class="head"><span class="name">${esc(it.name)}</span>${it.done?'<span class="tag">取り込み済み</span>':""}</div>
       <div class="meta">保存先：${esc(it.path)}　大きさ：${esc(it.size)}</div>
       ${it.refs.length?`<div class="refs">見本：${it.refs.map(r=>`<code>${esc(r)}</code>`).join(" ")}</div>`:""}
+      ${(it.pose||[]).map(u=>`<figure class="pose"><img src="${u}" alt="姿勢の見本"><figcaption>姿勢の見本（長押し・右クリックで保存して、一緒に渡す）</figcaption></figure>`).join("")}
       <pre id="p-${esc(it.name)}">${esc(it.prompt)}</pre>
       <div class="row"><button class="copy" data-n="${esc(it.name)}">コピー</button>
       <label class="chk"><input type="checkbox" id="c-${esc(it.name)}" data-c="${esc(it.name)}" ${done[it.name]?"checked":""}>済</label></div></div>`;
