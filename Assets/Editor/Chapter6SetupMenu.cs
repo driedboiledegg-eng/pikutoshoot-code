@@ -138,15 +138,15 @@ public static class Chapter6SetupMenu
         GameObject whiteDrummer = k.Enemy("正義の鼓手", "c6_white_drummer", "Profile_C6WhiteDrummer", EnemyClass.C, 80f, 0.5f, 9f, 22, 2f, Kd, eMercCrossbow, null);
         GameObject dog = k.Enemy("港の番犬", "c6_harbor_dog", "Profile_C6HarborDog", EnemyClass.C, 85f, 1.0f, 11f, 10, 2f, Ch, null, null);
         GameObject seagull = k.Enemy("かもめ", "c6_seagull", "Profile_C6Seagull", EnemyClass.C, 40f, 1.0f, 7f, 8, 1f, Zz, null, null);
-        GameObject redOfficer = k.Enemy("実力主義の幹部", "c6_red_officer", "Profile_C6RedOfficer", EnemyClass.B, 420f, 0.7f, 17f, 70, 6f, Ch, null, eWarAxe, o => { Big(o, 0.42f); Hold(o, medal); });
-        GameObject blueOfficer = k.Enemy("少数精鋭の幹部", "c6_blue_officer", "Profile_C6BlueOfficer", EnemyClass.B, 360f, 0.7f, 18f, 70, 5f, St, null, null, o => { Big(o, 0.4f); Hold(o, hourglass); });
-        GameObject blackOfficer = k.Enemy("隠密の幹部", "c6_black_officer", "Profile_C6BlackOfficer", EnemyClass.B, 340f, 0.85f, 17f, 80, 4f, Kd, null, null, o => { Big(o, 0.4f); Hold(o, keyRing); });
-        GameObject whiteOfficer = k.Enemy("正義の幹部", "c6_white_officer", "Profile_C6WhiteOfficer", EnemyClass.B, 460f, 0.55f, 16f, 80, 10f, Kd, null, null, o => { Big(o, 0.42f); Hold(o, mirror); });
+        GameObject redOfficer = k.Enemy("実力主義の幹部", "c6_red_officer", "Profile_C6RedOfficer", EnemyClass.A, 420f, 0.7f, 17f, 70, 6f, Ch, null, eWarAxe, o => { Big(o, 0.42f); Hold(o, medal); });
+        GameObject blueOfficer = k.Enemy("少数精鋭の幹部", "c6_blue_officer", "Profile_C6BlueOfficer", EnemyClass.A, 360f, 0.7f, 18f, 70, 5f, St, null, null, o => { Big(o, 0.4f); Hold(o, hourglass); });
+        GameObject blackOfficer = k.Enemy("隠密の幹部", "c6_black_officer", "Profile_C6BlackOfficer", EnemyClass.A, 340f, 0.85f, 17f, 80, 4f, Kd, null, null, o => { Big(o, 0.4f); Hold(o, keyRing); });
+        GameObject whiteOfficer = k.Enemy("正義の幹部", "c6_white_officer", "Profile_C6WhiteOfficer", EnemyClass.A, 460f, 0.55f, 16f, 80, 10f, Kd, null, null, o => { Big(o, 0.42f); Hold(o, mirror); });
         GameObject redLeader = k.Enemy("実力主義の団長", "c6_red_leader", "Profile_C6RedLeader", EnemyClass.B, 560f, 0.7f, 20f, 100, 8f, Ch, null, eTwinGreat, o => Big(o, 0.44f));
         GameObject blackLeader = k.Enemy("隠密の団長", "c6_black_leader", "Profile_C6BlackLeader", EnemyClass.B, 440f, 0.9f, 19f, 100, 5f, Kd, eShadow, null, o => Big(o, 0.42f));
         GameObject whiteLeader = k.Enemy("正義の団長", "c6_white_leader", "Profile_C6WhiteLeader", EnemyClass.B, 600f, 0.55f, 18f, 100, 12f, St, null, eJudgment, o => Big(o, 0.44f));
         GameObject blueLeader = k.Enemy("少数精鋭の団長", "c6_blue_leader", "Profile_C6BlueLeader", EnemyClass.B, 500f, 0.75f, 21f, 100, 7f, Kd, eThousand, null, o => Big(o, 0.44f));
-        GameObject master = k.Enemy("商会の会長", "c6_guild_master", "Profile_C6GuildMaster", EnemyClass.A, 700f, 0.3f, 10f, 200, 6f, Kd, null, null, o => { Big(o, 0.46f); Hold(o, necklace); });
+        GameObject master = k.Enemy("商会の会長", "c6_guild_master", "Profile_C6GuildMaster", EnemyClass.S, 700f, 0.3f, 10f, 200, 6f, Kd, null, null, o => { Big(o, 0.46f); Hold(o, necklace); });
         k.Portrait("Profile_C6GuildMaster", "guild_master");
         foreach (string p in new[] { "Profile_C6RedOfficer", "Profile_C6BlackOfficer", "Profile_C6GuildMaster" }) Entrance(p);
 

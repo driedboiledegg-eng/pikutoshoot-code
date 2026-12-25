@@ -131,10 +131,10 @@ public static class Chapter10SetupMenu
         GameObject healingSpirit = k.Enemy("癒しの精霊", "c10_healing_spirit", "Profile_C10HealingSpirit", EnemyClass.C, 230f, 0.5f, 18f, 44, 5f, Kd, eMoon, null);
         GameObject researcher = k.Enemy("暴走の研究員", "c10_overload_researcher", "Profile_C10OverloadResearcher", EnemyClass.C, 200f, 0.5f, 22f, 44, 3f, Kd, eMeteor, null);
         GameObject caller = k.Enemy("精霊の呼び手", "c10_spirit_caller", "Profile_C10SpiritCaller", EnemyClass.C, 210f, 0.5f, 20f, 46, 3f, Kd, eStardust, null);
-        GameObject neptune = k.Enemy("海王星の精霊", "c10_neptune_spirit", "Profile_C10Neptune", EnemyClass.B, 1300f, 0.55f, 30f, 150, 12f, Kd, eNeptune, null, o => Big(o, 0.46f));
-        GameObject uranus = k.Enemy("天王星の精霊", "c10_uranus_spirit", "Profile_C10Uranus", EnemyClass.B, 1200f, 0.6f, 30f, 150, 10f, Kd, eUranus, null, o => Big(o, 0.46f));
-        GameObject saturn = k.Enemy("褐羽", "c10_saturn_spirit", "Profile_C10Saturn", EnemyClass.B, 1800f, 0.4f, 28f, 180, 16f, Kd, eSaturn, null, o => Big(o, 0.5f));
-        GameObject sun = k.Enemy("白陽", "c10_sun_spirit", "Profile_C10Sun", EnemyClass.A, 3000f, 0.7f, 40f, 360, 16f, Ch, null, eSunClaws, o => { Big(o, 0.5f); Hold(o, core); });
+        GameObject neptune = k.Enemy("海王星の精霊", "c10_neptune_spirit", "Profile_C10Neptune", EnemyClass.A, 1300f, 0.55f, 30f, 150, 12f, Kd, eNeptune, null, o => Big(o, 0.46f));
+        GameObject uranus = k.Enemy("天王星の精霊", "c10_uranus_spirit", "Profile_C10Uranus", EnemyClass.A, 1200f, 0.6f, 30f, 150, 10f, Kd, eUranus, null, o => Big(o, 0.46f));
+        GameObject saturn = k.Enemy("褐羽", "c10_saturn_spirit", "Profile_C10Saturn", EnemyClass.A, 1800f, 0.4f, 28f, 180, 16f, Kd, eSaturn, null, o => Big(o, 0.5f));
+        GameObject sun = k.Enemy("白陽", "c10_sun_spirit", "Profile_C10Sun", EnemyClass.S, 3000f, 0.7f, 40f, 360, 16f, Ch, null, eSunClaws, o => { Big(o, 0.5f); Hold(o, core); });
         LinkLives(neptune, uranus);
         k.Portrait("Profile_C10Sun", "hakuyo"); k.Portrait("Profile_C10Saturn", "katsuha");
         foreach (string p in new[] { "Profile_C10Neptune", "Profile_C10Saturn", "Profile_C10Sun" }) Entrance(p);

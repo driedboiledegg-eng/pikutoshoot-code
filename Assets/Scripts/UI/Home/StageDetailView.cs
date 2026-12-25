@@ -545,6 +545,7 @@ public class StageDetailView : MonoBehaviour
     {
         switch (cls)
         {
+            case "SSS":
             case "S": return new Color32(0xE8, 0x4A, 0x3C, 0xFF);
             case "A": return new Color32(0xF0, 0x8A, 0x3C, 0xFF);
             case "B": return new Color32(0xE0, 0xB8, 0x4A, 0xFF);
@@ -589,7 +590,7 @@ public class StageDetailView : MonoBehaviour
     // 脅威の順位（小さいほど強い）。物語のデータが無い敵は、ボスなら A、ほかは C と同じ
     static int ThreatRank(EncyclopediaDatabase.EnemyEntry e)
     {
-        if (e.profile != null) return (int)e.profile.enemyClass;
+        if (e.profile != null) return Threat.Order(e.profile.enemyClass);
         return e.isBoss ? (int)EnemyClass.A : (int)EnemyClass.C;
     }
 

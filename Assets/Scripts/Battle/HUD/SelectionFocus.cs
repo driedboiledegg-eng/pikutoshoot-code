@@ -237,7 +237,7 @@ public class SelectionFocus : MonoBehaviour
             float k = 1.28f / h;
             portrait.transform.localScale = Vector3.one * k;
             portrait.transform.localPosition = new Vector3(-0.04f, 0.32f, 0f) - p.portrait.bounds.center * k;
-            portraitSecret = p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A;
+            portraitSecret = Threat.IsBoss(p.enemyClass);
             nextPeek = Time.unscaledTime + Random.Range(1f, 3f);
         }
     }

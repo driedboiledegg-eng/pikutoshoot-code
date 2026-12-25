@@ -171,15 +171,15 @@ public static class Chapter5SetupMenu
         GameObject shootingPupil = k.Enemy("射撃の門下生", "c5_shooting_pupil", "Profile_C5ShootingPupil", EnemyClass.C, 60f, 0.55f, 10f, 20, 1f, Kd, eBow, null);
         GameObject owl = k.Enemy("使い魔の梟", "c5_familiar_owl", "Profile_C5FamiliarOwl", EnemyClass.C, 40f, 0.9f, 7f, 10, 1f, EnemyMovementType.Zigzag, null, null);
         // 中ボス①：冒険者パーティ（剣士を倒せばクリア）
-        GameObject pSwordsman = k.Enemy("冒険者の剣士", "c5_party_swordsman", "Profile_C5PartySwordsman", EnemyClass.B, 360f, 0.8f, 15f, 60, 5f, Ch, null, eAdventurerSword, o => Big(o, 0.4f));
-        GameObject pMage = k.Enemy("冒険者の魔法使い", "c5_party_mage", "Profile_C5PartyMage", EnemyClass.B, 220f, 0.5f, 16f, 50, 2f, Kd, eGuardianStaff, null, o => { Big(o, 0.38f); Hold(o, spectacles); });
-        GameObject pPriest = k.Enemy("冒険者の僧侶", "c5_party_priest", "Profile_C5PartyPriest", EnemyClass.B, 240f, 0.5f, 12f, 50, 3f, Kd, null, null, o => Big(o, 0.38f));
-        GameObject pTank = k.Enemy("冒険者の重装", "c5_party_tank", "Profile_C5PartyTank", EnemyClass.B, 420f, 0.45f, 12f, 50, 12f, St, null, eGuardianShield, o => Big(o, 0.42f));
+        GameObject pSwordsman = k.Enemy("冒険者の剣士", "c5_party_swordsman", "Profile_C5PartySwordsman", EnemyClass.A, 360f, 0.8f, 15f, 60, 5f, Ch, null, eAdventurerSword, o => Big(o, 0.4f));
+        GameObject pMage = k.Enemy("冒険者の魔法使い", "c5_party_mage", "Profile_C5PartyMage", EnemyClass.A, 220f, 0.5f, 16f, 50, 2f, Kd, eGuardianStaff, null, o => { Big(o, 0.38f); Hold(o, spectacles); });
+        GameObject pPriest = k.Enemy("冒険者の僧侶", "c5_party_priest", "Profile_C5PartyPriest", EnemyClass.A, 240f, 0.5f, 12f, 50, 3f, Kd, null, null, o => Big(o, 0.38f));
+        GameObject pTank = k.Enemy("冒険者の重装", "c5_party_tank", "Profile_C5PartyTank", EnemyClass.A, 420f, 0.45f, 12f, 50, 12f, St, null, eGuardianShield, o => Big(o, 0.42f));
         // 中ボス②：騎士団長
-        GameObject commander = k.Enemy("騎士団長", "c5_knight_commander", "Profile_C5KnightCommander", EnemyClass.B, 460f, 0.7f, 17f, 80, 9f, Ch, null, eGreatsword, o => Big(o, 0.42f));
+        GameObject commander = k.Enemy("騎士団長", "c5_knight_commander", "Profile_C5KnightCommander", EnemyClass.A, 460f, 0.7f, 17f, 80, 9f, Ch, null, eGreatsword, o => Big(o, 0.42f));
         // ボス：人工精霊の少女（第1段階：星詠みの魔導書、第2段階：緋の大鎌）
-        GameObject moonGirl = k.Enemy("人工精霊の少女", "c5_moon_girl", "Profile_C5MoonGirl", EnemyClass.A, 520f, 0.5f, 17f, 120, 4f, Kd, eGrimoire, null, o => { Big(o, 0.44f); Hold(o, crystal); });
-        GameObject moonGirl2 = k.Enemy("人工精霊の少女（第2段階）", "c5_moon_girl_broken", "Profile_C5MoonGirl", EnemyClass.A, 480f, 0.7f, 19f, 60, 5f, St, null, eBloodBlade, o => Big(o, 0.44f));
+        GameObject moonGirl = k.Enemy("人工精霊の少女", "c5_moon_girl", "Profile_C5MoonGirl", EnemyClass.S, 520f, 0.5f, 17f, 120, 4f, Kd, eGrimoire, null, o => { Big(o, 0.44f); Hold(o, crystal); });
+        GameObject moonGirl2 = k.Enemy("人工精霊の少女（第2段階）", "c5_moon_girl_broken", "Profile_C5MoonGirl", EnemyClass.S, 480f, 0.7f, 19f, 60, 5f, St, null, eBloodBlade, o => Big(o, 0.44f));
         k.Portrait("Profile_C5MoonGirl", "moon_girl");
         k.Portrait("Profile_C5KnightCommander", "knight_commander");
         foreach (string p in new[] { "Profile_C5PartySwordsman", "Profile_C5KnightCommander", "Profile_C5MoonGirl" }) Entrance(p);

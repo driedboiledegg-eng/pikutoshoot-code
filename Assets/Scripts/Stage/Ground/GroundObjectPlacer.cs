@@ -120,7 +120,7 @@ public class GroundObjectPlacer : MonoBehaviour
         {
             EnemyController ec = e != null && e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
             EnemyClass c = ec != null && ec.profile != null ? ec.profile.enemyClass : EnemyClass.C;
-            if (c == EnemyClass.S || c == EnemyClass.A || c == EnemyClass.B) return true;
+            if (Threat.IsBoss(c)) return true;   // ★ 2026-12-25 ボス（SSS・S・A）の波だけ
         }
         return false;
     }

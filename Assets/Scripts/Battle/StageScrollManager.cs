@@ -181,7 +181,7 @@ public class StageScrollManager : MonoBehaviour
             EnemyController ec = e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
             if (ec == null || ec.profile == null) continue;
             EnemyClass c = ec.profile.enemyClass;
-            if (c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && ec.maxHP >= 200f)) return true;
+            if (Threat.IsBoss(c)) return true;   // ★ 2026-12-25 S・A・SSS だけ（前は B で HP 200 以上も。中ボスは A になった）
         }
         return false;
     }
@@ -302,7 +302,7 @@ public class StageScrollManager : MonoBehaviour
             EnemyController ec = e.enemyPrefab != null ? e.enemyPrefab.GetComponent<EnemyController>() : null;
             if (ec == null || ec.profile == null) continue;
             EnemyClass c = ec.profile.enemyClass;
-            if (c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && ec.maxHP >= 200f))
+            if (Threat.IsBoss(c))   // ★ 2026-12-25 S・A・SSS だけ
                 return string.IsNullOrEmpty(ec.profile.jobName) ? null : ec.profile.jobName;
         }
         return null;

@@ -390,7 +390,7 @@ public static class SkillEffects
         if (IsBoss(target)) return true;
         EnemyController e = target as EnemyController;
         return e != null && e.profile != null &&
-               (e.profile.enemyClass == EnemyClass.S || e.profile.enemyClass == EnemyClass.A || e.profile.enemyClass == EnemyClass.B);
+               Threat.IsStrong(e.profile.enemyClass);
     }
     // 相手が今「予告（ため）」の途中なら、そのスキル本体。敵は EnemySkillController の枠、プレイヤーは SkillBase.PlayerSkills から
     public static SkillBase WindingUpSkill(Component target)

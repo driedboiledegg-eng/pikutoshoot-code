@@ -230,11 +230,11 @@ public static class Chapter3SetupMenu
         GameObject guide = Dwarf("坑道の案内人", "dwarf_guide", "Profile_DwarfGuide", EnemyClass.C, 55f, 0.55f, 8f, 12, 3f, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.B, 300f, 0.6f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
+        GameObject mineBoss = Dwarf("鉱山の親方", "dwarf_mine_boss", "Profile_DwarfMineBoss", EnemyClass.A, 300f, 0.6f, 14f, 60, 9f, EnemyMovementType.Straight, null, eEarthBreaker,
             obj => Big(obj, 0.4f));
-        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.B, 270f, 0.6f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
+        GameObject masterSmith = Dwarf("鍛冶の名工", "dwarf_master_smith", "Profile_DwarfMasterSmith", EnemyClass.A, 270f, 0.6f, 13f, 60, 10f, EnemyMovementType.Straight, null, eUnbreakable,
             obj => { Big(obj, 0.4f); Hold(obj, oreRing); });
-        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.A, 560f, 0.6f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
+        GameObject king = Dwarf("ドワーフの王", "dwarf_king", "Profile_DwarfKing", EnemyClass.S, 560f, 0.6f, 16f, 140, 12f, EnemyMovementType.Straight, null, eKingsAxe,
             obj => { Big(obj, 0.46f); Hold(obj, bracelet);
                      EnemyController ec = obj.GetComponent<EnemyController>();
                      ec.dropItems = new List<WeaponData> { banner }; ec.dropRate = 0.25f; });   // 王家の戦旗は確率で落とす
@@ -243,7 +243,7 @@ public static class Chapter3SetupMenu
             Entrance(p);
 
         // ━━━ からくりの番兵（10ステージ。4章の機械を少し見せる。動力炉の番をする）━━━
-        GameObject sentinel = Dwarf("からくりの番兵", "clockwork_sentinel", "Profile_ClockworkSentinel", EnemyClass.B, 240f, 0.4f, 12f, 40, 14f, EnemyMovementType.Straight, null, null,
+        GameObject sentinel = Dwarf("からくりの番兵", "clockwork_sentinel", "Profile_ClockworkSentinel", EnemyClass.A, 240f, 0.4f, 12f, 40, 14f, EnemyMovementType.Straight, null, null,
             obj => Big(obj, 0.38f));
 
         // ━━━ 動物（少なめ）━━━

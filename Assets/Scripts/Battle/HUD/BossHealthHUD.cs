@@ -51,6 +51,7 @@ public class BossHealthHUD : MonoBehaviour
         if (e == null || e.profile == null) return -1;
         switch (e.profile.enemyClass)
         {
+            case EnemyClass.SSS:
             case EnemyClass.S: return 3;
             case EnemyClass.A: return 2;
             case EnemyClass.B: return 1;

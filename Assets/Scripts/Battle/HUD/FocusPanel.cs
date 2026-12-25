@@ -170,6 +170,7 @@ public class FocusPanel : MonoBehaviour
     {
         switch (c)
         {
+            case EnemyClass.SSS: return new Color(0.95f, 0.72f, 0.2f);   // ★ 2026-12-25 12 章のラスボス：金
             case EnemyClass.S: return new Color(0.62f, 0.2f, 0.85f);
             case EnemyClass.A: return new Color(0.82f, 0.16f, 0.24f);
             case EnemyClass.B: return new Color(0.9f, 0.5f, 0.14f);

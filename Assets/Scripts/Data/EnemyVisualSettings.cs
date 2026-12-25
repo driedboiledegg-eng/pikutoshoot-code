@@ -83,7 +83,7 @@ public class EnemyVisualSettings : ScriptableObject
         if (!useClassTones || profile == null || classTones == null) return;
         foreach (ClassTone t in classTones)
         {
-            if (t == null || t.enemyClass != profile.enemyClass) continue;
+            if (t == null || t.enemyClass != (profile.enemyClass == EnemyClass.SSS ? EnemyClass.S : profile.enemyClass)) continue;   // SSS は S の色
             shadow = t.shadowColor;
             light = t.lightColor;
             return;

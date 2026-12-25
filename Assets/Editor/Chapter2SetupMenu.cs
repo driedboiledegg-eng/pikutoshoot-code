@@ -301,20 +301,20 @@ public static class Chapter2SetupMenu
         GameObject falconer = Elf("エルフの鷹匠", "elf_falconer", "Profile_ElfFalconer", EnemyClass.C, 45f, 0.6f, 7f, 14, EnemyMovementType.KeepDistance, null, null);
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.B, 300f, 0.5f, 10f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
+        GameObject bowCaptain = Elf("浅瀬の弓長", "elf_bow_captain", "Profile_ElfBowCaptain", EnemyClass.A, 300f, 0.5f, 10f, 50, EnemyMovementType.KeepDistance, eLongbow, null,
             obj => { Big(obj, 0.36f); Hold(obj, quiver); });
         // ★ 2026-10-29：強すぎたので、葉守りの短剣を外し（魔導書だけ）、HP 220→160・攻撃 10→7
-        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.B, 160f, 0.5f, 7f, 40, EnemyMovementType.KeepDistance, eGrimoire, null,
+        GameObject maiden = Elf("樹の巫女", "elf_shrine_maiden", "Profile_ElfShrineMaiden", EnemyClass.A, 160f, 0.5f, 7f, 40, EnemyMovementType.KeepDistance, eGrimoire, null,
             obj => { Big(obj, 0.34f); Hold(obj, leaf); });
         // ★ 2026-10-29：強すぎたので HP 360→260
-        GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.B, 260f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
+        GameObject warden = Elf("守り人", "elf_warden", "Profile_ElfWarden", EnemyClass.A, 260f, 0.45f, 14f, 50, EnemyMovementType.Straight, null, eGreatsword,
             obj => { Big(obj, 0.4f); obj.GetComponent<EnemyController>().defensePower = 8f; });
         // ★ 2026-10-29：本体は曙光の王弓だけで、1人で戦い始める。戦いの途中で分身のスキルを使い、対の近衛剣を持った分身を呼ぶ
-        GameObject prince = Elf("エルフの王子の分身", "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 520f, 0.55f, 14f, 120, EnemyMovementType.KeepDistance, eRoyalBow, null,
+        GameObject prince = Elf("エルフの王子の分身", "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.S, 520f, 0.55f, 14f, 120, EnemyMovementType.KeepDistance, eRoyalBow, null,
             obj => { Big(obj, 0.42f); Hold(obj, crown);
                      EnemyController ec = obj.GetComponent<EnemyController>(); ec.meleeRushInterval = 0f; ec.meleeRushDuration = 0f; });
         // 本体が呼ぶ分身（スキル「分身」で呼ぶ。ステージには直接出さない。同じ物語のデータを使う）
-        Elf(PrinceSwordImage, "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.A, 160f, 0.8f, 7f, 0, EnemyMovementType.Straight, null, eGuardSwords,
+        Elf(PrinceSwordImage, "elf_prince_clone", "Profile_ElfPrinceClone", EnemyClass.S, 160f, 0.8f, 7f, 0, EnemyMovementType.Straight, null, eGuardSwords,
             obj => Big(obj, 0.42f));
         SetPortrait("Profile_ElfPrinceClone", $"{A}/story/portraits/elf_prince_clone_portrait.png");
         // ★ 2026-10-29：中ボス3体とボスは、初めて出た時に登場の演出（StageCinematics.BossEntrance）
@@ -326,7 +326,7 @@ public static class Chapter2SetupMenu
         GameObject frog = Animal("蛙", "frog", "Profile_Frog", EnemyClass.C, 28f, 0.8f, 6f, 6, EnemyMovementType.Charge, 0f);
         GameObject deer = Animal("鹿", "deer", "Profile_Deer", EnemyClass.C, 55f, 0.9f, 9f, 9, EnemyMovementType.Charge, 0f);
         GameObject hawk = Animal("鷹", "hawk", "Profile_Hawk", EnemyClass.B, 60f, 1.15f, 10f, 12, EnemyMovementType.Straight, 0f);   // ★ 2026-12-10 突進して距離を詰める敵 → ふつうの敵（開発者。急降下で突っ込むので）
-        GameObject stag = Animal("大鹿", "great_stag", "Profile_GreatStag", EnemyClass.B, 220f, 0.55f, 17f, 30, EnemyMovementType.Straight, 0.45f);
+        GameObject stag = Animal("大鹿", "great_stag", "Profile_GreatStag", EnemyClass.A, 220f, 0.55f, 17f, 30, EnemyMovementType.Straight, 0.45f);
 
         // ━━━ ステージ ━━━
         FitEnemiesToWeapons();

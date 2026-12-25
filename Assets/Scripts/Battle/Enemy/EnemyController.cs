@@ -328,7 +328,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     const float PushGuardPerHit = 0.35f, PushGuardMax = 0.85f, PushGuardRecover = 0.5f;
     //   knockbackScale：押す強さの倍率（溜めて解放した一撃は大きく押す）
     // hitStopScale：一瞬止まる時間の倍率（2026-10-26。連射の速い遠距離武器は小さく）
-    public float KnockbackResist => profile == null ? 0f : profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A ? 0.6f : profile.enemyClass == EnemyClass.B ? 0.4f : 0f;
+    public float KnockbackResist => profile == null ? 0f : Threat.IsBoss(profile.enemyClass) ? 0.6f : profile.enemyClass == EnemyClass.B ? 0.4f : 0f;
 
     public void OnMeleeHit(Vector2 direction, bool critical, float knockbackScale = 1f, float hitStopScale = 1f)
     {
@@ -948,11 +948,11 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         List<StealResult> results = new List<StealResult>();
         EnemyVisualSettings s = EnemyVisualSettings.Instance;
 
-        // ★ ボス・中ボス（脅威S・A・B）を初めて倒した時は、必ず1つ奪える（2026-10-22。撃破数はこの直前に数えている）
+        // ★ ボス・中ボス（脅威SSS・S・A）を初めて倒した時は、必ず1つ奪える（2026-10-22。撃破数はこの直前に数えている）
         // ★ 0章（2026-10-23）：まだ持っていない物だけ、必ず落とす。持っている物・ほかの物は落とさない（0章で手に入るのは1つずつ）
         bool chapter0 = Chapter0.IsPlaying;
         bool firstBossKill = !chapter0 && profile != null &&
-            (profile.enemyClass == EnemyClass.S || profile.enemyClass == EnemyClass.A || profile.enemyClass == EnemyClass.B) &&
+            Threat.IsBoss(profile.enemyClass) &&   // ★ 2026-12-25 ボス（SSS・S・A）だけ。B（強い雑魚）は外した
             EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1;
 
         // ★ 2026-10-26：何体も出てくる敵（職業名の敵・名もなき民・弱い動物＝脅威C・D）は、奪える確率を半分に

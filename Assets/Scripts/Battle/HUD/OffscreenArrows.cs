@@ -38,7 +38,7 @@ public class OffscreenArrows : MonoBehaviour
     static int Rank(EnemyController e)
     {
         if (e == null || e.profile == null) return 0;
-        return e.profile.enemyClass == EnemyClass.S ? 3 : e.profile.enemyClass == EnemyClass.A ? 2 : e.profile.enemyClass == EnemyClass.B ? 1 : 0;
+        return Threat.IsTop(e.profile.enemyClass) ? 3 : e.profile.enemyClass == EnemyClass.A ? 2 : e.profile.enemyClass == EnemyClass.B ? 1 : 0;
     }
 
     Arrow Get(int i)

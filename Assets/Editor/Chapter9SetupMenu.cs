@@ -70,16 +70,16 @@ public static class Chapter9SetupMenu
         GameObject boar = k.Enemy("牙猪", "c9_tusk_boar", "Profile_C9TuskBoar", EnemyClass.C, 220f, 0.9f, 18f, 30, 6f, Ch, null, null);
         GameObject lizard = k.Enemy("大とかげ", "c9_big_lizard", "Profile_C9BigLizard", EnemyClass.C, 260f, 0.65f, 16f, 30, 8f, St, null, null);
         GameObject eagle = k.Enemy("狩猟の鷲", "c9_hunting_eagle", "Profile_C9HuntingEagle", EnemyClass.C, 150f, 1.0f, 15f, 28, 3f, Zz, null, null);
-        GameObject rockBeast = k.Enemy("岩角の巨獣", "c9_rock_horn_beast", "Profile_C9RockHornBeast", EnemyClass.B, 900f, 0.5f, 26f, 120, 14f, Ch, eHornThrow, null, o => { Big(o, 0.55f); Hold(o, fang); });
-        GameObject stag = k.Enemy("雷を呼ぶ大鹿", "c9_thunder_stag", "Profile_C9ThunderStag", EnemyClass.B, 800f, 0.7f, 24f, 120, 10f, Kd, eAntlerStaff, null, o => Big(o, 0.55f));
-        GameObject ape = k.Enemy("群れの長の大猿", "c9_great_ape", "Profile_C9GreatApe", EnemyClass.B, 1000f, 0.6f, 28f, 130, 12f, Ch, null, null, o => Big(o, 0.55f));
+        GameObject rockBeast = k.Enemy("岩角の巨獣", "c9_rock_horn_beast", "Profile_C9RockHornBeast", EnemyClass.A, 900f, 0.5f, 26f, 120, 14f, Ch, eHornThrow, null, o => { Big(o, 0.55f); Hold(o, fang); });
+        GameObject stag = k.Enemy("雷を呼ぶ大鹿", "c9_thunder_stag", "Profile_C9ThunderStag", EnemyClass.A, 800f, 0.7f, 24f, 120, 10f, Kd, eAntlerStaff, null, o => Big(o, 0.55f));
+        GameObject ape = k.Enemy("群れの長の大猿", "c9_great_ape", "Profile_C9GreatApe", EnemyClass.A, 1000f, 0.6f, 28f, 130, 12f, Ch, null, null, o => Big(o, 0.55f));
         GameObject warrior = k.Enemy("竜の民の戦士", "c9_dragon_warrior", "Profile_C9DragonWarrior", EnemyClass.C, 260f, 0.7f, 20f, 36, 8f, Kd, eHornThrow, null);
         GameObject archer = k.Enemy("竜の民の射手", "c9_dragon_archer", "Profile_C9DragonArcher", EnemyClass.C, 180f, 0.55f, 20f, 36, 4f, Kd, eFeatherBow, null);
         GameObject guardian = k.Enemy("竜の民の守り手", "c9_dragon_guardian", "Profile_C9DragonGuardian", EnemyClass.C, 320f, 0.55f, 16f, 36, 12f, St, null, eShellPiece);
         GameObject priestess = k.Enemy("竜の巫女", "c9_dragon_priestess", "Profile_C9DragonPriestess", EnemyClass.C, 200f, 0.5f, 18f, 40, 5f, Kd, eAntlerStaff, null);
-        GameObject turtle = k.Enemy("山のような大亀", "c9_mountain_turtle", "Profile_C9MountainTurtle", EnemyClass.B, 1600f, 0.3f, 26f, 160, 20f, St, null, eShellPiece, o => Big(o, 0.6f));
-        GameObject stormEagle = k.Enemy("嵐を呼ぶ大鷲", "c9_storm_eagle", "Profile_C9StormEagle", EnemyClass.B, 1100f, 1.0f, 28f, 160, 8f, Zz, null, eStormClaws, o => Big(o, 0.55f));
-        GameObject dragon = k.Enemy("ドラゴン", "c9_dragon", "Profile_C9Dragon", EnemyClass.A, 2600f, 0.4f, 36f, 320, 16f, Kd, null, null, o => { Big(o, 0.7f); Hold(o, scale); });
+        GameObject turtle = k.Enemy("山のような大亀", "c9_mountain_turtle", "Profile_C9MountainTurtle", EnemyClass.A, 1600f, 0.3f, 26f, 160, 20f, St, null, eShellPiece, o => Big(o, 0.6f));
+        GameObject stormEagle = k.Enemy("嵐を呼ぶ大鷲", "c9_storm_eagle", "Profile_C9StormEagle", EnemyClass.A, 1100f, 1.0f, 28f, 160, 8f, Zz, null, eStormClaws, o => Big(o, 0.55f));
+        GameObject dragon = k.Enemy("ドラゴン", "c9_dragon", "Profile_C9Dragon", EnemyClass.S, 2600f, 0.4f, 36f, 320, 16f, Kd, null, null, o => { Big(o, 0.7f); Hold(o, scale); });
         k.Portrait("Profile_C9Dragon", "dragon");
         foreach (string p in new[] { "Profile_C9MountainTurtle", "Profile_C9StormEagle", "Profile_C9Dragon" }) Entrance(p);
 

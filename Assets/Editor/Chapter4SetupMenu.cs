@@ -280,13 +280,13 @@ public static class Chapter4SetupMenu
             obj => Big(obj, 0.4f));
 
         // ━━━ 中ボス・ボス ━━━
-        GameObject captain = Enemy("砲兵隊長", "human_artillery_captain", "Profile_ArtilleryCaptain", EnemyClass.B, 380f, 0.5f, 15f, 70, 5f, EnemyMovementType.KeepDistance, eLongRifle, null,
+        GameObject captain = Enemy("砲兵隊長", "human_artillery_captain", "Profile_ArtilleryCaptain", EnemyClass.A, 380f, 0.5f, 15f, 70, 5f, EnemyMovementType.KeepDistance, eLongRifle, null,
             obj => { Big(obj, 0.4f); Hold(obj, goggles); });
-        GameObject chiefEngineer = Enemy("機関長", "dwarf_chief_engineer", "Profile_ChiefEngineer", EnemyClass.B, 420f, 0.55f, 16f, 70, 10f, EnemyMovementType.Straight, null, eGreatPile,
+        GameObject chiefEngineer = Enemy("機関長", "dwarf_chief_engineer", "Profile_ChiefEngineer", EnemyClass.A, 420f, 0.55f, 16f, 70, 10f, EnemyMovementType.Straight, null, eGreatPile,
             obj => Big(obj, 0.42f));
-        GameObject queen = Enemy("科学の女王", "elf_science_queen", "Profile_ScienceQueen", EnemyClass.A, 560f, 0.45f, 16f, 140, 4f, EnemyMovementType.KeepDistance, eDischarge, null,
+        GameObject queen = Enemy("科学の女王", "elf_science_queen", "Profile_ScienceQueen", EnemyClass.S, 560f, 0.45f, 16f, 140, 4f, EnemyMovementType.KeepDistance, eDischarge, null,
             obj => { Big(obj, 0.44f); Hold(obj, spareGear); });
-        GameObject prince = Enemy("エルフの王子", "elf_prince", "Profile_ElfPrince", EnemyClass.A, 600f, 0.75f, 16f, 140, 5f, EnemyMovementType.Straight, null, eTwinSwords,
+        GameObject prince = Enemy("エルフの王子", "elf_prince", "Profile_ElfPrince", EnemyClass.S, 600f, 0.75f, 16f, 140, 5f, EnemyMovementType.Straight, null, eTwinSwords,
             obj => Big(obj, 0.44f));
         SetPortrait("Profile_ScienceQueen", $"{A}/story/portraits/elf_science_queen_portrait.png");
         SetPortrait("Profile_ElfPrince", $"{A}/story/portraits/elf_prince_portrait.png");

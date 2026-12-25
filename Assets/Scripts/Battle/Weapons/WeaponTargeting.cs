@@ -68,7 +68,7 @@ public static class WeaponTargeting
     {
         EnemyController e = g.GetComponent<EnemyController>();
         if (e == null || e.profile == null) return 0;
-        return 4 - (int)e.profile.enemyClass;   // S=4 … D=0
+        return global::Threat.Rank(e.profile.enemyClass);   // SSS=5 S=4 … D=0
     }
 
     // 遠くから撃つ敵：遠距離の攻撃の武器（弓・投げる鍬や槍など）を持つ敵

@@ -117,9 +117,9 @@ public static class Chapter7SetupMenu
         GameObject octopus = k.Enemy("墨吐きの大蛸", "c7_ink_octopus", "Profile_C7InkOctopus", EnemyClass.C, 150f, 0.4f, 11f, 24, 4f, Kd, null, null);
         GameObject volcanoLizard = k.Enemy("火山とかげ", "c7_volcano_lizard", "Profile_C7VolcanoLizard", EnemyClass.C, 170f, 0.6f, 14f, 24, 6f, St, null, null);
         GameObject mimicLizard = k.Enemy("擬態とかげ", "c7_mimic_lizard", "Profile_C7MimicLizard", EnemyClass.C, 130f, 0.75f, 12f, 22, 4f, Ch, null, null);
-        GameObject greatJaw = k.Enemy("大顎の主", "c7_great_jaw", "Profile_C7GreatJaw", EnemyClass.B, 620f, 0.5f, 22f, 90, 10f, Ch, null, null, o => Big(o, 0.5f));
-        GameObject swampQueen = k.Enemy("毒沼の女王", "c7_swamp_queen", "Profile_C7SwampQueen", EnemyClass.B, 580f, 0.45f, 20f, 100, 8f, Kd, eMiasma, null, o => { Big(o, 0.5f); Hold(o, fang); });
-        GameObject leader = k.Enemy("島のリーダー", "c7_island_leader", "Profile_C7IslandLeader", EnemyClass.A, 820f, 0.85f, 24f, 200, 8f, Kd, eRings, null, o => Big(o, 0.44f));
+        GameObject greatJaw = k.Enemy("大顎の主", "c7_great_jaw", "Profile_C7GreatJaw", EnemyClass.A, 620f, 0.5f, 22f, 90, 10f, Ch, null, null, o => Big(o, 0.5f));
+        GameObject swampQueen = k.Enemy("毒沼の女王", "c7_swamp_queen", "Profile_C7SwampQueen", EnemyClass.A, 580f, 0.45f, 20f, 100, 8f, Kd, eMiasma, null, o => { Big(o, 0.5f); Hold(o, fang); });
+        GameObject leader = k.Enemy("島のリーダー", "c7_island_leader", "Profile_C7IslandLeader", EnemyClass.S, 820f, 0.85f, 24f, 200, 8f, Kd, eRings, null, o => Big(o, 0.44f));
         k.Portrait("Profile_C7IslandLeader", "island_leader");
         foreach (string p in new[] { "Profile_C7GreatJaw", "Profile_C7SwampQueen", "Profile_C7IslandLeader" }) Entrance(p);
 

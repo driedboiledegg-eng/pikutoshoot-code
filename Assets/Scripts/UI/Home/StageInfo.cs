@@ -83,7 +83,7 @@ public static class StageInfo
         {
             EncyclopediaDatabase.EnemyEntry en = EncyclopediaDatabase.GetEnemy(id);
             if (en == null) continue;
-            int rank = en.profile != null ? (int)en.profile.enemyClass : en.isBoss ? (int)EnemyClass.A : (int)EnemyClass.C;
+            int rank = en.profile != null ? Threat.Order(en.profile.enemyClass) : en.isBoss ? (int)EnemyClass.A : (int)EnemyClass.C;
             list.Add((en, total[id], rank, list.Count));
         }
         list.Sort((a, b) => a.rank != b.rank ? a.rank.CompareTo(b.rank) : a.at.CompareTo(b.at));
@@ -210,7 +210,7 @@ public static class StageInfo
                 EnemyController ec = e.enemyPrefab.GetComponent<EnemyController>();
                 float hp = ec != null ? ec.maxHP : 0f;
                 EnemyClass c = ec != null && ec.profile != null ? ec.profile.enemyClass : EnemyClass.C;
-                bool boss = entry.isBoss || c == EnemyClass.S || c == EnemyClass.A || (c == EnemyClass.B && hp >= 200f);
+                bool boss = entry.isBoss || Threat.IsBoss(c);   // ★ 2026-12-25 S・A・SSS だけ
                 if (!boss) continue;
                 float score = (entry.isBoss ? 10000f : 0f) + (3 - Mathf.Min(3, (int)c)) * 1000f + Mathf.Min(hp, 999f);
                 if (score > bestScore) { bestScore = score; best = entry; }

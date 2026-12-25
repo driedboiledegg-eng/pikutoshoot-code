@@ -37,7 +37,7 @@ public class ScoutDroneSkill : SkillBase
             if (d > searchRange) continue;
             float score = -d;
             EnemyProfile p = e.profile;
-            if (p != null) score += (4 - (int)p.enemyClass) * 100f;
+            if (p != null) score += Threat.Rank(p.enemyClass) * 100f;
             score += e.maxHP * 0.01f;
             if (score > bestScore) { bestScore = score; best = e.transform; }
         }

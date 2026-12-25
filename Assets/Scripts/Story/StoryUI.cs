@@ -273,7 +273,7 @@ public class StoryUI : MonoBehaviour
         if (!StoryProgress.IsTutorialStage) return;
         if (enemy == null || enemy.profile == null) return;
         bool showC = enemy.profile.enemyClass == EnemyClass.C;   // チュートリアルでは見回り兵（C）も知らせる
-        if (enemy.profile.enemyClass > EnemyClass.B && !showC) return;
+        if (Threat.Rank(enemy.profile.enemyClass) < 2 && !showC) return;   // C・D（SSS を足したので数字で比べない）
 
         StoryUI ui = Ensure();
         string id = EncyclopediaDatabase.GetEnemyId(enemy.gameObject);

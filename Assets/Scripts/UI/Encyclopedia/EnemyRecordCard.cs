@@ -15,6 +15,7 @@ public static class EnemyRecordCard
     {
         switch (c)
         {
+            case EnemyClass.SSS:
             case EnemyClass.S: return UITheme.Gold;
             case EnemyClass.A: return UITheme.Danger;
             case EnemyClass.B: return UITheme.Cyan;
@@ -87,7 +88,7 @@ public static class EnemyRecordCard
         if (threat)
         {
             Color plate = ClassColor(cls);
-            bool strong = cls == EnemyClass.S || cls == EnemyClass.A || cls == EnemyClass.B;
+            bool strong = cls != null && Threat.IsStrong(cls.Value);
             Image st = Pix.Box(root, Pix.Shape.Flat, strong ? plate : UITheme.Line, "Threat");
             Anchor(st.rectTransform, ThreatBox, 0f);
             TextMeshProUGUI letter = UITheme.NewText(st.rectTransform, cls.Value.ToString(), 28f,

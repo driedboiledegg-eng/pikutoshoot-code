@@ -122,10 +122,10 @@ public static class Chapter11SetupMenu
         GameObject wraith = k.Enemy("怨霊", "c11_spirit_wraith", "Profile_C11Wraith", EnemyClass.C, 260f, 0.85f, 24f, 44, 4f, Ch, null, eDagger, rises);
         GameObject bellringer = k.Enemy("鐘撞きの英霊", "c11_spirit_bellringer", "Profile_C11Bellringer", EnemyClass.C, 320f, 0.55f, 24f, 46, 8f, St, null, eHoe, rises);
         GameObject prayer = k.Enemy("英霊の祈り手", "c11_spirit_prayer", "Profile_C11Prayer", EnemyClass.C, 240f, 0.5f, 20f, 48, 4f, Kd, ePrayerStaff, null, rises);
-        GameObject general = k.Enemy("英霊の将軍", "c11_spirit_general", "Profile_C11General", EnemyClass.B, 1500f, 0.6f, 34f, 170, 14f, Kd, eBloodSpear, null, o => { Big(o, 0.46f); Hold(o, medal); rises(o); });
-        GameObject bannerman = k.Enemy("英霊の旗手", "c11_spirit_bannerman", "Profile_C11Bannerman", EnemyClass.B, 900f, 0.5f, 22f, 120, 10f, Kd, eBanner, null, o => { Big(o, 0.45f); rises(o); });
-        GameObject archmage = k.Enemy("大戦の大魔導士", "c11_spirit_archmage", "Profile_C11Archmage", EnemyClass.B, 1600f, 0.45f, 36f, 190, 10f, Kd, eBloodCodex, null, o => { Big(o, 0.46f); rises(o); });
-        GameObject chancellor = k.Enemy("半魔族の宰相", "c11_chancellor", "Profile_C11Chancellor", EnemyClass.A, 2800f, 0.6f, 40f, 300, 16f, Kd, null, null, o => Big(o, 0.5f));
+        GameObject general = k.Enemy("英霊の将軍", "c11_spirit_general", "Profile_C11General", EnemyClass.A, 1500f, 0.6f, 34f, 170, 14f, Kd, eBloodSpear, null, o => { Big(o, 0.46f); Hold(o, medal); rises(o); });
+        GameObject bannerman = k.Enemy("英霊の旗手", "c11_spirit_bannerman", "Profile_C11Bannerman", EnemyClass.A, 900f, 0.5f, 22f, 120, 10f, Kd, eBanner, null, o => { Big(o, 0.45f); rises(o); });
+        GameObject archmage = k.Enemy("大戦の大魔導士", "c11_spirit_archmage", "Profile_C11Archmage", EnemyClass.A, 1600f, 0.45f, 36f, 190, 10f, Kd, eBloodCodex, null, o => { Big(o, 0.46f); rises(o); });
+        GameObject chancellor = k.Enemy("半魔族の宰相", "c11_chancellor", "Profile_C11Chancellor", EnemyClass.S, 2800f, 0.6f, 40f, 300, 16f, Kd, null, null, o => Big(o, 0.5f));
         GameObject hero = k.Enemy("勇者の英霊", "c11_spirit_hero", "Profile_C11Hero", EnemyClass.A, 2000f, 0.7f, 38f, 200, 16f, Ch, null, eSaviorSword, o => { Big(o, 0.46f); SoulPowered(o); });
         GameObject dwarfHero = k.Enemy("豪傑のドワーフ", "c11_spirit_dwarf_hero", "Profile_C11DwarfHero", EnemyClass.A, 2400f, 0.45f, 44f, 200, 20f, St, null, eImmortal, o => { Big(o, 0.5f); SoulPowered(o); });
         GameObject elfHero = k.Enemy("英傑のエルフ", "c11_spirit_elf_hero", "Profile_C11ElfHero", EnemyClass.A, 1700f, 0.65f, 36f, 200, 10f, Kd, eBloodRing, null, o => { Big(o, 0.46f); SoulPowered(o); });

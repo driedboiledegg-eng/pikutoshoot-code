@@ -85,9 +85,9 @@ public static class Chapter12SetupMenu
         EnemyMovementType St = EnemyMovementType.Straight, Kd = EnemyMovementType.KeepDistance, Ch = EnemyMovementType.Charge;
         GameObject watchSpear = k.Enemy("勇者の村の見張り役（槍）", "c12_watch_spear", "Profile_C12WatchSpear", EnemyClass.C, 420f, 0.7f, 30f, 50, 12f, Kd, eWindSpear, null);
         GameObject watchBow = k.Enemy("勇者の村の見張り役（弓）", "c12_watch_bow", "Profile_C12WatchBow", EnemyClass.C, 300f, 0.6f, 30f, 50, 6f, Kd, eHolyBow, null);
-        GameObject guardian = k.Enemy("精霊の守り手", "c12_spirit_guardian", "Profile_C12Guardian", EnemyClass.B, 1800f, 0.65f, 40f, 220, 16f, Kd, eEarthShield, null, o => Big(o, 0.46f));
+        GameObject guardian = k.Enemy("精霊の守り手", "c12_spirit_guardian", "Profile_C12Guardian", EnemyClass.A, 1800f, 0.65f, 40f, 220, 16f, Kd, eEarthShield, null, o => Big(o, 0.46f));
         GameObject spirit = k.Enemy("精霊", "c12_spirit", "Profile_C12Spirit", EnemyClass.B, 1600f, 0.55f, 30f, 0, 10f, Kd, eScripture, null, o => Big(o, 0.45f));
-        GameObject descendant = k.Enemy("勇者の子孫", "c12_hero_descendant", "Profile_C12Descendant", EnemyClass.A, 4200f, 0.75f, 46f, 500, 20f, Ch, null, eWooden, o => { Big(o, 0.5f); Membrane(o, eHolySword, k.Fx("effect_a")); Drops(o, 1f, holySword); });
+        GameObject descendant = k.Enemy("勇者の子孫", "c12_hero_descendant", "Profile_C12Descendant", EnemyClass.SSS, 4200f, 0.75f, 46f, 500, 20f, Ch, null, eWooden, o => { Big(o, 0.5f); Membrane(o, eHolySword, k.Fx("effect_a")); Drops(o, 1f, holySword); });
         k.Portrait("Profile_C12Descendant", "hero_descendant"); k.Portrait("Profile_C12Spirit", "original_spirit");
         foreach (string p in new[] { "Profile_C12Guardian", "Profile_C12Descendant" }) Entrance(p);
 

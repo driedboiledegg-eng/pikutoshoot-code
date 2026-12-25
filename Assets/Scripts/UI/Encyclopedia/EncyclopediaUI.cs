@@ -710,7 +710,7 @@ public class EncyclopediaUI : MonoBehaviour
         detailTitle.text = "敵";
         AddHeader(e.icon, e.displayName, textColor, $"No.{e.order}",
             p != null ? StoryText.GetMonsterTone(p, kills) : -1f,
-            e.isBoss || (p != null && (p.enemyClass == EnemyClass.S || p.enemyClass == EnemyClass.A)));
+            e.isBoss || (p != null && Threat.IsBoss(p.enemyClass)));
 
         RectTransform info = TagRow(16f);
         if (p != null) DetailKit.Pill(info, $"脅威 {p.enemyClass}", FocusPanel.ThreatColor(p.enemyClass), Color.white, 44f, 24f);

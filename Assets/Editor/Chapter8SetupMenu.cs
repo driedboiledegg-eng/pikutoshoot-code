@@ -129,9 +129,9 @@ public static class Chapter8SetupMenu
         GameObject maiden = k.Enemy("武神の巫女", "c8_war_shrine_maiden", "Profile_C8WarShrineMaiden", EnemyClass.C, 170f, 0.55f, 13f, 38, 4f, Kd, ePrayer, null);
         GameObject ascetic = k.Enemy("不眠の行者", "c8_sleepless_ascetic", "Profile_C8SleeplessAscetic", EnemyClass.C, 190f, 0.6f, 15f, 34, 5f, Ch, null, eSpiritGauntlet);
         GameObject nun = k.Enemy("救済の尼僧", "c8_salvation_nun", "Profile_C8SalvationNun", EnemyClass.C, 160f, 0.5f, 12f, 36, 4f, St, null, eOath);
-        GameObject trainingHead = k.Enemy("修練院の長", "c8_training_head", "Profile_C8TrainingHead", EnemyClass.B, 900f, 0.55f, 24f, 120, 14f, Kd, eHolySpear, null, o => Big(o, 0.44f));
-        GameObject cardinal = k.Enemy("枢機卿", "c8_cardinal", "Profile_C8Cardinal", EnemyClass.B, 1000f, 0.5f, 22f, 130, 16f, St, null, null, o => { Big(o, 0.44f); Hold(o, chalice); });
-        GameObject pope = k.Enemy("教皇", "c8_pope", "Profile_C8Pope", EnemyClass.A, 1500f, 0.7f, 30f, 240, 14f, Ch, null, eFist, o => { Big(o, 0.46f); Hold(o, beads); });
+        GameObject trainingHead = k.Enemy("修練院の長", "c8_training_head", "Profile_C8TrainingHead", EnemyClass.A, 900f, 0.55f, 24f, 120, 14f, Kd, eHolySpear, null, o => Big(o, 0.44f));
+        GameObject cardinal = k.Enemy("枢機卿", "c8_cardinal", "Profile_C8Cardinal", EnemyClass.A, 1000f, 0.5f, 22f, 130, 16f, St, null, null, o => { Big(o, 0.44f); Hold(o, chalice); });
+        GameObject pope = k.Enemy("教皇", "c8_pope", "Profile_C8Pope", EnemyClass.S, 1500f, 0.7f, 30f, 240, 14f, Ch, null, eFist, o => { Big(o, 0.46f); Hold(o, beads); });
         k.Portrait("Profile_C8Pope", "pope");
         foreach (string p in new[] { "Profile_C8TrainingHead", "Profile_C8Cardinal", "Profile_C8Pope" }) Entrance(p);
 

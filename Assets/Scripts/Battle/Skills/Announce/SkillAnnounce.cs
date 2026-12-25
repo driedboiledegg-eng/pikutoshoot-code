@@ -50,7 +50,7 @@ public static class SkillAnnounce
     {
         EnemyController e = info.boss;
         if (e == null || e.profile == null || string.IsNullOrEmpty(info.name)) return false;
-        if (e.profile.enemyClass != EnemyClass.S && e.profile.enemyClass != EnemyClass.A) return false;
+        if (!Threat.IsBoss(e.profile.enemyClass)) return false;
         string key = "h/" + BossKey(e) + "/" + info.name;
         if (seen.ContainsKey(key)) return false;
         seen[key] = 1;
