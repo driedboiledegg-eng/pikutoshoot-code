@@ -8,7 +8,10 @@ public abstract class BallFigure : CodeFigure
 {
     protected static Rgb[] Ramp(params int[] hex) { Rgb[] r = new Rgb[hex.Length]; for (int i = 0; i < r.Length; i++) r[i] = new Rgb(hex[i] >> 16, hex[i] >> 8 & 255, hex[i] & 255); return r; }
     readonly double[] near = new double[W * H];   // その点に描いた物の近さ（大きいほど手前）
-    protected void BeginBalls() { for (int i = 0; i < near.Length; i++) near[i] = -1e9; }
+    static readonly double[] far = Far();
+    static double[] Far() { double[] f = new double[W * H]; for (int i = 0; i < f.Length; i++) f[i] = -1e9; return f; }
+    int top = 0, bottom = H - 1;                  // 前に描いた行だけ消す（毎回全部を消すと、描くより重い）
+    protected void BeginBalls() { if (bottom >= top) Array.Copy(far, 0, near, top * W, (bottom - top + 1) * W); top = H; bottom = -1; }
 
     // 玉の中の向き（a＝前、b＝上、c＝横。長さ 1）と明るさ（0〜5 くらい）を受けて、色を返す
     protected delegate Rgb Skin(double a, double b, double c, double tone);
@@ -23,6 +26,7 @@ public abstract class BallFigure : CodeFigure
         double vf = Tall * sy, vh = Depth, vz = Tall * cy;
         double da = (vf * af + vh * ah + vz * az) / ra, db = (vf * bf + vh * bh + vz * bz) / rb, dc = (vf * cf + vz * cz) / rc, A = da * da + db * db + dc * dc;
         P s = At(at.x, at.y, at.z); double R = Math.Max(ra, Math.Max(rb, rc)) * 1.12 + 1;
+        top = Math.Min(top, Math.Max(0, (int)(s.y - R))); bottom = Math.Max(bottom, Math.Min(H - 1, (int)(s.y + R)));
         for (int y = Math.Max(0, (int)(s.y - R)); y <= Math.Min(H - 1, s.y + R); y++)
             for (int x = Math.Max(0, (int)(s.x - R)); x <= Math.Min(W - 1, s.x + R); x++)
             {
