@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -7,7 +6,7 @@ using UnityEngine;
 //
 // ・今の部品の絵・目・手に持った弓を隠し（消さない）、CodeFigure が描いた絵を同じ場所に出す
 // ・動き・攻撃・当たり判定・スキルは今のまま。今の状態（歩き・弓の引き・跳ぶ・片膝・矢雨・倒れる）を CodeFigure.Input にして渡す
-// ・体は決めの形だけ（間を埋めない）。形が変わった時だけ描き直すので軽い。跳ぶ動き・弾・影はなめらかなまま
+// ・体は決めの形だけ（間を埋めない）。同じ姿勢の絵は仲間と使い回す（CodeFigureCache）。跳ぶ動き・弾・影はなめらかなまま
 // ・歩く時は、出す位置も体のコマに合わせて進める（足がすべって見えない）
 // ・外套や蓑を外した姿は出さない（倒れる時も）
 // ・デバッグの画面「弓長・弓兵の見た目」で切り替える（次の戦闘から）：0＝今　1＝小　2＝大　3＝大・元の色
@@ -38,7 +37,7 @@ public class CodeFigureView : MonoBehaviour
     static readonly int KeepMaskId = Shader.PropertyToID("_KeepMask");
     static readonly int DissolveId = Shader.PropertyToID("_Dissolve");
 
-    const float WalkFrame = 0.1f;                                          // 歩く時に体を進める間隔（1 秒に 10 コマ）
+    const float WalkFrame = 0.08f;                                         // 歩く時に体を進める間隔（速くても 1 秒に 12 コマまで）
     const float WeaponDropAt = 1.6f, FadeAt = 2.5f, FadeSeconds = 0.6f;    // 弓長の倒れる芝居（EnemyDeathEffect の LastArrow）に合わせる
     const float SmallFadeAt = 0.25f, SmallFadeSeconds = 0.45f;             // 部下：伏せて、崩れて消える
     const float HoldAfterShot = 0.55f;                                     // 放った後に弓を構えたままでいる秒
@@ -64,9 +63,7 @@ public class CodeFigureView : MonoBehaviour
     SpriteRenderer source;      // 色の付け方・見え方を写す元（今の胴の部品）
     SpriteRenderer body, shadow;
     readonly SpriteRenderer[] eyes = new SpriteRenderer[2];
-    readonly Vector3[] eyeAt = new Vector3[2];
-    Texture2D texture, keepTexture;
-    Sprite sprite;
+    CodeFigureCache.Frame frame;   // 今出している絵（同じ姿勢の仲間と共有。CodeFigureCache）
     CodeFigure figure;
     readonly List<Renderer> hidden = new List<Renderer>();
     readonly List<Renderer> weapons = new List<Renderer>();
@@ -76,7 +73,6 @@ public class CodeFigureView : MonoBehaviour
     float ppu;
 
     CodeFigure.Input input;
-    double drawnKey = double.NaN;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
     float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, walkTimer, want, jump;
     bool aiming;
@@ -88,9 +84,8 @@ public class CodeFigureView : MonoBehaviour
 
     // 重さの表示（全部の体の合計。1 体が代表で出す）
     static CodeFigureView reporter;
-    static double spent; static int draws, frames;
+    static int frames;
     static string report = "";
-    static readonly Stopwatch watch = new Stopwatch();
     GUIStyle label;
 
     public static void TryAttach(EnemyController e)
@@ -110,14 +105,9 @@ public class CodeFigureView : MonoBehaviour
     {
         enemy = e; visual = v; parts = p; figure = f;
         colored = Preview == 3;
-        ppu = Preview == 1 ? 64f : 32f;
+        ppu = Ppu;
         block = new MaterialPropertyBlock();
-        texture = new Texture2D(CodeFigure.W, CodeFigure.H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        keepTexture = new Texture2D(CodeFigure.W, CodeFigure.H, TextureFormat.R8, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        Vector2 feet = new Vector2(CodeFigure.CenterX / (float)CodeFigure.W, (CodeFigure.H - CodeFigure.GroundY) / (float)CodeFigure.H);
-        sprite = Sprite.Create(texture, new Rect(0, 0, CodeFigure.W, CodeFigure.H), feet, ppu, 0, SpriteMeshType.FullRect);
         body = gameObject.AddComponent<SpriteRenderer>();
-        body.sprite = sprite;
         body.enabled = false;
         RenderLayers.Set(body, RenderLayers.Get(p.body));
         body.sortingOrder = p.body.sortingOrder;
@@ -143,8 +133,8 @@ public class CodeFigureView : MonoBehaviour
         clock += dt;
         ReadState(dt);
         Place(dt);
-        MirrorLook();
         Redraw();
+        MirrorLook();
         Report();
     }
 
@@ -219,16 +209,13 @@ public class CodeFigureView : MonoBehaviour
         Vector3 off = parts.actActive ? parts.actRootOffset : Vector3.zero;
         Vector3 at = new Vector3(enemy.transform.position.x + off.x, b.min.y + off.y, enemy.transform.position.z);
         walkTimer -= dt;
-        // 歩く時だけ、体のコマに合わせて進める。速い動き・跳ぶ・芝居はなめらかなまま
+        // 歩く時だけ、決まった長さを進むごとに次の形へ（足がすべらない）。速い動き・跳ぶ・芝居はなめらかなまま
         bool stepped = placed && input.walking && speed < 2.5f && !parts.actActive;
-        if (!stepped || walkTimer <= 0f)
+        Vector3 d = at - shown;
+        double steps = System.Math.Round(d.magnitude * ppu / figure.StepDots);
+        if (!stepped || (walkTimer <= 0f && steps >= 1))
         {
-            if (placed && input.walking)
-            {
-                Vector3 d = at - shown;
-                float back = d.x * side > Mathf.Abs(d.y) ? -1f : 1f;   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
-                input.distance += back * d.magnitude * ppu;
-            }
+            if (placed && input.walking) input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * (stepped ? steps * figure.StepDots : d.magnitude * ppu);   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
             shown = at; placed = true; walkTimer = WalkFrame;
         }
         transform.position = shown + Vector3.up * jump;
@@ -252,7 +239,6 @@ public class CodeFigureView : MonoBehaviour
         body.GetPropertyBlock(block);
         block.SetFloat(SilhouetteId, silhouette); block.SetFloat(FlashId, flash); block.SetFloat(OutlineGlowId, glow); block.SetFloat(GlitchId, glitch);
         block.SetColor(OutlineColorId, outline); block.SetColor(ShadowColorId, dark); block.SetColor(LightColorId, light);
-        block.SetTexture(KeepMaskId, keepTexture);   // 弓・留め具・結び布は、魔物化しても元の色
         body.SetPropertyBlock(block);
 
         Color sc = ActorShadow.ShadowColor; sc.a *= c.a * Mathf.Clamp01(1f - jump * 0.3f);
@@ -270,7 +256,7 @@ public class CodeFigureView : MonoBehaviour
                 eye.sprite = from.sprite; eye.sharedMaterial = from.sharedMaterial;
                 RenderLayers.Set(eye, RenderLayers.Get(body));
                 eye.sortingOrder = body.sortingOrder + 1;
-                eye.transform.localPosition = eyeAt[i];
+                eye.transform.localPosition = frame == null ? Vector3.zero : i == 0 ? frame.eye : frame.eye2;
                 eye.transform.localScale = Vector3.one * (EyeDots / ppu / Mathf.Max(0.01f, from.sprite != null ? from.sprite.bounds.size.x : 1f));
                 eyes[i] = eye;
             }
@@ -280,31 +266,47 @@ public class CodeFigureView : MonoBehaviour
     }
     const float EyeDots = 5f;   // 目の光の大きさ（ドット。まわりのにじみも入れて）
 
-    // 形が変わった時だけ描き直す
+    // 今の姿勢の絵を出す。順番待ちの時は前の絵のまま
     void Redraw()
     {
-        CodeFigure.Shot shot = figure.Motion(input);
-        double key = shot.Key();
-        if (key == drawnKey) return;
-        drawnKey = key;
-        watch.Restart();
-        figure.Draw(shot);
-        texture.LoadRawTextureData(figure.Pixels); texture.Apply(false);
-        keepTexture.LoadRawTextureData(figure.Keep); keepTexture.Apply(false);
-        watch.Stop();
-        spent += watch.Elapsed.TotalMilliseconds; draws++;
-        eyeAt[0] = EyePoint(figure.Eye); eyeAt[1] = EyePoint(figure.Eye2);
-        for (int i = 0; i < 2; i++) if (eyes[i] != null) eyes[i].transform.localPosition = eyeAt[i];
+        CodeFigureCache.Frame f = CodeFigureCache.Get(figure, figure.Motion(input), ppu, frame == null || dead);
+        if (f == null || f == frame) return;
+        if (frame != null) frame.users--;
+        frame = f; f.users++;
+        body.sprite = f.sprite;
+        body.GetPropertyBlock(block);
+        block.SetTexture(KeepMaskId, f.keep);   // 弓・留め具・結び布は、魔物化しても元の色
+        body.SetPropertyBlock(block);
+        if (eyes[0] != null) eyes[0].transform.localPosition = f.eye;
+        if (eyes[1] != null) eyes[1].transform.localPosition = f.eye2;
     }
-    Vector3 EyePoint(CodeFigure.P p) => new Vector3((float)(p.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - p.y) / ppu, 0f);
 
     void Report()
     {
-        if (reporter == null) { reporter = this; spent = 0; draws = frames = 0; }
+        if (reporter == null) { reporter = this; frames = 0; }
         if (reporter != this || ++frames < 60) return;
-        report = $"コードの敵 {views.Count}体 {spent / frames:0.00}ms/コマ（1枚 {(draws > 0 ? spent / draws : 0):0.00}ms・{draws}枚/{frames}コマ）";
-        spent = 0; draws = frames = 0;
+        report = CodeFigureCache.TakeReport(views.Count, frames);
+        frames = 0;
     }
+
+    // ★ 2026-12-25 戦闘が始まる時（StageScrollManager）：このステージに出る敵の絵を、少しずつ先に描いておく
+    public static void WarmUp(List<WaveData> waves)
+    {
+        if (Preview == 0 || waves == null) return;
+        HashSet<string> names = new HashSet<string>();
+        foreach (WaveData w in waves)
+        {
+            if (w == null) continue;
+            foreach (EnemySpawnEntry e in w.enemyEntries) if (e != null && e.enemyPrefab != null) names.Add(e.enemyPrefab.name.Trim());
+            if (w.reinforcements != null) foreach (GameObject g in w.reinforcements) if (g != null) names.Add(g.name.Trim());
+        }
+        foreach (string n in names)
+        {
+            CodeFigure f = FigureFor(n);
+            if (f != null) CodeFigureCache.WarmUp(f, Ppu);
+        }
+    }
+    static float Ppu => Preview == 1 ? 64f : 32f;
 
     // ─── 倒れる（EnemyVisualController.PlayDeathEffect が呼ぶ）───
     public void OnBossDeath()
@@ -363,8 +365,6 @@ public class CodeFigureView : MonoBehaviour
         if (!ReferenceEquals(enemy, null) && views.TryGetValue(enemy, out CodeFigureView v) && ReferenceEquals(v, this)) views.Remove(enemy);
         foreach (Renderer r in hidden) if (r != null && !dead) r.forceRenderingOff = false;
         if (reporter == this) reporter = null;
-        if (sprite != null) Destroy(sprite);
-        if (keepTexture != null) Destroy(keepTexture);
-        if (texture != null) Destroy(texture);
+        if (frame != null) { frame.users--; frame = null; }
     }
 }

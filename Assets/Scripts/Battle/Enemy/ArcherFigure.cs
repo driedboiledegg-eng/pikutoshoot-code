@@ -5,6 +5,7 @@ using System;
 public class ArcherFigure : CodeFigure
 {
     public override float ShadowWidth => 32f;
+    protected override double Stride => 12;
 
     static readonly Pose Crouch = new Pose { hy = 14, lean = .48, nx = -5, fx = 6, bx = -8, by = -12, dx = 7, dy = -13, ba = -1.4 };
     static readonly Pose Up = new Pose { hy = 24, lean = .12, nx = -9, fx = 11, bx = 22, by = -1, dx = 18, dy = -1, open = 1 };
@@ -20,7 +21,7 @@ public class ArcherFigure : CodeFigure
         Shot o = new Shot { yaw = .61, pose = Crouch };
         if (i.dead >= 0) { o.pose.hy = 10; o.pose.lean = .72; o.pose.head = .3; o.pose.drop = 1; o.sway = i.dead < .1 ? 3 : i.dead < .2 ? -2 : 0; return o; }   // つぶれるように伏せる
         Pose legs = Crouch; double u = -1;
-        if (i.walking) u = Feet(i.distance, 12, 7, 6, ref legs);
+        if (i.walking) u = Feet(i.distance, 7, 6, ref legs);
         if (i.aiming)
         {
             Aim(i.want, out double yaw, out double rest); o.yaw = yaw;
@@ -40,7 +41,7 @@ public class ArcherFigure : CodeFigure
         if (d < .34) { o.pose.hy = d < .22 ? 10 : 15; o.pose.lean = d < .22 ? .64 : .48; o.sway = d < .15 ? -3 : d < .27 ? 2 : 0; return o; }
         if (u >= 0)   // よちよち歩き：1 歩ごとに体が左右に傾く
         {
-            bool near = ((long)Math.Floor(i.distance / 12) & 1) == 0;
+            bool near = ((long)Math.Floor(i.distance / Stride + 1e-6) & 1) == 0;
             o.pose = legs; o.pose.hy = u < .62 ? 15 : 13; o.pose.lean = u < .62 ? .4 : .56; o.pose.head = u > .72 ? -.12 : 0;
             o.yaw = near ? .73 : .49; o.sway = (u < .24 ? -2 : u > .72 ? 2 : 0) * (near ? 1 : -1);
             return o;

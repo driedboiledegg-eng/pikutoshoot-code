@@ -6,6 +6,8 @@ public class HeronFigure : CodeFigure
 {
     public override float ShadowWidth => 40f;
     public override bool HasDeathAct => true;
+    public override bool Heavy => true;
+    protected override double Stride => 16;
 
     static readonly Pose Stand = new Pose { hy = 39, lean = .1, fx = 3, fy = 15, bx = -13, by = -23, dx = 3, dy = -20, ba = .5 };
     static readonly Pose Plant = With(Stand, p => { p.fx = 9; p.nx = -7; p.fy = 0; p.hy = 38; return p; });
@@ -71,7 +73,7 @@ public class HeronFigure : CodeFigure
         }
 
         Pose legs = i.kneel ? Kneel : Plant; double u = -1;
-        if (!i.kneel && i.walking) { legs = Stand; u = Feet(i.distance, 16, 6, 17, ref legs); legs.hy = u < .62 ? 38 : 36; legs.lean = u < .62 ? .08 : .16; legs.head = u > .3 && u < .5 ? -.12 : 0; }
+        if (!i.kneel && i.walking) { legs = Stand; u = Feet(i.distance, 6, 17, ref legs); legs.hy = u < .62 ? 38 : 36; legs.lean = u < .62 ? .08 : .16; legs.head = u > .3 && u < .5 ? -.12 : 0; }
         if (i.aiming)
         {
             Aim(i.want, out double yaw, out double rest); o.yaw = yaw;

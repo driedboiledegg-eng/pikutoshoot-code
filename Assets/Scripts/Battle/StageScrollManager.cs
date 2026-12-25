@@ -70,6 +70,7 @@ public class StageScrollManager : MonoBehaviour
                 Debug.Log($"ステージ「{stage.stageName}」" +
                           $"Wave読み込み完了：{waves.Count}Wave");
             }
+            CodeFigureView.WarmUp(waves);   // ★ 2026-12-25 コードで描く敵の絵を先に作っておく
 
             // ★ ステージの背景・装飾を反映する
             ApplyStageVisuals(stage);
