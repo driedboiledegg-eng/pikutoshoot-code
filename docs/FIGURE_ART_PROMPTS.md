@@ -4,6 +4,31 @@
 - ボス：開発者が絵を共有する（自分の絵・生成した絵のどちらでも）。雑魚：種族ごとにまとめて作る
 - 弓長と弓兵は先にコードで描いたので、下の 2 枚は**衣装をもっと良くしたい時だけ**作る。出来た絵に合わせてコードを直す
 
+## 弓長イスカの作り直し：3 案の見比べ（2026-12-25。開発者「ボスらしさが少ない」）
+上の段＝ふだんの姿、下の段＝弓を引く姿。3 案とも鷺に見え、脚は長い裾で隠す。気に入った案を 1 つ選ぶ（混ぜてもよい）。選んだ後に、その案だけの基準の絵を作る。
+
+| 案 | 大きな形 | ボスらしさ | 物語とのつながり |
+|---|---|---|---|
+| A 翼の長 | 引きずるほど長い外套。引くと画面をふさぐ大きな翼 | 大きさ・広がり | 拾った羽根を何十年もつないだ、川で一番長い務めの印 |
+| B 境の番人 | 背に古い境の杭が扇のように並び、白い結び布が無数に垂れる | 重さ・不気味さ | 結び目の数だけ旅人を追い返した。1 本だけ金茶の布 |
+| C 届かぬ星 | 背より高い白い弓が、体の後ろで大きな弧になる。羽根の冠 | 気高さ・光 | 弓の節の光が、二つ名の「届かぬ星」 |
+
+見る所：影の形だけでボスだと分かるか／部下と同じ村の装いに見えるか／人の脚や腕が目立たないか
+
+見本：ArtSource/raw/figures/pose/elf_village_style.png
+→ `ArtSource/raw/figures/heron_boss_sheet.png`
+```
+Pixel art boss character design sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal square cells, one full-body figure per cell, nothing touching or crossing the cell edges. Rich, densely detailed 16-bit pixel art with large clearly visible square pixels, a dark 1-pixel outline, strong light from the top-left, deep shadows, muted natural colors.
+The attached image shows young watch members of the same village. Match its pixel size, outline, camera angle and home-made materials (reed, straw, bark, undyed cloth, moss). Do not copy its characters.
+Draw three different designs for their captain, the boss of a misty river ford: an old, silent, dignified elven archer who looks like a giant grey heron at first glance. The boss must look far more imposing than the young watch members: very tall, a huge simple silhouette recognizable as a black shape, many layered details, a clear bright focal point at the head and chest, and dark heavy lower parts.
+Common to all three: a real person in clothes, but the human body must be almost invisible; a long S-curved neck shape made by a high wrapped collar; a small pale birch-bark mask-hood with a long narrow pointed visor (reads as a heron's beak) and long black cords behind (read as a crest); the face completely hidden in shadow; layered robes and reeds reaching the ground, so no trousers and no legs are visible, only a glimpse of a bark-wrapped foot; one green leaf-shaped clasp on the chest; one single golden-brown cloth strip among off-white ones; a bow taller than the wearer, one dry naturally curved white branch with small knots along it. No feathers growing from the body, no bird feet, no real beak. All face left and slightly toward the viewer, three-quarter view seen from a little above.
+Column 1, THE GREAT WINGS: an enormous cloak of woven dark reeds covered in overlapping rows of found feathers, white at the shoulders, slate blue-grey, then almost black at the hem, trailing far behind on the ground like a train.
+Column 2, THE BORDER KEEPER: a fan of old weathered wooden border stakes strapped upright on the back, rising above the head, with hundreds of knotted off-white cloth strips hanging from the stakes and shoulders like ragged plumage; heavy, ancient, unsettling.
+Column 3, THE UNREACHABLE STAR: the great white bow carried upright behind the body as one huge pale arc framing the head; a tall fan-shaped crown of white heron plumes; a narrow dark blue-grey robe with a pale chest of hanging reed plumes; tiny pale blue-green lights in the knots of the bow, like a constellation.
+Top row: each one at rest, perfectly still, wrapped up and closed, a great heron standing in shallow water. Bottom row: the same three, same clothes, drawing the great bow and aiming down to the left; the cloak hangs over both arms and opens like vast wings filling the cell; only the fingers are visible; the knots of the bow glow pale blue-green.
+Solemn, patient, menacing, sorrowful. NOT cute, no big head, no chibi, no cartoon shine, no sparkles, no armor, no gold, no gems, no text, no labels, no grid lines, no ground, no water, no shadow on the ground.
+```
+
 ## エルフの部下 3 体：斥候・槍衛士・見習い術士（2026-12-25。衣装は案）
 上の段＝ふだんの姿（生き物や草に見える）、下の段＝武器を使う姿（人だと分かるが、着た物は外さない）。
 
