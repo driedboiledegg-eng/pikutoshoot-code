@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：見張り台・小舟・小物）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
 
 
 def pose_images(refs):
@@ -20,13 +20,13 @@ def pose_images(refs):
     out = []
     for r in refs:
         f = os.path.join(ROOT, r)
-        if "/figures/pose/" in r and os.path.exists(f):
+        if ("/pose/" in r or "/raw/ch2/river_" in r) and os.path.exists(f):   # ★ 2026-12-25 背景の下絵（同じカメラの立体）と質感の見本も
             out.append("data:image/png;base64," + base64.b64encode(open(f, "rb").read()).decode())
     return out
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))
@@ -110,7 +110,7 @@ function render(){
       h += `<div class="card ${d?"done":""}"><div class="head"><span class="name">${esc(it.name)}</span>${it.done?'<span class="tag">取り込み済み</span>':""}</div>
       <div class="meta">保存先：${esc(it.path)}　大きさ：${esc(it.size)}</div>
       ${it.refs.length?`<div class="refs">見本：${it.refs.map(r=>`<code>${esc(r)}</code>`).join(" ")}</div>`:""}
-      ${(it.pose||[]).map(u=>`<figure class="pose"><img src="${u}" alt="姿勢の見本"><figcaption>姿勢の見本（長押し・右クリックで保存して、一緒に渡す）</figcaption></figure>`).join("")}
+      ${(it.pose||[]).map(u=>`<figure class="pose"><img src="${u}" alt="見本の絵"><figcaption>見本の絵（上から順に渡す。長押し・右クリックで保存して、一緒に渡す）</figcaption></figure>`).join("")}
       <pre id="p-${esc(it.name)}">${esc(it.prompt)}</pre>
       <div class="row"><button class="copy" data-n="${esc(it.name)}">コピー</button>
       <label class="chk"><input type="checkbox" id="c-${esc(it.name)}" data-c="${esc(it.name)}" ${done[it.name]?"checked":""}>済</label></div></div>`;
