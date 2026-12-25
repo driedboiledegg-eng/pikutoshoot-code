@@ -1210,6 +1210,7 @@ public class EnemyPartsVisual : MonoBehaviour
     [System.NonSerialized] public Vector3 moveOffset;
     [System.NonSerialized] public Vector3 moveScale = Vector3.one;
     [System.NonSerialized] public float moveTilt;
+    [System.NonSerialized] public float moveBowPull = -1f;   // ★ 2026-12-25 片膝で狙う間の弓の引き（0〜1。-1 で使わない）。コードで描く敵が読む
     [System.NonSerialized] public float moveHeadAngle;   // ★ 2026-12-23 戦闘中に頭だけ向ける（鍛冶の名工が倒れた弟子を見る）
     bool moveWasActive, moveHeadWas;
 

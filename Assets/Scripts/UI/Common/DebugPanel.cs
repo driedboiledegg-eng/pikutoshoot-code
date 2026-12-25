@@ -159,16 +159,16 @@ public class DebugPanel : MonoBehaviour
         y += 100f;
 
         // ★ 2026-12-24 コードで描く弓長・弓兵の試し（docs/WORLD_DECISIONS.md。次の戦闘から効く）
-        Heading(pr, "弓長・弓兵の見た目（次の戦闘から）", y);
+        Heading(pr, "コードの敵の大きさ（次の戦闘から）", y);
         y += 70f;
-        string[] figures = { "今", "小", "大", "大・色" };
+        string[] figures = { "前の絵", "小", "中", "大" };
         for (int i = 0; i < figures.Length; i++)
         {
             int v = i; string label = figures[i];
             Button b = NewButton(pr, label, CodeFigureView.Preview == v ? UITheme.Good : UITheme.PanelRaised, 28f, () =>
             {
                 CodeFigureView.Preview = v;
-                Say("弓長・弓兵の見た目：" + label + "（次の戦闘から）", true);
+                Say("コードの敵の大きさ：" + label + "（次の戦闘から）", true);
             });
             UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
         }

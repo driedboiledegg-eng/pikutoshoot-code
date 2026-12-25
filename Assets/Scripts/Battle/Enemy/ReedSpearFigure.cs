@@ -27,14 +27,15 @@ public class ReedSpearFigure : RingGuardFigure
         if (i.melee)
         {
             Aim(i.want, out double yaw, out double rest); o.yaw = yaw; double r = i.sinceStrike;
-            if (r < .1) { o.pose = Spear(1, rest); o.sway = -3; }
-            else if (r < .18) { o.pose = Spear(.6, rest); o.sway = 3; }
-            else if (i.sinceAim < .07 && r > 1) { o.pose.open = .5; o.pose.hy = 28; o.sway = 3; }    // 束がざわっと割れる
-            else { o.pose = Spear(-.4, rest); o.sway = 1; }
+            if (r < .1) { o.pose = Spear(1, rest); o.sway = -3; o.speed = Snap; }                                   // 一気に突く
+            else if (r < .2) { o.pose = Spear(.6, rest); o.speed = Normal; }
+            else if (i.sinceAim < .06 && r > 1) { o.pose.open = .5; o.pose.hy = 28; o.sway = 3; o.speed = Quick; }    // 束がざわっと割れる
+            else { o.pose = Spear(-.4, rest); o.sway = 1; o.speed = Normal + 6; }
             return o;
         }
-        if (i.sinceLower < .12) { o.pose = Spear(0, .3); o.pose.open = .5; o.pose.hy = 28; o.sway = 2; return o; }
-        if (u >= 0) { o.pose = legs; o.pose.hy = u < .5 ? 31 : 30; o.pose.lean = u < .5 ? .05 : .12; o.sway = u < .5 ? 2 : -2; return o; }
+        if (i.sinceLower < .12) { o.pose = Spear(0, .3); o.pose.open = .5; o.pose.hy = 28; o.sway = 2; o.speed = Normal; return o; }
+        if (u >= 0) { o.pose = legs; o.pose.hy = 30.5 + .5 * Math.Sin(u * Math.PI); o.pose.lean = .085 - .035 * Math.Sin(u * 2 * Math.PI); o.sway = 2 * Math.Cos(i.distance / Stride * Math.PI); o.speed = Quick; return o; }
+        o.speed = Slow + 3;
         double t = i.idle % 5;   // ほとんど動かない。時々、風に吹かれたように揺れて、ぴたりと止まる
         if (t > 2 && t < 2.8) o.sway = ((int)((t - 2) / .2) & 1) == 0 ? 2 : -1;
         return o;
@@ -59,7 +60,7 @@ public class ReedSpearFigure : RingGuardFigure
     public override void Draw(in Shot shot)
     {
         Pose p = Begin(shot, out double sway); Solve(p, 20, 8); double o = p.open;
-        handB.z = -2; handD.z = 5;
+        handB.z = -2; handD.z = 5; Muzzle = At(sh.x + 6, sh.y, 0);
         Rgb cloth = new Rgb(78, 72, 62);
         // 後ろの葦（頭の上まで）
         for (int i = 0; i < 19; i++) { double z = (i % 5 - 2) * 3.2, f = sh.x - 4 - (i % 3) * 2, fan = (Hash(i, 1) - .5) * 15; Stem(f, z, sh.y - 6, sh.y + 20 + Hash(i, 2) * 10, fan, sway, o, i % 3 == 0 ? ReedLight : i % 3 == 1 ? Reed : ReedDark, i == 4 || i == 8); }

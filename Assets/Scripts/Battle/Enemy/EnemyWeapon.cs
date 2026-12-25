@@ -155,6 +155,7 @@ public class EnemyWeapon : MonoBehaviour
 
         if (attackTimer < attackCooldown * cooldownScale) return;
         if (!Chapter7Field.EnemyMayAttack(GetComponentInParent<EnemyController>())) return;   // ★ 7章 対等の卓
+        if (!CodeFigureView.MayShoot(GetComponentInParent<EnemyController>(), attackCooldown)) return;   // ★ 2026-12-25 コードで描く敵：跳ぶ・スキルの構えの途中と、撃つ合間の歩く番では撃ち始めない
 
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
         Transform target = EnemyTargets.For(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));
@@ -179,8 +180,11 @@ public class EnemyWeapon : MonoBehaviour
         if (ev != null && ev.PlayHeldRangedMotion(weaponData, () => AimPos,
                                                   from => FireAtPlayer(from)))
             return;
-        FireAtPlayer(transform.position);
+        FireAtPlayer(BodyMuzzle);
     }
+
+    // ★ 2026-12-25 その場で撃つ時の弾の出る所：コードで描く敵は、描いた矢・杖の先。ほかは体の真ん中
+    Vector3 BodyMuzzle => CodeFigureView.MuzzleOf(GetComponentInParent<EnemyController>(), transform.position);
 
     // ★ 2026-10-30 総掛かりの号令（王）：射程・間隔に関係なく、いまプレイヤーへ撃つ
     // ★ 2026-11-16 3章 §11：号令の 1 撃のダメージ（弾は撃たない。スキルなので武器では防げない）。守りの武器は 0
@@ -196,7 +200,7 @@ public class EnemyWeapon : MonoBehaviour
         if (player == null || projectilePrefab == null || weaponType == WeaponType.Defense) return false;
         attackTimer = 0f;
         aimTarget = player;
-        FireAtPlayer(transform.position);
+        FireAtPlayer(BodyMuzzle);
         return true;
     }
 

@@ -26,26 +26,25 @@ public class ArcherFigure : CodeFigure
         {
             Aim(i.want, out double yaw, out double rest); o.yaw = yaw;
             double r = i.sinceRelease, a = i.sinceAim;
-            if (r < .12) { o.pose = Bow(0, rest); o.pose.lean = -.08; o.pose.ba -= .3; o.pose.dx -= 30; o.pose.hy = 25; o.release = 1; }
-            else if (r < .24) { o.pose = Bow(0, rest); o.pose.ba += .25; o.pose.dx -= 26; o.pose.dy -= 6; o.release = 1; o.sway = 3; }
-            else if (r < .42) { o.pose = Bow(0, rest); o.pose.dx -= 20; o.pose.dy -= 8; o.release = r < .34 ? .5 : 0; o.sway = r < .34 ? -2 : 0; }
-            else if (a < .1) { o.pose.hy = 11; o.pose.lean = .62; o.yaw = .61; return o; }                                     // 沈む
-            else if (a < .19 && i.pull < .5) { o.pose = Bow(0, rest); o.pose.hy = 27; o.pose.lean = -.04; o.pose.open = .7; o.sway = -3; }   // 一気に立つ
-            else if (i.pull > .01) { o.pose = Bow(Step(i.pull * 1.9), rest); o.sway = a < .3 ? 2 : 0; }                          // 粗末な弓は引きが浅い（最大 0.55）。早めに引き切って止まる
-            else { o.pose = Bow(0, rest); o.pose.dx -= 20; o.pose.dy -= 8; }
+            if (r < .1) { o.pose = Bow(0, rest); o.pose.lean = -.08; o.pose.ba -= .3; o.pose.dx -= 30; o.pose.hy = 25; o.release = 1; o.sway = 3; o.speed = Snap; }     // 一気に放つ
+            else if (r < .28) { o.pose = Bow(0, rest); o.pose.ba += .15; o.pose.dx -= 26; o.pose.dy -= 6; o.release = .8; o.speed = Slow + 5; }                             // ゆっくり戻る
+            else if (r < .5) { o.pose = Bow(0, rest); o.pose.dx -= 20; o.pose.dy -= 8; o.speed = Slow; }
+            else if (a < .09) { o.pose.hy = 11; o.pose.lean = .62; o.speed = Quick; return o; }                                                                             // 沈む
+            else if (i.pull > .01) { o.pose = Bow(Ease(i.pull * 1.9), rest); o.sway = a < .25 ? -3 : 0; o.speed = Normal + 4; }                                             // 立ちながら引く。粗末な弓は引きが浅い（最大 0.55）。早めに引き切って止まる
+            else { o.pose = Bow(0, rest); o.pose.dx -= 20; o.pose.dy -= 8; o.speed = Slow; }
             if (u >= 0) { o.pose.nx = legs.nx; o.pose.ny = legs.ny; o.pose.fx = legs.fx; o.pose.fy = legs.fy; }
             return o;
         }
         double d = i.sinceLower;
-        if (d < .09) { o.pose.hy = 19; o.pose.open = .4; o.pose.bx = 16; o.pose.by = -8; o.pose.ba = -.7; o.yaw = .7; o.sway = 3; return o; }
-        if (d < .34) { o.pose.hy = d < .22 ? 10 : 15; o.pose.lean = d < .22 ? .64 : .48; o.sway = d < .15 ? -3 : d < .27 ? 2 : 0; return o; }
+        if (d < .34 && u < 0) { o.pose.hy = d < .16 ? 11 : 14; o.pose.lean = d < .16 ? .6 : .48; o.sway = d < .1 ? 3 : 0; o.speed = Slow + 5; return o; }   // しゃがみ直す
         if (u >= 0)   // よちよち歩き：1 歩ごとに体が左右に傾く
         {
-            bool near = ((long)Math.Floor(i.distance / Stride + 1e-6) & 1) == 0;
-            o.pose = legs; o.pose.hy = u < .62 ? 15 : 13; o.pose.lean = u < .62 ? .4 : .56; o.pose.head = u > .72 ? -.12 : 0;
-            o.yaw = near ? .73 : .49; o.sway = (u < .24 ? -2 : u > .72 ? 2 : 0) * (near ? 1 : -1);
+            double side = Math.Cos(i.distance / Stride * Math.PI);   // +1：手前へ、-1：奥へ
+            o.pose = legs; o.pose.hy = 14 + Math.Sin(u * Math.PI); o.pose.lean = .48 - .08 * Math.Sin(u * Math.PI * 2);
+            o.yaw = .61 + .12 * side; o.sway = -2 * side; o.speed = Quick;
             return o;
         }
+        o.speed = Slow + 3;
         double t = i.idle % 5;   // じっと止まる。時々、首をのばして見る・尾をふる
         if (t > 1.6 && t < 2) { o.pose.head = -.22; o.pose.hy = 15; }
         else if (t >= 2 && t < 2.3) o.yaw = .4;
@@ -73,6 +72,7 @@ public class ArcherFigure : CodeFigure
         Reach(shF, new P(sh.x + p.bx, sh.y + p.by), 12, 12, -1, out P elbowB, out P handB); elbowB.z = -5; handB.z = -3 - 5 * p.open;
         Reach(shN, new P(sh.x + p.dx, sh.y + p.dy), 12, 12, -1, out P elbowD, out P handD); elbowD.z = 6; handD.z = Mix(4, 0, p.draw);
         Rgb straw = new Rgb(128, 116, 88), strawF = new Rgb(92, 86, 68), cloth = new Rgb(86, 84, 68), clothF = new Rgb(62, 64, 56), sandal = new Rgb(156, 118, 80), skin = new Rgb(196, 160, 128);
+        Muzzle = p.open < .3 ? At(handB.x, handB.y, handB.z) : At(handB.x + Math.Cos(p.ba) * 7, handB.y - Math.Sin(p.ba) * 7, handB.z);
         bool covered = p.open >= .08, front = p.open > .3;
         P Toe(P t) => new P(t.x + 5, t.y - .3, t.z);
         P Mid(P a, P b, double u) => new P(Mix(a.x, b.x, u), Mix(a.y, b.y, u), Mix(a.z, b.z, u));

@@ -183,6 +183,8 @@ public class EnemyVisualController : MonoBehaviour
     float castOutlineUntil = -1f;
     public void SetCastOutline(Color color, float seconds) { castOutline = color; castOutlineUntil = Time.time + seconds; }
     public void ClearCastOutline() => castOutlineUntil = -1f;
+    // ★ 2026-12-25 スキルの構え・強化の縁が出ているか（元の色で描く敵 CodeFigureView は、この時だけ縁を出す）
+    public bool SkillOutlineOn => copyTone || Time.time < castOutlineUntil || (skillOutline.HasValue && (skillOutlineUntil < 0f || Time.time < skillOutlineUntil));
 
     Color OutlineColorNow()
     {
@@ -477,6 +479,12 @@ public class EnemyVisualController : MonoBehaviour
         Vector3 holdScale = t.localScale;
         // ★ 2026-12-08（2）構えを少し長く・武器ごとの予告（RangedPose。プレイヤーの武器と共通）
         float windup = Mathf.Clamp(held.data.firingDuration + RangedPose.ExtraWindup(held.data), 0.3f, 0.95f);
+        // ★ 2026-12-25 コードで描く敵は、構えてから放ち終わるまで立ち止まる（開発者「歩きながら弾を放つのは違和感がある」）
+        EnemyController walker = GetComponent<EnemyController>();
+        CodeFigureView figureView = CodeFigureView.For(walker);
+        bool stand = figureView != null;
+        if (stand) figureView.ShotBegan();
+        if (stand) walker.PauseMovement(windup + CodeFigureView.HoldAfterShot + Mathf.Max(0, held.data.burstCount - 1) * held.data.burstInterval);
 
         Vector2 Aim()
         {
@@ -511,6 +519,7 @@ public class EnemyVisualController : MonoBehaviour
                 t.localScale = holdScale * (1f + pose.scale);
             }
 
+            if (stand) t.position = CodeFigureView.MuzzleOf(walker, t.position);   // 光が集まる所も、描いた武器に合わせる
             MagicCircleFx circle = RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
             bool peak = false, star = false;
             float drawDepth = d.motionStyle == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
@@ -519,8 +528,8 @@ public class EnemyVisualController : MonoBehaviour
                 if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
                 Vector2 a = Aim();
                 RangedPoseValue pose = RangedPose.Windup(d, a, alt, e, windup, Time.time, out float along, out float spin, out float hold);
-                if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, t.position); }
-                if (!star && hold >= RangedPose.StarCueHold) { star = true; RangedPose.StarCue(d, t.position, a, true); }   // ★ 2026-12-15 星穿ちの長弓
+                if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, CodeFigureView.MuzzleOf(walker, t.position)); }
+                if (!star && hold >= RangedPose.StarCueHold) { star = true; RangedPose.StarCue(d, CodeFigureView.MuzzleOf(walker, t.position), a, true); }   // ★ 2026-12-15 星穿ちの長弓
                 Apply(pose, along, spin, a);
                 held.windup = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime));
                 if (d.rangedMotion == RangedMotion.Draw) held.draw = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime)) * drawDepth;
@@ -529,7 +538,7 @@ public class EnemyVisualController : MonoBehaviour
             if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
             held.draw = 0f;
             held.windup = 0f;
-            release(t.position);
+            release(CodeFigureView.MuzzleOf(walker, t.position));   // ★ 2026-12-25 コードで描く敵は、描いた矢・杖の先から
             RangedPose.FireCue(t);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
             held.shots++;
             RangedPose.ReleaseCue(circle);

@@ -354,6 +354,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
 
     // ★ 近接攻撃の踏み込み中は、自分では動かない（踏み込み・戻りは EnemyVisualController が動かす）
     float movementPauseTimer;
+    public bool MovementPaused => movementPauseTimer > 0f;
     public void PauseMovement(float duration)
     {
         // 0 以下なら止めるのをやめる（また自分で動き出す）

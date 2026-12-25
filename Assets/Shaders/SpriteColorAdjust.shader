@@ -39,6 +39,7 @@ Shader "Custom/SpriteColorAdjust"
         _OutlineColor ("外側の輪郭の色（αで強さ）", Color) = (0.78, 0.16, 0.27, 0.86)
         _OutlineWidth ("外側の輪郭の太さ（テクスチャのピクセル）", Range(0, 4)) = 1
         _OutlineGlow ("輪郭の明滅（敵ごとに変える）", Range(0, 2)) = 1
+        _OutlineOn ("魔物化していなくても輪郭を出す（スキルの構えの光）", Range(0, 1)) = 0
         _GlowKeep ("絵に描かれた赤い目を光らせたまま残す", Range(0, 1)) = 1
         _GlowBoost ("残した目の明るさ", Range(1, 3)) = 1.6
         [NoScaleOffset] _KeepMask ("本当の色で残す部分（R=残す, G=光らせる）", 2D) = "black" {}
@@ -118,6 +119,7 @@ Shader "Custom/SpriteColorAdjust"
             fixed4 _OutlineColor;
             half _OutlineWidth;
             half _OutlineGlow;
+            half _OutlineOn;
             half _GlowKeep;
             half _GlowBoost;
             sampler2D _KeepMask;
@@ -208,7 +210,7 @@ Shader "Custom/SpriteColorAdjust"
                     c.rgb = saturate(c.rgb + (_Pivot + (g0 - _Pivot) * k - g0));   // 色味はそのまま、明るさだけ寄せる
                 }
 
-                if (_Silhouette > 0.001)
+                if (_Silhouette > 0.001 || _OutlineOn > 0.001)
                 {
                     // ① 単色化：元の明暗を「暗い色→明るい色」の濃淡に置き換える
                     half t = pow(saturate(gray * _ToneGain), 0.9);
@@ -232,7 +234,7 @@ Shader "Custom/SpriteColorAdjust"
                     {
                         float2 stepUV = _MainTex_TexelSize.xy * _OutlineWidth;
                         half edge = MaxNeighborAlpha(i.texcoord, stepUV);
-                        half a = saturate(edge * 2 - 1) * _OutlineColor.a * saturate(_OutlineGlow) * _Silhouette * i.color.a;
+                        half a = saturate(edge * 2 - 1) * _OutlineColor.a * saturate(_OutlineGlow) * max(_Silhouette, _OutlineOn) * i.color.a;
                         half3 col = _OutlineColor.rgb * max(_OutlineGlow, 0.0);
                         c.rgb = lerp(c.rgb, col, a);
                         c.a = max(c.a, a);

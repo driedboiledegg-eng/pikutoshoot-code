@@ -25,21 +25,21 @@ public class ScoutFigure : RingGuardFigure
         {
             double r = i.sinceRelease, a = i.sinceAim;
             Aim(i.want, out double yaw, out double rest);
-            if (r < .1) { o.pose = Bow(0, rest); o.pose.dx -= 14; o.pose.hy = 15; o.pose.head = -.45; o.pose.light = 1; o.release = 1; }
-            else if (r < .24) { o.pose = Bow(0, rest); o.pose.dx -= 12; o.pose.light = .8; o.sway = 3; }
-            else if (a < .08) { o.pose.hy = 12; o.pose.lean = 1.25; o.pose.light = .9; return o; }      // 急に止まって伏せる
-            else if (a < .16 && i.pull < .5) { o.pose = Bow(0, rest); o.pose.light = 1; o.sway = -3; }     // 外套の前から弓が出る
-            else if (i.pull > .01) o.pose = Bow(Step(i.pull * 1.3), rest);
-            else { o.pose = Bow(0, rest); o.pose.dx -= 12; }
+            if (r < .09) { o.pose = Bow(0, rest); o.pose.dx -= 14; o.pose.hy = 15; o.pose.head = -.45; o.pose.light = 1; o.release = 1; o.sway = 3; o.speed = Snap; }
+            else if (r < .5) { o.pose = Bow(0, rest); o.pose.dx -= 12; o.pose.light = .8; o.speed = Slow + 2; }
+            else if (a < .08) { o.pose.hy = 12; o.pose.lean = 1.25; o.pose.light = .9; o.speed = Quick; return o; }      // 急に止まって伏せる
+            else if (i.pull > .01) { o.pose = Bow(Ease(i.pull * 1.25), rest); o.sway = a < .2 ? -3 : 0; o.speed = Normal + 6; }   // 外套の前から弓が出る
+            else { o.pose = Bow(0, rest); o.pose.dx -= 12; o.speed = Slow; }
             if (u >= 0) { o.pose.nx = legs.nx; o.pose.ny = legs.ny; o.pose.fx = legs.fx; o.pose.fy = legs.fy; }
             return o;
         }
-        if (i.sinceLower < .1) { o.pose.hy = 13; o.pose.light = .7; o.sway = 2; return o; }
+        if (i.sinceLower < .3 && u < 0) { o.pose.hy = 14; o.pose.light = .6; o.sway = i.sinceLower < .1 ? 2 : 0; o.speed = Slow + 5; return o; }
         if (u >= 0)   // 背を丸める・伸びる、をくり返して走る
         {
-            o.pose = legs; o.pose.hy = u < .5 ? 17 : 13; o.pose.lean = u < .5 ? 1.02 : 1.3; o.pose.head = u < .5 ? .1 : -.1; o.pose.light = u < .5 ? .75 : 1; o.sway = u < .5 ? 2 : -2;
+            double k = Math.Sin(u * 2 * Math.PI); o.pose = legs; o.pose.hy = 15 + 2 * k; o.pose.lean = 1.16 - .14 * k; o.pose.head = .1 * k; o.pose.light = .87 - .12 * k; o.sway = 2 * k; o.speed = Quick;
             return o;
         }
+        o.speed = i.idle % 4.4 is > 1.2 and < 1.4 ? Quick : Slow + 3;
         double t = i.idle % 4.4;   // 首だけすばやく伸ばして、あたりを見る
         if (t > 1.2 && t < 1.9) { o.pose.head = -.5; o.pose.lean = .98; }
         else if (t >= 1.9 && t < 2.2) { o.pose.head = -.4; o.pose.lean = .98; o.yaw = .3; }
@@ -59,6 +59,7 @@ public class ScoutFigure : RingGuardFigure
         // 首：肩から前へ長く伸ばす。head が負なら首を上げる
         double up = .42 - p.head * .9; tilt = .1 + p.head * .5; hd = new P(sh.x + Math.Cos(up) * 12, sh.y + Math.Sin(up) * 12 - 1);
         handB.z = -8; handD.z = -2;
+        Muzzle = p.open < .3 ? At(sh.x + 6, sh.y, 0) : At(handB.x + Math.Cos(p.ba) * 7, handB.y - Math.Sin(p.ba) * 7, handB.z);
         Rgb fur = new Rgb(134, 98, 70), hood = new Rgb(148, 112, 80), white = new Rgb(204, 194, 170);
         for (int k = 0; k < 2; k++) { P f = k == 0 ? footF : footN; Rgb c = Shoe.Mul(k == 0 ? .6 : 1); Limb(Mid(k == 0 ? kneeF : kneeN, f, .6), f, 2, 1.7, Wraps.Mul(k == 0 ? .5 : .75)); Limb(f, new P(f.x + 5, f.y - .3, f.z), 2, 1.5, c); }
 

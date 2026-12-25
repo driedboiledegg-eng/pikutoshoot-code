@@ -1118,6 +1118,9 @@ public class BossEntranceAct : MonoBehaviour
         Vector3 upPos = head + new Vector3(face * 0.12f, 0.05f, 0f); float upAng = startAngle;
         if (weapon != null && parts.DefaultWeaponPose(weapon, weaponData, transform.position + Vector3.up * 8f, out Vector3 up2, out float ua)) upAng = ua;
         upPos = new Vector3(b.center.x + face * 0.04f, b.max.y + 0.12f, 0f);   // 弓は頭の上へ掲げる（矢は真上）
+        // ★ 2026-12-25 コードで描く弓長：矢は描いた絵が持つので、光と射ち上げを描いた矢の先に合わせる
+        CodeFigureView figure = CodeFigureView.For(GetComponent<EnemyController>());
+        if (figure != null) upPos = figure.Muzzle + Vector3.down * (ArrowLen - 0.2f);
         float draw = 0f;   // 引き絞り 0〜1
         parts.actWeapon = weapon != null;
         parts.actHands = t < 2.0f;
@@ -1213,6 +1216,7 @@ public class BossEntranceAct : MonoBehaviour
             parts.actWeaponAngle = Mathf.LerpAngle(upAng, da, k);
             parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one; parts.actHeadAngle = 0f;
         }
+        if (figure != null && arrow != null) arrow.enabled = false;
         // カメラ：放つ瞬間から上がり、構え直す時に戻る
         float lift = t < 1.12f ? 0f : t < 2.0f ? Ease(K(1.12f, 1.35f, t)) : 1f - Ease(K(2.0f, length, t));
         if (!skill) CameraLift = Lift * lift;

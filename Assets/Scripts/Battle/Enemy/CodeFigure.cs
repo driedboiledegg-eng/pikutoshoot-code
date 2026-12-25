@@ -5,7 +5,8 @@ using System;
 //
 //   ・中身は人の骨組み。外套や蓑と姿勢で生き物に見せる。外套や蓑を外した姿は描かない（開発者「ゲームでは人型の状態は出さない」）
 //   ・向きは「斜め前」：横向きの動きのまま、体を少し手前へ回す（Yaw）
-//   ・動き：決めの形を選ぶだけで、間は埋めない（Motion）。模様は骨組みに固定し、小さな揺れでは変えない
+//   ・動き：決めの形と、そこへ向かう速さを選ぶ（Motion の pose・speed）。間は Mover が滑らかにつなぐ：ゆっくり構える → 止まる → 一気に放つ → ゆっくり戻る
+//     （★ 2026-12-25 開発者「急緩をつけるけど動きは滑らか」。前は間を埋めず、1 秒 8〜12 枚だった）
 //   Unity の部品を使わない（絵を書き出して確かめられるように）。ゲームに出すのは CodeFigureView。
 //   f は前（絵では左）、h は地面からの高さ、z は手前側。どれもドット。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -56,20 +57,45 @@ public abstract class CodeFigure
         public bool melee; public double sinceStrike;   // 近接の攻撃の最中・一撃が当たる瞬間からの秒
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
-    // 描く 1 枚。同じなら描き直さない
+    // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）
     public struct Shot
     {
-        public Pose pose; public double yaw, sway, release;
+        public Pose pose; public double yaw, sway, release, speed;
         // 絵が同じになる姿勢は同じ番号（目に見えない差はまとめる）
         public long Key()
         {
             ulong k = 14695981039346656037UL;
             void A(double v, double unit) { unchecked { k = (k ^ (ulong)(long)Math.Round(v / unit)) * 1099511628211UL; k ^= k >> 29; } }
-            A(pose.hx, 1); A(pose.hy, 1); A(pose.lean, .08); A(pose.head, .06); A(pose.jump, 1);
-            A(pose.nx, .25); A(pose.ny, .25); A(pose.fx, .25); A(pose.fy, .25); A(pose.bx, .25); A(pose.by, .25); A(pose.dx, .25); A(pose.dy, .25);
-            A(pose.ba, .02); A(pose.open, .05); A(pose.draw, .02); A(pose.light, .1); A(pose.drop, .5); A(yaw, .02); A(sway, 1); A(release, .1);
+            A(pose.hx, .5); A(pose.hy, .5); A(pose.lean, .02); A(pose.head, .02); A(pose.jump, 1);
+            A(pose.nx, .5); A(pose.ny, .5); A(pose.fx, .5); A(pose.fy, .5); A(pose.bx, .5); A(pose.by, .5); A(pose.dx, .5); A(pose.dy, .5);
+            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(yaw, .03); A(sway, .5); A(release, .1);
             return unchecked((long)k);
         }
+    }
+    protected const double Slow = 9, Normal = 20, Quick = 34, Snap = 75;   // だいたい 4 ÷ speed 秒で着く（0.45・0.2・0.12・0.05 秒）
+
+    // ─── 決めの形の間を滑らかにつなぐ（体ごとに 1 つ）。行き過ぎないばね。外套の揺れ（sway）だけは行き過ぎて、遅れて止まる ───
+    public class Mover
+    {
+        Shot now, v; bool ready;
+        public Shot Step(in Shot goal, double dt)
+        {
+            if (!ready) { ready = true; now = goal; v = default; return now; }
+            double w = goal.speed > 0 ? goal.speed : Normal, e = Math.Exp(-w * dt);
+            void S(ref double x, ref double u, double g) { double d = x - g, t = (u + w * d) * dt; x = g + (d + t) * e; u = (u - w * t) * e; }
+            ref Pose p = ref now.pose; ref Pose q = ref v.pose; Pose o = goal.pose;
+            S(ref p.hx, ref q.hx, o.hx); S(ref p.hy, ref q.hy, o.hy); S(ref p.lean, ref q.lean, o.lean); S(ref p.head, ref q.head, o.head);
+            S(ref p.nx, ref q.nx, o.nx); S(ref p.ny, ref q.ny, o.ny); S(ref p.fx, ref q.fx, o.fx); S(ref p.fy, ref q.fy, o.fy);
+            S(ref p.bx, ref q.bx, o.bx); S(ref p.by, ref q.by, o.by); S(ref p.dx, ref q.dx, o.dx); S(ref p.dy, ref q.dy, o.dy);
+            S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light);
+            S(ref now.yaw, ref v.yaw, goal.yaw); S(ref now.release, ref v.release, goal.release);
+            if (o.draw < p.draw - .3) { p.draw = o.draw; q.draw = 0; } else S(ref p.draw, ref q.draw, o.draw);   // 弦は放った瞬間に戻る
+            p.drop = o.drop;
+            for (double left = Math.Min(dt, .1); left > 1e-6; left -= .01) { double h = Math.Min(left, .01); v.sway += ((goal.sway - now.sway) * 260 - v.sway * 13) * h; now.sway += v.sway * h; }
+            return now;
+        }
+        // 左右の向きが変わった：正面を通って振り向く
+        public void Turned(double front) { if (ready) { now.yaw = front; v.yaw = 0; } }
     }
     public abstract Shot Motion(in Input i);
     public abstract void Draw(in Shot shot);
@@ -77,32 +103,9 @@ public abstract class CodeFigure
     public virtual bool HasDeathAct => false;         // 倒れる芝居を自分で持つ（無ければその場で崩れて消える）
 
     // ─── 作り込みの重さ（docs/WORLD_DECISIONS.md「脅威度ごとの作り込み」）───
-    public virtual bool Heavy => false;       // S・A・B：姿勢を細かく分け、描く順番を待たせない
+    public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない
+    public virtual double TurnYaw => 1.45;    // 振り向く途中の向き（π/2 で真正面）
     protected abstract double Stride { get; } // 1 歩の長さ（ドット）
-    int Phases => Heavy ? 8 : 4;              // 1 歩を何枚に分けるか
-    public double StepDots => Stride / Phases;   // この長さを進むごとに体を次の形へ
-
-    // 先に描いておく姿勢（立つ・歩く・構える・放つ・下ろす。重い敵は矢雨・跳ぶ・倒れるも）
-    public System.Collections.Generic.IEnumerable<Input> CommonInputs()
-    {
-        Input n = new Input { dead = -1, sinceAim = 9, sinceRelease = 9, sinceLower = 9, sinceVolley = 9, sinceStrike = 9, want = .84 }, i;
-        for (double t = 0; t < 5.2; t += .05) { i = n; i.idle = t; yield return i; }
-        for (int k = 0; k < Phases * 2; k++) { i = n; i.walking = true; i.distance = k * StepDots; yield return i; }
-        for (double t = 0; t < .5; t += .04) { i = n; i.sinceLower = t; yield return i; }
-        foreach (double want in new[] { .48, .72, .96, 1.15 })
-        {
-            for (double t = 0; t < .5; t += .03) { i = n; i.want = want; i.aiming = true; i.sinceAim = t; i.pull = t * .5; yield return i; }
-            for (double q = 0; q <= 1; q += .05) { i = n; i.want = want; i.aiming = true; i.pull = q; yield return i; }
-            for (double t = 0; t < .5; t += .03) { i = n; i.want = want; i.aiming = true; i.sinceRelease = t; yield return i; }
-        }
-        for (double t = 0; t < .4; t += .04) { i = n; i.melee = true; i.sinceStrike = t; yield return i; i.sinceStrike = 9; i.sinceAim = t; yield return i; }
-        for (double t = 0; t < (HasDeathAct ? 2.6 : .35); t += .05) { i = n; i.dead = t; yield return i; }
-        if (!Heavy) yield break;
-        i = n; i.leap = true; yield return i;
-        i = n; i.kneel = true; yield return i;
-        for (double w = 0; w <= 1; w += .02) { i = n; i.volley = true; i.volleyWind = w; yield return i; }
-        for (double t = 0; t < .5; t += .05) { i = n; i.volley = i.volleyFired = true; i.sinceVolley = t; yield return i; }
-    }
 
     // 絵のある所（下の行から。まわりに 2 ドットの余白）
     public void Bounds(out int x0, out int y0, out int w, out int h)
@@ -116,27 +119,21 @@ public abstract class CodeFigure
     }
 
     // ─── 動きの共通の道具 ───
-    static readonly double[] PullSteps = { 0, .22, .42, .6, .77, .9, 1 }, PullLight = { 0, .5, 1 };
-    protected double Step(double q) { double r = 0; foreach (double s in Heavy ? PullSteps : PullLight) if (q >= s - 1e-6) r = s; return r; }
+    protected static double Ease(double q) { q = Clamp(q); return q * q * (3 - 2 * q); }   // ゆっくり始まり、ゆっくり止まる
 
     // 下の自機を狙う時は、弓だけを下げず、体ごと手前へ回す。残りを弓の傾きにする
     protected void Aim(double want, out double yaw, out double rest)
     {
-        double unit = Heavy ? .12 : .24; want = Math.Round(want / unit) * unit;
         yaw = want > 0 ? Clamp(Math.Atan(Math.Tan(want) / Depth), .45, .85) : .61;
         rest = want > 0 ? want - Math.Atan(Depth * Math.Tan(yaw)) : want;
     }
 
     // 歩く足：付いている足は地面から動かさない（進んだ長さの分だけ、体から見て後ろへ下がる）。u は 1 歩の中の進み（0〜1）
+    //   上げた足は、ゆっくり離れて、すっと前へ出て、着く前に緩む
     protected double Feet(double distance, double front, double lift, ref Pose p)
     {
-        double stride = Stride, s = Math.Floor(distance / StepDots + 1e-6) / Phases, n = Math.Floor(s), u = s - n, stand = front - stride * u, x, y;
-        if (u < .12) { x = front - stride + 1; y = lift * .45; }
-        else if (u < .24) { x = -1; y = lift * .95; }
-        else if (u < .34) { x = front + 3; y = lift * 1.12; }
-        else if (u < .62) { x = front + 1; y = lift; }
-        else if (u < .72) { x = front + stride * .32; y = lift * .4; }
-        else { x = front + stride * (1 - u); y = 0; }
+        double stride = Stride, s = distance / stride, n = Math.Floor(s), u = s - n, stand = front - stride * u;
+        double x = front - stride + stride * Ease((u - .08) / .8), y = lift * Ease(u / .38) * Ease((1 - u) / .34);
         if (((long)n & 1) == 0) { p.nx = x; p.ny = y; p.fx = stand; p.fy = 0; } else { p.fx = x; p.fy = y; p.nx = stand; p.ny = 0; }
         return u;
     }
@@ -156,6 +153,7 @@ public abstract class CodeFigure
     // ─── 描いた後に使う位置（絵の左上からのドット）───
     public P Eye { get; protected set; }
     public P Eye2 { get; protected set; }
+    public P Muzzle { get; protected set; }   // ★ 2026-12-25 弾が出る所（矢の先・杖の先。構えていない時は弓を持つ手）
 
     public struct P { public double x, y, z; public P(double x, double y, double z = 0) { this.x = x; this.y = y; this.z = z; } }
     protected double Yaw = .61;
@@ -168,14 +166,14 @@ public abstract class CodeFigure
     protected abstract double Weave(double lx, double ly, double fromLeft, double toRight, int y);
 
     int anchorX, anchorY; double shear;
-    protected void Anchor(P at, double k = 0) { P a = At(at.x, at.y, at.z); anchorX = Round(a.x); anchorY = Round(a.y); shear = Math.Round(k / .2) * .2; }
+    protected void Anchor(P at, double k = 0) { P a = At(at.x, at.y, at.z); anchorX = Round(a.x); anchorY = Round(a.y); shear = Math.Round(k / .05) * .05; }
 
-    // 小さな傾き・上下・揺れでは模様を動かさない（段にそろえる）
+    // 目に見えない細かい差は、段にそろえる
     protected Pose Begin(in Shot s, out double sway)
     {
         Pose p = s.pose; Yaw = s.yaw; keep = false; count = 0;
-        p.lean = Math.Round(p.lean / .08) * .08; p.head = Math.Round(p.head / .06) * .06; p.hx = Math.Round(p.hx); p.hy = Math.Round(p.hy);
-        sway = Math.Round(s.sway);
+        p.lean = Math.Round(p.lean / .02) * .02; p.head = Math.Round(p.head / .02) * .02; p.hx = Math.Round(p.hx * 2) / 2; p.hy = Math.Round(p.hy * 2) / 2;
+        sway = Math.Round(s.sway * 2) / 2;
         Array.Clear(Pixels, 0, Pixels.Length); Array.Clear(Keep, 0, Keep.Length);
         return p;
     }

@@ -8,6 +8,7 @@ public class HeronFigure : BrushFigure
     public override float ShadowWidth => 62f;
     public override bool HasDeathAct => true;
     public override bool Heavy => true;
+    public override double TurnYaw => 1.1;
     protected override double Stride => 18;
 
     static readonly Pose Stand = new Pose { hy = 39, lean = .1, fx = 9, fy = 0, nx = -9, bx = -13, by = -23, dx = 3, dy = -20, ba = .5 };
@@ -52,19 +53,19 @@ public class HeronFigure : BrushFigure
         Shot o = new Shot { yaw = .61, pose = Stand };
         if (i.dead >= 0)
         {
-            o.pose = Death(Math.Floor(i.dead * 10) / 10);
+            o.pose = Death(i.dead); o.speed = Quick;
             if (i.dead > .9 && i.dead < 1.45 && (int)(i.dead * 10) % 2 == 0) o.pose.dx += 1;   // 腕が震える
             if (i.dead >= 1.6) o.pose.drop = 1;
             return o;
         }
-        if (i.leap) { o.pose = Air; o.sway = 3; return o; }
+        if (i.leap) { o.pose = Air; o.sway = 3; o.speed = Quick; return o; }
         if (i.volley)   // 矢雨：弓の先で水面をなでる → 掲げて引く（節が 1 つずつ灯る）→ 放つ
         {
-            double w = i.volleyWind, q = Step((w - .36) / .5);
+            double w = i.volleyWind, q = Ease((w - .36) / .42); o.speed = Slow + 4;
             if (i.volleyFired)
             {
                 o.pose = Bow(Plant, 0, -1.2, p => { p.dx = -10; p.dy = 6; return p; });
-                o.release = i.sinceVolley < .42 ? 1 : 0; o.sway = i.sinceVolley < .1 ? 5 : i.sinceVolley < .22 ? 2 : 0;
+                o.release = i.sinceVolley < .42 ? 1 : 0; o.sway = i.sinceVolley < .1 ? 5 : 0; o.speed = i.sinceVolley < .15 ? Snap : Slow;
             }
             else if (w < .16) o.pose = Touch;
             else if (w < .28) { o.pose = Sweep; o.sway = -2; }
@@ -74,29 +75,27 @@ public class HeronFigure : BrushFigure
         }
 
         Pose legs = i.kneel ? Kneel : Plant; double u = -1;
-        if (!i.kneel && i.walking) { legs = Stand; u = Feet(i.distance, 6, 17, ref legs); legs.hy = u < .62 ? 38 : 36; legs.lean = u < .62 ? .08 : .16; legs.head = u > .3 && u < .5 ? -.12 : 0; }
+        if (!i.kneel && i.walking) { legs = Stand; u = Feet(i.distance, 6, 17, ref legs); legs.hy = 37 + Math.Cos((u - .4) * 2 * Math.PI) * 1.2; legs.lean = .12 - Math.Cos((u - .4) * 2 * Math.PI) * .04; legs.head = -.1 * Math.Sin(u * Math.PI * 2); o.speed = Quick; }
         if (i.aiming)
         {
             Aim(i.want, out double yaw, out double rest); o.yaw = yaw;
             double r = i.sinceRelease, a = i.sinceAim;
-            if (r < .14) { o.pose = Bow(legs, 0, rest, p => { p.dx = -15; p.dy = 4; p.lean = -.24; p.ba = -.34; p.head = -.1; return p; }); o.release = 1; o.sway = r < .1 ? 0 : 5; }
-            else if (r < .28) { o.pose = Bow(legs, 0, rest, p => { p.dx = -13; p.dy = -3; p.lean = -.1; p.ba = .3; return p; }); if (!i.kneel) o.pose.hy -= 1; o.release = 1; o.sway = r < .22 ? 5 : 3; }
-            else if (r < .42) { o.pose = Bow(legs, 0, rest, p => { p.dx = -9; p.dy = -9; p.ba = .08; return p; }); o.release = .6; o.sway = -3; }
-            else if (!i.kneel && a < .1) { o.pose = With(Stand, p => { p.hy = 34; p.lean = .24; p.head = -.1; p.fy = 6; p.fx = 6; return p; }); o.yaw = .61; }
-            else if (!i.kneel && a < .18) { o.pose = Pose.Lerp(legs, Bow(legs, 0, rest), .55); o.pose.hy = 36; o.sway = 1.5; }
-            else if (a < .28 && i.pull < .5) { o.pose = Bow(legs, 0, rest, p => { p.lean = -.14; p.ba = -.16; return p; }); o.sway = -4; }
-            else if (i.pull > .01) { double q = Step(i.pull * 1.35); o.pose = Bow(legs, q, rest); o.sway = a < .42 ? -2 : 0; }   // 早めに引き切って止まる
-            else o.pose = Bow(legs, 0, rest, p => { p.dx = -7; p.dy = -11; return p; });
+            // 放つのは一気に、戻りはゆっくり。構えは沈んでから開く
+            if (r < .12) { o.pose = Bow(legs, 0, rest, p => { p.dx = -15; p.dy = 4; p.lean = -.24; p.ba = -.34; p.head = -.1; return p; }); o.release = 1; o.sway = 5; o.speed = Snap; }
+            else if (r < .32) { o.pose = Bow(legs, 0, rest, p => { p.dx = -13; p.dy = -3; p.lean = -.1; p.ba = .2; return p; }); if (!i.kneel) o.pose.hy -= 1; o.release = 1; o.sway = 3; o.speed = Slow + 5; }
+            else if (r < .55) { o.pose = Bow(legs, 0, rest, p => { p.dx = -9; p.dy = -9; p.ba = .08; return p; }); o.release = .3; o.speed = Slow; }
+            else if (!i.kneel && a < .1) { o.pose = With(Stand, p => { p.hy = 34; p.lean = .24; p.head = -.1; return p; }); o.yaw = .61; o.speed = Quick; }
+            else if (i.pull > .01) { o.pose = Bow(legs, Ease(i.pull * 1.3), rest); o.sway = a < .4 ? -3 : 0; o.speed = Normal + 4; }   // 早めに引き切って止まる
+            else { o.pose = Bow(legs, 0, rest, p => { p.dx = -7; p.dy = -11; return p; }); o.speed = Slow; }
             return o;
         }
-        if (i.kneel) { o.pose = Kneel; return o; }
+        if (i.kneel) { o.pose = Kneel; o.speed = Quick; return o; }
         double d = i.sinceLower;
-        if (d < .1) { o.pose = Pose.Lerp(Plant, Bow(Plant, 0, 0), .5); o.pose.hy = 36; o.pose.lean = .16; o.yaw = .75; o.sway = 2; return o; }
-        if (d < .34) { o.pose = With(Stand, p => { p.hy = d < .22 ? 36 : 39; p.lean = d < .22 ? .2 : .06; return p; }); o.sway = d < .2 ? 3 : -3; return o; }
-        if (u >= 0) { o.pose = legs; o.sway = u < .24 ? -1 : u < .34 ? 1 : u < .72 ? 0 : -2; return o; }
+        if (d < .4 && u < 0) { o.pose = With(Stand, p => { p.hy = d < .2 ? 36 : 39; p.lean = d < .2 ? .18 : .1; return p; }); o.sway = d < .2 ? 3 : 0; o.speed = Slow + 2; return o; }   // 弓をゆっくり下ろす
+        if (u >= 0) { o.pose = legs; o.sway = Math.Sin(i.distance / Stride * Math.PI) * 1.5; return o; }
         double idle = i.idle % 5.2;   // 立っている時は止まる。時々、首だけ動く
         if (idle > 3 && idle < 3.5) o.pose.head = -.16;
-        o.sway = d < .5 ? -1 : 0;
+        o.speed = Slow;
         return o;
     }
 
@@ -147,6 +146,8 @@ public class HeronFigure : BrushFigure
         P sho = T(-7, 82);
         double far = 1.12 + wing * .75;
         P handB = Off(sho, Vec(p.bx * far, p.by * far).x + 2, Vec(p.bx * far, p.by * far).y), handD = Off(T(0, 82), Vec(p.dx * 1.05, p.dy).x + 2, Vec(p.dx * 1.05, p.dy).y);
+
+        Muzzle = !hold ? Off(sho, -10, -6) : Off(handB, Vec(Math.Cos(p.ba) * 13, -Math.Sin(p.ba) * 13).x, Vec(Math.Cos(p.ba) * 13, -Math.Sin(p.ba) * 13).y);
 
         // 背の弓・境の杭
         if (!hold && p.drop < .02) { keep = true; BackBow(); keep = false; }

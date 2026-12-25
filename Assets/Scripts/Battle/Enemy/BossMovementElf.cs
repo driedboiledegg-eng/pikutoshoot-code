@@ -293,7 +293,8 @@ public partial class BossMovement
             parts.moveScale = new Vector3(sx, sy, 1f);
             parts.moveTilt = tilt;
         }
-        void EndPose() { if (parts != null) { parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f; } }
+        void Pull(float q) { if (parts != null) parts.moveBowPull = q; }   // 弓の引き（コードで描く弓長が、片膝で引く）
+        void EndPose() { if (parts != null) { parts.moveBowPull = -1f; parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f; } }
 
         // 身を沈める（0.1 秒）
         Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
@@ -345,10 +346,12 @@ public partial class BossMovement
             transform.position = Vector3.Lerp(land, slide, 1f - (1f - s2) * (1f - s2));
             float squash = Mathf.Exp(-t * 14f);
             Pose(-0.07f, 1.05f + 0.06f * squash, 0.86f - 0.08f * squash, travel * 6f * squash);
+            Pull(aimLine != null ? Mathf.Clamp01(t / (Aim * 0.75f)) : 0f);
             if (s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
             yield return null;
         }
         if (aimLine != null) { aimLine.Close(); TellEnd(); if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); } }
+        Pull(0f);
         InWindup = false;
         // ★ 2026-12-19 HP 1/3 から：二の矢。片膝のまま短く構え直して、重い矢をもう 1 本（構えの間も崩しの開き）
         if (stage3 && !StunnedNow)
@@ -364,10 +367,12 @@ public partial class BossMovement
                 if (Dead) { if (aim2 != null) aim2.Close(); TellEnd(); EndPose(); InWindup = false; busy = false; yield break; }
                 if (StunnedNow) break;
                 Pose(-0.07f, 1.05f, 0.86f + Mathf.Sin(t * 40f) * 0.01f, 0f);
+                Pull(Mathf.Clamp01(t / (Aim2 * 0.75f)));
                 yield return null;
             }
             if (aim2 != null) aim2.Close(); TellEnd();
             if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); }
+            Pull(0f);
         }
         // 隙：片膝のまま弓を下ろし、肩で息をする（★ 2026-12-19 ここが崩しの開き）
         InWindup = true;

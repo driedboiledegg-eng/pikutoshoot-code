@@ -19,15 +19,16 @@ public class MushroomMageFigure : RingGuardFigure
         {
             double r = i.sinceRelease;
             o.yaw = .7; o.pose.nx = -6; o.pose.fx = 7; o.pose.open = 1;
-            if (r < .12) { o.pose.hy = 18; o.pose.lean = .3; o.pose.head = -.2; o.pose.draw = .3; o.pose.ba = 1; o.pose.light = 1; o.sway = -3; }         // 杖を振り下ろす
-            else if (r < .3) { o.pose.hy = 17; o.pose.lean = .22; o.pose.head = .2; o.pose.draw = .2; o.pose.ba = .8; o.pose.light = .4; o.sway = 3; }
-            else if (r < .5) { o.pose.draw = .1; o.pose.ba = .3; }
-            else if (i.pull < .12) { o.pose.draw = .3; o.pose.head = .28; o.pose.light = .2; }                                                    // うつむいて念じ始める
-            else { double q = Step(i.pull * 1.3); o.pose.hy = q > .8 ? 21 : 20; o.pose.lean = -.08 * q; o.pose.head = .1 - .62 * q; o.pose.draw = .55 + .45 * q; o.pose.light = .4 + .6 * q; o.sway = q > .8 ? 0 : 2; }
+            if (r < .12) { o.pose.hy = 18; o.pose.lean = .3; o.pose.head = -.2; o.pose.draw = .3; o.pose.ba = 1; o.pose.light = 1; o.sway = -3; o.speed = Snap; }         // 杖を一気に振り下ろす
+            else if (r < .3) { o.pose.hy = 17; o.pose.lean = .22; o.pose.head = .2; o.pose.draw = .2; o.pose.ba = .8; o.pose.light = .4; o.speed = Slow + 5; }
+            else if (r < .5) { o.pose.draw = .1; o.pose.ba = .3; o.speed = Slow; }
+            else if (i.pull < .12) { o.pose.draw = .3; o.pose.head = .28; o.pose.light = .2; o.speed = Slow + 5; }                                                    // うつむいて念じ始める
+            else { double q = Ease(i.pull * 1.25); o.pose.hy = 20 + q; o.pose.lean = -.08 * q; o.pose.head = .1 - .62 * q; o.pose.draw = .55 + .45 * q; o.pose.light = .4 + .6 * q; o.sway = 2 * (1 - q); }
             if (u >= 0) { o.pose.nx = legs.nx; o.pose.ny = legs.ny; o.pose.fx = legs.fx; o.pose.fy = legs.fy; }
             return o;
         }
-        if (u >= 0) { bool near = ((long)Math.Floor(i.distance / Stride + 1e-6) & 1) == 0; o.pose = legs; o.pose.hy = u < .5 ? 20 : 18; o.pose.head = u < .5 ? .1 : .2; o.yaw = near ? .7 : .52; o.sway = near ? 2 : -2; return o; }
+        if (u >= 0) { double side = Math.Cos(i.distance / Stride * Math.PI); o.pose = legs; o.pose.hy = 18.5 + 1.5 * Math.Sin(u * Math.PI); o.pose.head = .15 - .05 * Math.Sin(u * 2 * Math.PI); o.yaw = .61 + .09 * side; o.sway = 2 * side; o.speed = Quick; return o; }
+        o.speed = Slow;
         double t = i.idle % 4.8;   // 笠の縁を少し上げて、のぞく
         if (t > 1.5 && t < 2.1) o.pose.head = -.06; else if (t > 3.6 && t < 3.8) { o.pose.hy = 18; o.sway = 1; }
         return o;
@@ -48,6 +49,7 @@ public class MushroomMageFigure : RingGuardFigure
         // 杖を持つ手（奥）：ふだんは体の後ろに立て、念じる時は前へ掲げる
         P hand = new P(sh.x + Mix(-7, 13, Math.Min(1, p.draw * 1.6)), sh.y + Mix(-6, 8, p.draw), Mix(-5, -6, p.open));
         double an = p.ba + Mix(-.06, .14, p.open);
+        Muzzle = At(hand.x + Math.Sin(an) * 22, hand.y + Math.Cos(an) * 22, hand.z);   // 杖の渦の真ん中
         if (p.draw < .05) Staff(hand, an, p);
         for (int k = 0; k < 2; k++) { P f = k == 0 ? footF : footN; Limb(f, new P(f.x + 5, f.y - .3, f.z), 2, 1.6, Shoe.Mul(k == 0 ? .66 : 1)); }
         // 衣：地面近くまでの広い裾
