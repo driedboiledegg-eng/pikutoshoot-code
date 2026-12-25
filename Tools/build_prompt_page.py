@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長の作り直し 3 案）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
 
 
 def pose_images(refs):

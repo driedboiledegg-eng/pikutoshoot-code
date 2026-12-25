@@ -4,6 +4,80 @@
 - ボス：開発者が絵を共有する（自分の絵・生成した絵のどちらでも）。雑魚：種族ごとにまとめて作る
 - 弓長と弓兵は先にコードで描いたので、下の 2 枚は**衣装をもっと良くしたい時だけ**作る。出来た絵に合わせてコードを直す
 
+## 弓長イスカ：生成した絵を動かす版の素材（2026-12-25。コードで描く版と見比べる）
+3 案の絵（`ArtSource/raw/figures/heron_boss_sheet.png`）が届いた。同じ衣装・同じ動きで「絵を動かす版」と「コードで描く版」を作り、GIF で見比べる。
+
+- **部品に分けず、姿勢ごとに 1 枚の絵を作って差し替える**：長い外套が体を覆うので、腕や脚に分けると切れ目が出る。動きは「決めの形を並べて間を埋めない」と決めたので、姿勢の差し替えと合う
+- **作る順番**：①基準 → ②弓を引く → ③歩く。ここまでで一度見比べる。④は絵の版を使うと決めた時だけ
+- ②〜④には、①で出来た絵を見本に添える。衣装の説明は書いていないので、①を別の案に変えても文はそのまま使える
+- 矢・弓の節の光・波紋・霧・足元の影は絵に入れない（どちらの版もコードで付けて、体だけを比べる）
+- ①の衣装は**案**：A の羽根の外套に、B の境の杭（5 本）と白い結び布を合わせた形。A・B・C のどれかをそのまま使うなら、①は作らず、その案の上の段を切り出して基準にする
+
+見る所：②③の 6 コマが、同じ人・同じ大きさ・同じ衣装に見えるか（杭の数・金茶の布・葉の留め具の位置）。ずれたコマだけ作り直せばよい
+
+### ①基準（ふだんの姿 1 体）
+見本：ArtSource/raw/figures/pose/heron_boss_options.png
+→ `ArtSource/raw/figures/heron_boss_base.png`
+```
+Pixel art game boss character, ONE single full-body figure centered on a flat magenta (#FF00FF) background, with a wide empty margin on every side. The attached image is a design sheet of three costumes (left, middle, right) for the same elven watch captain, who looks like a giant grey heron at first glance. Match its pixel size, outline, colors, camera angle and level of detail exactly.
+Combine two of the costumes into one final design. From the LEFT costume take everything as it is: the pale birch-bark mask-hood with the long narrow pointed visor, the black cords behind the head, the face lost in shadow, the high wrapped collar, the green leaf-shaped clasp, the huge cloak of overlapping feathers (white at the shoulders, slate blue-grey, almost black at the hem) over dark reeds, trailing behind on the ground. From the MIDDLE costume take only the old weathered pointed wooden border stakes and the torn off-white knotted cloth strips: exactly FIVE stakes strapped upright on the back in a fan, the center one tallest and rising above the head, a few long strips tied to the stakes and shoulders and hanging down over the feathers. The feathers must stay clearly visible; the strips must not cover them.
+Exactly ONE golden-brown cloth strip, hanging straight down from the leaf clasp, among the off-white ones. The great bow, one dry naturally curved white branch taller than the wearer, is strapped upright on the back beside the stakes, unstrung-looking and quiet, like one more pale stake.
+Pose: standing perfectly still, wrapped up and closed, like a heron in shallow water. No arms, no hands and no legs visible, only a glimpse of one bark-wrapped foot at the hem. Facing left and slightly toward the viewer, three-quarter view seen from a little above.
+A huge simple silhouette recognizable as a black shape; the brightest area is the head and chest, the hem is dark and heavy. Strong light from the top-left, deep shadows, muted natural colors, crisp square pixels, a dark 1-pixel outline.
+Solemn, patient, menacing, sorrowful. NOT cute, no big head, no chibi, no cartoon shine, no sparkles, no glowing lights, no gold, no gems, no text, no ground, no water, no shadow on the ground, no pink or magenta tint on the character.
+```
+
+### ②弓を引いて放つ（6 コマ）
+見本：ArtSource/raw/figures/heron_boss_base.png
+→ `ArtSource/raw/figures/heron_boss_shoot.png`
+```
+Pixel art game animation sprite sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal cells, read left to right, then top to bottom. One full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+The attached image is the character. Draw EXACTLY this same character in all six cells: the same costume, the same number of stakes, the same cloth strips, the same colors, the same pixel size and outline, the same head size and the same body height. Do not redesign, add or remove anything. Same camera in every cell: facing left and slightly toward the viewer, three-quarter view seen from a little above. The standing foot stays at the same place in every cell, on the same baseline.
+The six key poses of one bow shot, aiming down to the left:
+1. At rest, exactly the pose of the attached image.
+2. The body sinks slightly and leans forward; the cloak begins to part in front; the great bow has been brought from the back to the front, held low and tilted, still half hidden by the cloak.
+3. The bow is raised and points down to the left, an arrow on the string, the string only half pulled; the cloak lifts with both arms like wings beginning to open.
+4. Full draw, the most powerful pose: the string pulled back to the cheek, the bow deeply bent, the body leaning back a little; the cloak hangs from both arms and is spread like enormous wings filling the cell.
+5. The instant after release: the arrow is gone, the bow is straight again, the string hand is open behind the head, the cloak and cloth strips are blown backward.
+6. Follow-through: the bow is lowered, the arms sink, the heavy cloak falls closed again a moment later than the body.
+The arms stay under the cloak in every cell; only the fingers may be seen. No bare arms, no trousers, no legs; only a glimpse of a bark-wrapped foot at the hem. The bow is no longer on the back once it is in the hands.
+Crisp square pixels, a dark 1-pixel outline, strong light from the top-left. No motion blur, no speed lines, no glowing lights, no magic effects, no text, no numbers, no labels, no grid lines, no ground, no water, no shadow on the ground, no pink or magenta tint on the character.
+```
+
+### ③歩く（6 コマ）
+見本：ArtSource/raw/figures/heron_boss_base.png
+→ `ArtSource/raw/figures/heron_boss_walk.png`
+```
+Pixel art game animation sprite sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal cells, read left to right, then top to bottom. One full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+The attached image is the character. Draw EXACTLY this same character in all six cells: the same costume, the same number of stakes, the same cloth strips, the same colors, the same pixel size and outline, the same head size and the same body height. Do not redesign, add or remove anything. Same camera in every cell: facing left and slightly toward the viewer, three-quarter view seen from a little above. The body is centered at the same place in every cell and all feet share one baseline; the character walks in place.
+One slow, looping walk to the left, like a heron wading: long, careful, silent steps, the head held almost level. The cloak stays closed and hides the body; the bow stays on the back.
+1. The near foot has just been placed forward, a glimpse of the bark-wrapped foot under the front of the hem; the train is stretched out behind.
+2. The weight moves onto the near foot; the body is at its lowest; the hem spreads on the ground.
+3. The body rises; the far foot passes under the cloak; the front of the hem lifts a little.
+4. The far foot has just been placed forward, slightly higher in the picture than the near foot; the train is stretched out behind.
+5. The weight moves onto the far foot; the body is at its lowest; the hem spreads on the ground.
+6. The body rises; the near foot passes under the cloak; the front of the hem lifts a little.
+The movement is mostly in the hem, the train and the swinging cloth strips. No legs, no trousers, no arms, no hands visible.
+Crisp square pixels, a dark 1-pixel outline, strong light from the top-left. No motion blur, no text, no numbers, no labels, no grid lines, no ground, no water, no shadow on the ground, no pink or magenta tint on the character.
+```
+
+### ④跳ぶ・矢雨・倒れる（6 コマ。絵の版を使うと決めた時だけ）
+見本：ArtSource/raw/figures/heron_boss_base.png
+→ `ArtSource/raw/figures/heron_boss_acts.png`
+```
+Pixel art game animation sprite sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal cells, read left to right, then top to bottom. One full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+The attached image is the character. Draw EXACTLY this same character in all six cells: the same costume, the same number of stakes, the same cloth strips, the same colors, the same pixel size and outline, and the same head size. Do not redesign, add or remove anything. Same camera in every cell: facing left and slightly toward the viewer, three-quarter view seen from a little above.
+Six separate key poses:
+1. Crouching deep before a leap, the cloak gathered and pressed low to the ground.
+2. In the middle of a sideways leap, the cloak spread wide like wings, the hem lifted off the ground, the bow held close to the body.
+3. Landed on one knee under the cloak, the bow in front, already aiming down to the left with a half-pulled string.
+4. Standing tall and leaning back, the bow raised and pointed almost straight up at the sky at full draw, the cloak hanging open from both arms.
+5. Badly wounded, sunk to both knees, the head hanging, one hand pressed to the chest, the bow lying across the lap.
+6. Kneeling and completely still, bowed forward, the cloak collapsed around the body like a heap of reeds and feathers, the bow fallen on the ground in front.
+The human body stays hidden under the clothes in every cell; only fingers and a glimpse of a bark-wrapped foot may be seen. The clothes never come off.
+Crisp square pixels, a dark 1-pixel outline, strong light from the top-left. No motion blur, no glowing lights, no magic effects, no blood, no text, no numbers, no labels, no grid lines, no ground, no water, no shadow on the ground, no pink or magenta tint on the character.
+```
+
 ## 弓長イスカの作り直し：3 案の見比べ（2026-12-25。開発者「ボスらしさが少ない」）
 上の段＝ふだんの姿、下の段＝弓を引く姿。3 案とも鷺に見え、脚は長い裾で隠す。気に入った案を 1 つ選ぶ（混ぜてもよい）。選んだ後に、その案だけの基準の絵を作る。
 
