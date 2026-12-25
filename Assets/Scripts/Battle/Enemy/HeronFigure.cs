@@ -2,7 +2,7 @@ using System;
 
 // ★ 2026-12-24 浅瀬の弓長「イスカ」（2 章 4 面のボス）。鷺に見える見張りの長。衣装・動きは docs/WORLD_DECISIONS.md
 //   ★ 2026-12-25 衣装を作り直し（羽根の外套・背の境の杭 5 本・白い結び布）。元の絵：ArtSource/raw/figures/heron_boss_base・shoot・walk・acts
-//   脚は裾で隠す（見えるのは樹皮を巻いた足先だけ）。体の置き場所は、元の絵を高さ 130 ドットに縮めた時の位置をそのまま使う
+//   足は見せない（歩く時は、中の膝が裾を押し出す動きで見せる。開発者「足が悪目立ちする」）。体の置き場所は、元の絵を高さ 130 ドットに縮めた時の位置をそのまま使う
 public class HeronFigure : BrushFigure
 {
     public override float ShadowWidth => 62f;
@@ -164,14 +164,12 @@ public class HeronFigure : BrushFigure
         }
         for (int i = 0; i < 3; i++) Strand(T(-4, 101 - i * 4), T(21, 94 - i * 3), 2, .7, .7, Reed, 3, true);
 
-        // 樹皮を巻いた足先（裾より先に描いて、裾で隠す。手前へ出した時だけ前に見える）
-        void Foot(double f, double h, bool near)
+        // 足は見せない。中の膝が裾を交互に押し出し、上げた足の分だけ裾が持ち上がる（v：上から下、u：左から右。奥の足は左、手前の足は右寄り）
+        P Knee(double u, double v)
         {
-            P a = air ? T(-f * .5 - 2, 8) : new P(CenterX - shiftX - f * 1.35 - 7, GroundY - 1 - h * .45 - up - (near ? 0 : 1));
-            double t = near ? 3 : 2.2;
-            Area(Void, (x, y) => 0, Off(a, -6, -1), Off(a, -6, 3), Off(a, 0, 6), Off(a, 2, 11), Off(a, 9, 9), Off(a, 7, -1));
-            for (int k = 0; k < 5; k++) { P q = Off(a, 5 - k * .9 + (air ? -k * .3 : 0), 8 - k * 1.6); Strand(Off(q, -3 - k * .5, -.8), Off(q, 2.6, .6), 0, .9, .9, Skin, k % 2 == 0 ? t : t - 1.2); }
-            Strand(Off(a, -4.6, 1), Off(a, 5, 1.6), 0, 1.7, 1.9, Reed, t + .3); Strand(Off(a, -5, 0), Off(a, 5.5, 0), 0, .6, .6, Reed, 1);
+            double g = Clamp((v - .3) / .7); g *= g * (3 - 2 * g);
+            double a = Math.Exp(-Math.Pow((u - .22) / .24, 2)), b = Math.Exp(-Math.Pow((u - .72) / .24, 2));
+            return new P(-(a * p.fx + b * p.nx) * .62 * g, (a * p.fy + b * p.ny) * .34 * g, (a * p.fx + b * p.nx) * .09 * g);
         }
 
         // 体の下地 → 葦 → 羽根
@@ -179,23 +177,22 @@ public class HeronFigure : BrushFigure
         double flap = air ? 14 : 0;
         if (air) { edgeR[4] = Off(T(48, 0), 8, -8); edgeR[3] = T(52, 24); edgeR[2] = T(48, 48); edgeR[1] = T(36, 72); edgeL[2] = T(-38, 36); edgeL[3] = T(-42, 14); }
         Area(Void, (x, y) => 1, T(-10, 90), T(-22, 62), T(-26, 32), T(-27, 6 + flap), T(0, 6 + flap), T(28, 6 + flap), T(33, 17), T(29, 42), T(25, 66), T(15, 90));
-        if (air) { Foot(4, 0, true); Foot(-14, 5, false); }
         double hem = air ? .86 : 1;
-        P Front(double u, double v) => Lerp(Along(v * hem, T(-12, 84), T(-19, 56), T(-25, 28), T(-29, 0)), Along(v * hem, T(4, 84), T(7, 56), T(13, 28), T(23, 0)), u);
+        P Front(double u, double v) { P k = Knee(u, v); return Off(Flat(u, v), k.x, k.y); }
+        P Flat(double u, double v) => Lerp(Along(v * hem, T(-12, 84), T(-19, 56), T(-25, 28), T(-29, 0)), Along(v * hem, T(4, 84), T(7, 56), T(13, 28), T(23, 0)), u);
         for (int layer = 0; layer < 3; layer++)
             for (int i = 0; i < 17; i++)
             {
                 double h = Hash(i, layer + 11), u = (i + h * .8) / 17, v0 = .02 + layer * .02 + h * .5, v1 = Math.Min(1.02, v0 + .35 + Hash(i, layer + 21) * .4);
                 if (layer == 0) { v0 = .3; v1 = 1.03 - Hash(i, 44) * .07; }
-                Strand(Front(u, v0), Front(u + (h - .5) * .05, v1), (h - .5) * 2, 1.1, .7, Reed, layer == 0 ? 1.2 : 1.6 + Hash(i, layer + 31) * 1.7 - v1 * .7);
+                Strand(Front(u, v0), Front(u + (h - .5) * .05, v1), (h - .5) * 2, 1.1, .7, Reed, (layer == 0 ? 1.2 : 1.6 + Hash(i, layer + 31) * 1.7 - v1 * .7) + Knee(u, (v0 + v1) / 2).z * 1.6);   // 押し出された所は明るい
             }
         for (int i = 0; i < 5; i++) { double v = .32 + i * .13; Strand(Front(.12 + i % 2 * .3, v + .06), Front(.5 + i % 3 * .16, v - .03), -1.5, .6, .6, Reed, 3.2); }   // からんだ小枝
         P Left(double u, double v) => Lerp(Along(v, edgeL), Along(v, T(-10, 88), T(-17, 62), T(-20, 32), T(-22, 4)), 1 - u);
-        Plumage((u, v) => Left(1 - u, v), 7, 2, 18, 3.6, .2, 2.6, 3, -3);
+        Plumage((u, v) => { P k = Knee(0, v); return Off(Left(1 - u, v), k.x, k.y * .6); }, 7, 2, 18, 3.6, .2, 2.6, 3, -3);
         P Right(double u, double v) => Lerp(Along(v, T(-4, 88), T(1, 64), T(7, 40), T(12, 18), T(18, 3)), Along(v, edgeR), Math.Min(1, u));
-        Plumage((u, v) => { P a = Right(u * .92, v); return new P(a.x + v * u * 6, a.y); }, 7, 5, 22, 4.3, .17, 2.7, 5, 6.5 + blow * .6);
+        Plumage((u, v) => { P a = Right(u * .92, v), k = Knee(1, v); double n = Clamp(1 - u * 1.6); return new P(a.x + v * u * 6 + k.x * n, a.y - k.y * n); }, 7, 5, 22, 4.3, .17, 2.7, 5, 6.5 + blow * .6);
         for (int i = 0; i < 9; i++) { double u = i / 9.0 * .8; if (air) break; P a = Front(u, .84 + Hash(i, 60) * .06); Strand(a, Front(u + .01, .97 + Hash(i, 61) * .05), 0, 1, .6, Reed, 1.4 + Hash(i, 62)); }
-        if (!air) { if (p.fx > 0) Foot(p.fx, p.fy, false); if (p.nx > 0) Foot(p.nx, p.ny, true); }
 
         // 弓を持つ腕に掛かった外套（翼）
         if (hold)
