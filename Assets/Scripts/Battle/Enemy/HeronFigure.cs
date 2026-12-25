@@ -1,19 +1,20 @@
 using System;
 
 // ★ 2026-12-24 浅瀬の弓長「イスカ」（2 章 4 面のボス）。鷺に見える見張りの長。衣装・動きは docs/WORLD_DECISIONS.md
-//   見本：ArtSource/work/world_c2_4/gif/（yumiosa_costume・yumiosa_tempo_bow・yumiosa_tempo_walk）
-public class HeronFigure : CodeFigure
+//   ★ 2026-12-25 衣装を作り直し（羽根の外套・背の境の杭 5 本・白い結び布）。元の絵：ArtSource/raw/figures/heron_boss_base・shoot・walk・acts
+//   脚は裾で隠す（見えるのは樹皮を巻いた足先だけ）。体の置き場所は、元の絵を高さ 130 ドットに縮めた時の位置をそのまま使う
+public class HeronFigure : BrushFigure
 {
-    public override float ShadowWidth => 40f;
+    public override float ShadowWidth => 62f;
     public override bool HasDeathAct => true;
     public override bool Heavy => true;
-    protected override double Stride => 16;
+    protected override double Stride => 18;
 
-    static readonly Pose Stand = new Pose { hy = 39, lean = .1, fx = 3, fy = 15, bx = -13, by = -23, dx = 3, dy = -20, ba = .5 };
+    static readonly Pose Stand = new Pose { hy = 39, lean = .1, fx = 9, fy = 0, nx = -9, bx = -13, by = -23, dx = 3, dy = -20, ba = .5 };
     static readonly Pose Plant = With(Stand, p => { p.fx = 9; p.nx = -7; p.fy = 0; p.hy = 38; return p; });
     static readonly Pose Aim0 = With(Stand, p => { p.fx = 13; p.nx = -12; p.fy = 0; p.hy = 36; p.lean = -.03; p.bx = 27; p.by = -1; p.dx = 22; p.dy = -1; p.ba = 0; p.open = 1; return p; });
     static readonly Pose Full = With(Aim0, p => { p.dx = -6; p.dy = 2; p.draw = 1; p.lean = -.08; p.light = 1; return p; });
-    static readonly Pose Air = With(Stand, p => { p.fx = 16; p.fy = 9; p.nx = -6; p.ny = 5; p.hy = 35; p.lean = .25; p.open = .9; p.bx = 14; p.by = -14; p.dx = -14; p.dy = -12; p.ba = -.6; return p; });
+    static readonly Pose Air = With(Stand, p => { p.fx = 16; p.fy = 9; p.nx = -6; p.ny = 5; p.hy = 35; p.lean = .25; p.open = .12; p.jump = 12; p.bx = 14; p.by = -14; p.dx = -14; p.dy = -12; p.ba = -.6; return p; });
     static readonly Pose Kneel = With(Stand, p => { p.fx = 13; p.fy = 0; p.nx = -16; p.hy = 21; p.lean = .42; p.head = .3; p.bx = 16; p.by = -18; p.dx = 4; p.dy = -20; p.ba = -.5; p.open = .25; return p; });
     static readonly Pose Hurt = With(Plant, p => { p.lean = .5; p.hx = -3; p.dx = 6; p.dy = -12; p.hy = 36; return p; });
     static readonly Pose Fallen = With(Stand, p => { p.fx = 12; p.fy = 0; p.nx = -17; p.hy = 21; p.lean = .35; p.head = .35; p.bx = 14; p.by = -18; p.dx = 5; p.dy = -13; p.ba = -.4; p.open = .2; return p; });
@@ -99,172 +100,217 @@ public class HeronFigure : CodeFigure
         return o;
     }
 
-    double wetY = 9999;
-    protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y)   // 縦に長い葦。裾は水を吸って暗い
-    {
-        int th = (int)Math.Floor((lx + Math.Floor(ly / 5)) / 3);
-        double k = Hash(th, Math.Floor((ly + th * 7) / 19)), l = k > .8 ? 1.3 : k < .28 ? .74 : 1;
-        if (fromLeft < 3) l *= 1.25; else if (toRight < 5) l *= .7;
-        if (y > wetY + Hash(th, 3) * 4) l *= .66;
-        return l;
-    }
+    protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
 
-    static readonly Rgb Bark = new Rgb(186, 184, 164), Grip = new Rgb(122, 96, 66), Plume = new Rgb(206, 206, 190);
+    static readonly Rgb[] White = Ramp(0x4e3a36, 0x8d6f62, 0xc09c88, 0xe2c4ac, 0xf6e4cc), Slate = Ramp(0x211c20, 0x3b3539, 0x565157, 0x77727a, 0x9c979c),
+        Dusk = Ramp(0x181315, 0x2c2527, 0x40373a, 0x574c4f, 0x74686a), Reed = Ramp(0x1f1615, 0x3a2a25, 0x59423a, 0x7d6051, 0xa5846c),
+        Wood = Ramp(0x2a1c18, 0x4c372b, 0x71563f, 0x987a58, 0xc6a67c), Branch = Ramp(0x5a4236, 0x957a62, 0xc4a88a, 0xe4ccae, 0xf8ead2),
+        Gold = Ramp(0x5c3414, 0x8e5520, 0xbb772c, 0xd8963e, 0xecb45c), Leaf = Ramp(0x2a3418, 0x4a5a28, 0x6b7d38, 0x8c9c4c, 0xb4c074),
+        Void = Ramp(0x0c0a0d, 0x171317, 0x241d20, 0x33292a, 0x44383a), Skin = Ramp(0x5c4032, 0x94705a, 0xc49c80, 0xe2bfa0, 0xf4dcc0);
     static readonly double[] Nodes = { -.8, -.52, -.25, .2, .48, .72, .92 };
+
+    // ─── 体の置き場所（x：体の真ん中から右が正、y：地面から上。立っている時の絵の位置）を、今の姿勢の絵の上の点へ ───
+    double tall, leanK, shiftX, up, swing;
+    P T(double x, double y)
+    {
+        double low = Clamp(1 - y / 82), Y = y < 82 ? y * tall : 82 * tall + y - 82;
+        x = x * (1 + (1 - tall) * .35 * low) - swing * 1.5 * low - leanK * Math.Max(0, Y - 14) - shiftX;
+        return new P(CenterX + x, GroundY - Y - up);
+    }
+    static P Off(P a, double x, double y) => new P(a.x + x, a.y - y);
+
+    // 羽根の列：S(u, v) の面（v は上から下）に、下の列から重ねる
+    void Plumage(Func<double, double, P> S, int rows, int cols, double len, double wide, double white, double tone, double seed, double blow)
+    {
+        for (int r = rows - 1; r >= 0; r--)
+        {
+            double v = r / (double)rows;
+            for (int c = cols - 1; c >= 0; c--)
+            {
+                double h = Hash(r * 7 + c, seed), u = (c + ((r & 1) == 0 ? .25 : .7)) / cols + (h - .5) * .25 / cols;
+                P a = S(u, v), b = S(u, v + .12); double k = Hash(c * 5 + r, seed + 9);
+                double t = tone - v * .7 + (k - .5) * .9;
+                Rgb[] ramp = v < white + (h - .5) * .08 ? White : v > .62 + (k - .5) * .2 ? Dusk : Slate;
+                if (ramp == White) t = 2.6 + (k - .5) * .7;
+                Feather(a, b.x - a.x + blow, b.y - a.y, len * (.85 + h * .35) * (1 + v * .15), wide * (.9 + k * .25), ramp, t, r * 31 + c + seed);
+            }
+        }
+    }
 
     public override void Draw(in Shot shot)
     {
-        Pose p = Begin(shot, out double sway); double release = shot.release;
-        P hip = new P(p.hx, p.hy + p.jump), sh = new P(hip.x + Math.Sin(p.lean) * 26, hip.y + Math.Cos(p.lean) * 26);
-        double tilt = p.lean * .6 + p.head;
-        P hd = new P(sh.x + Math.Sin(tilt) * 13 + 1.5, sh.y + Math.Cos(tilt) * 13);
-        P shN = new P(sh.x, sh.y, 6), shF = new P(sh.x, sh.y, -6), hipN = new P(hip.x, hip.y, 3), hipF = new P(hip.x, hip.y, -3);
-        Reach(hipN, new P(p.nx, p.ny + p.jump + 1.5), 20, 20, 1, out P kneeN, out P footN); kneeN.z = 4; footN.z = 4;
-        Reach(hipF, new P(p.fx, p.fy + p.jump + 1.5), 20, 20, 1, out P kneeF, out P footF); kneeF.z = -4; footF.z = -4;
-        Reach(shF, new P(sh.x + p.bx, sh.y + p.by), 14.5, 14.5, -1, out P elbowB, out P handB); elbowB.z = -5; handB.z = -3 - 8 * p.open;
-        Reach(shN, new P(sh.x + p.dx, sh.y + p.dy), 14.5, 14.5, -1, out P elbowD, out P handD); elbowD.z = 7; handD.z = Mix(4, 0, p.draw);
-        Rgb skin = new Rgb(186, 166, 140), far = new Rgb(58, 64, 56), leg = new Rgb(96, 94, 78), legF = new Rgb(72, 74, 64);
-        bool covered = p.open >= .08;
-        P Toe(P t) => new P(t.x + 6, t.y - .3, t.z);
+        Pose p = Begin(shot, out double sway); double release = shot.release, cy = Math.Cos(Yaw), sy = Math.Sin(Yaw);
+        tall = Clamp((p.hy + 26 * Math.Cos(p.lean)) / 65, .5, 1.05); leanK = Math.Sin(p.lean - .1) * .85; shiftX = p.hx; up = p.jump; swing = sway;
+        bool hold = p.open > .15, air = p.jump > 3; double wing = Clamp((p.open - .3) / .6), blow = release * Math.Max(0, sway) * .8 + (air ? 3 : 0);
+        P Vec(double f, double h) => new P(-f * cy, h * Tall - f * sy * Depth);          // 弓と腕の向き（横向きの長さ → 絵の上の長さ）
+        P sho = T(-7, 82);
+        double far = 1.12 + wing * .75;
+        P handB = Off(sho, Vec(p.bx * far, p.by * far).x + 2, Vec(p.bx * far, p.by * far).y), handD = Off(T(0, 82), Vec(p.dx * 1.05, p.dy).x + 2, Vec(p.dx * 1.05, p.dy).y);
 
-        // 奥の腕・脚
-        Limb(hipF, kneeF, 3.4, 2.5, legF); Limb(kneeF, footF, 2.4, 1.6, legF); Limb(footF, Toe(footF), 1.7, 1.2, legF); Wrap(kneeF, footF, .72);
-        Limb(shF, elbowB, 2.7, 2.2, far); Limb(elbowB, handB, 2.2, 1.7, far);
-        bool front = p.open > .3;   // 背負っている間は体の後ろ、構えたら体の前
-        if (!front) { keep = true; DrawBow(p, handB, handD); keep = false; }
-        if (covered) Veil(shF, new P(handB.x, handB.y, handB.z - 3 * p.open), new Rgb(88, 96, 84), 40, 3, p.open, sway, release);
-
-        // 手前の脚
-        Limb(hipN, kneeN, 3.8, 2.7, leg); Limb(kneeN, footN, 2.6, 1.7, leg); Limb(footN, Toe(footN), 1.8, 1.3, leg); Wrap(kneeN, footN, 1);
-        double nx = Math.Cos(p.lean), ny = -Math.Sin(p.lean);
-        P Body(double u, double w, double z = 0) => new P(Mix(hip.x, sh.x, u) + nx * w, Mix(hip.y, sh.y, u) + ny * w, z);
-        void AddBody(double u, double w, double z) { P q = Body(u, w, z); Add(q.x, q.y, q.z); }
-        Limb(sh, hd, 2.8, 2.6, new Rgb(150, 152, 138));
-
-        { P a = At(hip.x, hip.y), b = At(sh.x, sh.y); Anchor(hip, (b.x - a.x) / (b.y - a.y)); }
-        // 外套（前の端は奥側、後ろの端は手前側。肩幅が見える）
-        double c = 1 - p.open * .45, bl = 1 - p.open * .3, g = hip.y;
-        double fr = 5 + 6 * bl;
-        wetY = At(hip.x, g - 5, 3).y;
-        AddBody(1.42, 2, -2); AddBody(1.2, 3, -4); AddBody(1.04, 3, -8); AddBody(.72, 4 + 2 * c, -9); AddBody(.35, fr, -8); AddBody(.02, fr, -8);
-        Add(hip.x + 5 + 3 * c + sway * .4, g - 11, -6); Add(hip.x + 5 + sway * .5, g - 8, -2); Add(hip.x + 3 + sway * .6, g - 13, 1); Add(hip.x + 1 + sway * .7, g - 9, 5);
-        Add(hip.x - 5 + sway * .9, g - 14, 7); Add(hip.x - 9 + sway, g - 9, 7); Add(hip.x - 15 - 5 * c + sway * 1.4, g - 14, 5); Add(hip.x - 14 - 13 * c + sway * 1.5, g - 7, 3);
-        AddBody(.25, -11 - 8 * bl, 6); AddBody(.6, -8 - 5 * bl, 8); AddBody(.95, -4, 9); AddBody(1.12, -3, 7); AddBody(1.25, -3, 4); AddBody(1.42, -2, 2);
-        Fill(new Rgb(112, 118, 102), Look.Cloak);
-        wetY = 9999;
-        void Pebble(double f, double h, double z) { P a = new P(f, h, z); Limb(a, a, 1.7, 1.7, new Rgb(146, 154, 150)); }
-        Pebble(hip.x + 5 + sway * .5, g - 8, -2); Pebble(hip.x + 1 + sway * .7, g - 9, 5); Pebble(hip.x - 9 + sway, g - 9, 7); Pebble(hip.x - 14 - 13 * c + sway * 1.5, g - 7, 3);
-        // 前の合わせ目（中の暗い服がのぞく）
-        const double gap = 1.2;
-        AddBody(1.12, 5, 0); AddBody(.7, 6 + bl * 2, -gap); AddBody(.05, fr + 2, -gap - 1.2); Add(hip.x + 6 + sway * .5, g - 8, -gap); Add(hip.x + 6 + sway * .5, g - 8, gap); AddBody(.05, fr + 2, gap + 1); AddBody(.7, 6 + bl * 2, gap);
-        Fill(new Rgb(66, 62, 52), Look.Flat);
-        Line(Body(1.12, 5, .5), Body(.7, 6 + bl * 2, gap + .8), new Rgb(158, 162, 142)); Line(Body(.7, 6 + bl * 2, gap + .8), Body(.05, fr + 2, gap + 2), new Rgb(150, 154, 134));
-        // 上から見える肩
-        AddBody(1.22, -1, -3); AddBody(1.08, 1, -8); AddBody(.98, 3, -7); AddBody(1.05, 5, 0); AddBody(.92, 1, 8); AddBody(1.05, -3, 8.5); AddBody(1.22, -3, 3);
-        Fill(new Rgb(140, 145, 126), Look.Cloak);
-        for (int i = 0; i < 4; i++)
+        // 背の弓・境の杭
+        if (!hold && p.drop < .02) { keep = true; BackBow(); keep = false; }
+        double[,] st = { { -6, 117, 2.5 }, { 23, 108, 2.7 }, { 0, 124, 2.9 }, { 16, 119, 3 }, { 8, 134, 3.5 } };
+        for (int i = 0; i < 5; i++)
         {
-            P a = Body(.76 - i * .17, -3 - i * 1.4 + c * 2, 8), b = new P(a.x - 8 - i * 2 + sway * .5, a.y - 10, 7);
-            Line(a, b, new Rgb(72, 78, 68)); Line(new P(a.x + 1, a.y, a.z), new P(b.x + 1, b.y, b.z), new Rgb(150, 154, 134));
+            double x = st[i, 0], y = st[i, 1], r = st[i, 2]; P tip = T(x, y), foot = T(4 + (x - 5) * .8, 74);
+            Stake(foot, tip, r, Wood, i * 13 + 2);
+            P At2(double d) { double L = Math.Sqrt(Math.Pow(foot.x - tip.x, 2) + Math.Pow(foot.y - tip.y, 2)); return Lerp(tip, foot, d / L); }
+            keep = true;
+            for (int k = 0; k < 4; k++) { P q = At2(r * 2.8 + 2 + k * 1.4); Strand(Off(q, -r - .3, -.5), Off(q, r + .3, .7), 0, .7, .7, White, k == 3 ? 1 : 2.6 - (k & 1)); }
+            P kn = At2(r * 2.8 + 6);
+            if (i != 0 && i != 2) Strip(White, 1.1 + r * .1, 2.7, i + 40, Off(kn, r * .3, 0), Off(kn, r * .3 + 1 + blow * .5, -8), Off(kn, r * .5 - sway * .3 + blow, -13 - i * 1.5));
+            keep = false;
+            for (int k = 0; k < 5; k++) if (Hash(k, i + 70) > .5) { P m = At2(16 + k * 3.2); Put(Round(m.x - 1 + k % 3), Round(m.y), Leaf[1 + k % 2]); }
+        }
+        for (int i = 0; i < 3; i++) Strand(T(-4, 101 - i * 4), T(21, 94 - i * 3), 2, .7, .7, Reed, 3, true);
+
+        // 樹皮を巻いた足先（裾より先に描いて、裾で隠す。手前へ出した時だけ前に見える）
+        void Foot(double f, double h, bool near)
+        {
+            P a = air ? T(-f * .5 - 2, 8) : new P(CenterX - shiftX - f * 1.35 - 7, GroundY - 1 - h * .45 - up - (near ? 0 : 1));
+            double t = near ? 3 : 2.2;
+            Area(Void, (x, y) => 0, Off(a, -6, -1), Off(a, -6, 3), Off(a, 0, 6), Off(a, 2, 11), Off(a, 9, 9), Off(a, 7, -1));
+            for (int k = 0; k < 5; k++) { P q = Off(a, 5 - k * .9 + (air ? -k * .3 : 0), 8 - k * 1.6); Strand(Off(q, -3 - k * .5, -.8), Off(q, 2.6, .6), 0, .9, .9, Skin, k % 2 == 0 ? t : t - 1.2); }
+            Strand(Off(a, -4.6, 1), Off(a, 5, 1.6), 0, 1.7, 1.9, Reed, t + .3); Strand(Off(a, -5, 0), Off(a, 5.5, 0), 0, .6, .6, Reed, 1);
         }
 
-        Rgb plume = new Rgb(214, 214, 198), plume2 = new Rgb(168, 172, 156);
-        for (int i = 0; i < 9; i++)   // 肩掛けの縁の白い羽根
+        // 体の下地 → 葦 → 羽根
+        P[] edgeL = { T(-12, 88), T(-24, 62), T(-28, 32), T(-31, 1) }, edgeR = { T(16, 90), T(27, 66), T(31, 42), T(36, 17), T(50 - wing * 6, 2) };
+        double flap = air ? 14 : 0;
+        if (air) { edgeR[4] = Off(T(48, 0), 8, -8); edgeR[3] = T(52, 24); edgeR[2] = T(48, 48); edgeR[1] = T(36, 72); edgeL[2] = T(-38, 36); edgeL[3] = T(-42, 14); }
+        Area(Void, (x, y) => 1, T(-10, 90), T(-22, 62), T(-26, 32), T(-27, 6 + flap), T(0, 6 + flap), T(28, 6 + flap), T(33, 17), T(29, 42), T(25, 66), T(15, 90));
+        if (air) { Foot(4, 0, true); Foot(-14, 5, false); }
+        double hem = air ? .86 : 1;
+        P Front(double u, double v) => Lerp(Along(v * hem, T(-12, 84), T(-19, 56), T(-25, 28), T(-29, 0)), Along(v * hem, T(4, 84), T(7, 56), T(13, 28), T(23, 0)), u);
+        for (int layer = 0; layer < 3; layer++)
+            for (int i = 0; i < 17; i++)
+            {
+                double h = Hash(i, layer + 11), u = (i + h * .8) / 17, v0 = .02 + layer * .02 + h * .5, v1 = Math.Min(1.02, v0 + .35 + Hash(i, layer + 21) * .4);
+                if (layer == 0) { v0 = .3; v1 = 1.03 - Hash(i, 44) * .07; }
+                Strand(Front(u, v0), Front(u + (h - .5) * .05, v1), (h - .5) * 2, 1.1, .7, Reed, layer == 0 ? 1.2 : 1.6 + Hash(i, layer + 31) * 1.7 - v1 * .7);
+            }
+        for (int i = 0; i < 5; i++) { double v = .32 + i * .13; Strand(Front(.12 + i % 2 * .3, v + .06), Front(.5 + i % 3 * .16, v - .03), -1.5, .6, .6, Reed, 3.2); }   // からんだ小枝
+        P Left(double u, double v) => Lerp(Along(v, edgeL), Along(v, T(-10, 88), T(-17, 62), T(-20, 32), T(-22, 4)), 1 - u);
+        Plumage((u, v) => Left(1 - u, v), 7, 2, 18, 3.6, .2, 2.6, 3, -3);
+        P Right(double u, double v) => Lerp(Along(v, T(-4, 88), T(1, 64), T(7, 40), T(12, 18), T(18, 3)), Along(v, edgeR), Math.Min(1, u));
+        Plumage((u, v) => { P a = Right(u * .92, v); return new P(a.x + v * u * 6, a.y); }, 7, 5, 22, 4.3, .17, 2.7, 5, 6.5 + blow * .6);
+        for (int i = 0; i < 9; i++) { double u = i / 9.0 * .8; if (air) break; P a = Front(u, .84 + Hash(i, 60) * .06); Strand(a, Front(u + .01, .97 + Hash(i, 61) * .05), 0, 1, .6, Reed, 1.4 + Hash(i, 62)); }
+        if (!air) { if (p.fx > 0) Foot(p.fx, p.fy, false); if (p.nx > 0) Foot(p.nx, p.ny, true); }
+
+        // 弓を持つ腕に掛かった外套（翼）
+        if (hold)
         {
-            double u = i / 8.0, z = Mix(-8, 9, u), w = 4.5 - Math.Abs(u - .3) * 9;
-            P a = Body(1.0 - .04 * (i % 2), w, z); double len = 5 + (i % 3);
-            Line(a, new P(a.x - .8 + sway * .3, a.y - len, z), i % 2 == 0 ? plume : plume2); Line(new P(a.x, a.y, z + .9), new P(a.x - .8 + sway * .3, a.y - len + 1.5, z + .9), plume2);
+            double w = Math.Max(.35, wing); P end = Off(handB, 5, -3), low = new P(Mix(T(-26, 30).x, handB.x + 2, .3 + w * .5) - p.draw * 7, Math.Min(GroundY - 12 - up, handB.y + 30 + w * 40)), inn = T(-1, 22);
+            P Wing(double u, double v) { P a = Off(Lerp(sho, end, u), 0, -Math.Sin(u * Math.PI) * 2), b = Lerp(inn, low, u); return new P(Mix(a.x, b.x, v) + Math.Sin(v * 2.6) * u * 2, Mix(a.y, b.y, v * (1 - u * .12))); }
+            Area(Void, (x, y) => 1, sho, Wing(.5, .02), Wing(.95, .04), Wing(.95, .85), Wing(.5, .9), Wing(.05, .8));
+            Plumage(Wing, 6, 5, 23, 4.2, .19, 2.9, 77, -3 * w + blow * .4);
         }
-        for (int i = 0; i < 7; i++)   // 胸に垂れる葦の穂
-        {
-            double z = i - 3; P a = Body(1.1, 5.5, z * .7); double len = 15 - Math.Abs(z) * 2.6 + (i % 2) * 2;
-            double hang = Math.Round(sway * .25);
-            Line(a, new P(a.x + 1.5 + hang, a.y - len, z * .9), i % 2 == 0 ? plume : plume2);
-        }
+
+        // 肩の白い羽根と、垂れる結び布
+        P Cape(double u, double v) => Off(Along(u, T(-13, 86), T(-4, 88), T(8, 89), T(19, 87)), (u - .32) * 42 * v, -v * 17);
+        Plumage(Cape, 3, 6, 15, 3, 2, 3, 15, blow * .5);
         keep = true;
-        P cl = Body(1.1, 7, 0);   // 葉の留め具（立石と同じ葉の紋）
-        for (int i = -3; i <= 3; i++) { double w = (3.2 - Math.Abs(i)) * .8; Line(new P(cl.x, cl.y - i, -w), new P(cl.x, cl.y - i, w), i == 0 ? new Rgb(214, 240, 206) : new Rgb(126, 178, 128)); }
+        double hang = Math.Round(sway * .8);
+        void Cloth(Rgb[] ramp, double x, double y, double len, double wide, double out_, double seed, double tone = 2.9) =>
+            Strip(ramp, wide, tone, seed, T(x, y), Off(T(x, y), out_ * .5 + blow * .6 - hang * .3, -len * .5), Off(T(x, y), out_ + blow * 1.6 - hang, -len + blow * .8));
+        if (!hold) Cloth(White, -20, 72, 24, 1.5, -5, 1, 2.6);
+        Cloth(White, 13, 82, 30, 1.9, 6, 2); Cloth(White, 22, 78, 22, 1.7, 7, 3, 2.6); Cloth(White, 8, 50, 19, 1.5, 10, 4, 2.5);
+        Cloth(White, -10, 78, 20, 1.7, -4, 5, 2.4); Cloth(White, -8, 78, 40, 2, -1, 6, 2.6); Cloth(White, -7, 80, 28, 2.2, -1.5, 7, 3.1);
+        Cloth(Gold, -4, 80, 33, 1.7, 2, 8, 2.6);
         keep = false;
-        for (int i = 0; i < 4; i++)   // 腰の結び布（境の杭と同じ布）。1 本だけ色が違う
+
+        // 弦を引く腕の袖
+        if (hold)
         {
-            P a = Body(.36, -1 - i * 2.6, 9), b = new P(a.x - 2 + sway * (.6 + i * .15), a.y - 13 - (i * 5 % 7), 9); bool prince = i == 2;
-            keep = prince; Rgb cloth = prince ? new Rgb(206, 164, 84) : new Rgb(196, 192, 166);
-            Line(a, b, cloth); Line(new P(a.x - .9, a.y, 9), new P(b.x - .9, b.y + 2, 9), cloth.Mul(.74)); Limb(a, a, 1.5, 1.5, cloth); keep = false;
+            P back = Off(sho, 25 + wing * 9 + p.draw * 6, wing * 3 + p.draw * 2), end = Off(handD, 4, 0);
+            P Sleeve(double u, double v) { P a = Off(Lerp(back, end, u), 0, Math.Sin(u * Math.PI) * 2); return Off(a, (1 - u) * 14 * v + 2 * v, -v * (17 + wing * 22 + p.draw * 12) * (1.1 - u * .6)); }
+            Plumage(Sleeve, 3, 5, 20, 3.8, .3, 2.9, 33, 1 + blow * .5);
         }
 
-        // 弓は体の手前（前にあるので）。持つ手はその上
-        if (front) { keep = true; DrawBow(p, handB, handD); keep = false; }
-        if (release > .3 && front) { Limb(new P(Mix(elbowB.x, handB.x, .45), Mix(elbowB.y, handB.y, .45), handB.z), new P(Mix(elbowB.x, handB.x, .85), Mix(elbowB.y, handB.y, .85), handB.z), 2.7, 2.3, new Rgb(158, 142, 110)); Limb(handB, handB, 2, 2, skin); }
+        // 襟：首から胸の留め具へ集まる布
+        P neck = T(-6, 97), chest = T(-11, 84);
+        Area(Reed, (x, y) => 1 + Hash(x - y, 3), Off(neck, -5, 4), Off(neck, 6, 4), T(14, 89), T(5, 84), T(-10, 81), T(-17, 85));
+        for (int i = 0; i < 8; i++) Strand(Off(chest, i * .8, 1), Lerp(Off(neck, 5, 3), T(15, 88), i / 7.0), 3 - i * .35, 1.2, 1.2, Reed, i % 2 == 0 ? 2.4 : 1.4);
+        for (int i = 0; i < 3; i++) Strand(Off(neck, -5 - i * 2, 1 - i * 4), Off(chest, -1, 2 - i), -1.5, 1.2, 1, Reed, i % 2 == 0 ? 2.5 : 1.5);
+        Strand(Off(chest, 2, 2), T(9, 86), 1, 1, 1, White, 2, true);
+        Hood(p, sway);
+        keep = true;   // 葉の留め具
+        P cl = Off(chest, 0, 1);
+        Area(Leaf, (x, y) => Math.Abs(x + .5 - cl.x) < .6 ? .6 : x < cl.x ? 3 - ((y - x) % 3 == 0 ? 1 : 0) : 2 - ((y + x) % 3 == 0 ? 1 : 0), Off(cl, 0, 2.6), Off(cl, -2, 4.4), Off(cl, -4.2, 3), Off(cl, -4, 0), Off(cl, 0, -5), Off(cl, 4, 0), Off(cl, 4.2, 3), Off(cl, 2, 4.4));
+        keep = false;
 
-        // 頭巾
-        double hc = Math.Cos(tilt), hs = Math.Sin(tilt);
-        P Q(double f, double u, double z = 0) { double k = f > 7 ? 1 : .8; u *= .8; f *= k; z *= .74; return new P(hd.x + f * hc + u * hs, hd.y - f * hs + u * hc, z); }
-        void AddQ(double f, double u, double z = 0) { P q = Q(f, u, z); Add(q.x, q.y, q.z); }
-        Rgb crest = new Rgb(52, 60, 60);
-        Line(Q(-3, 5, 1), Q(-16, 2.5 - sway * .4, 2), crest); Line(Q(-3, 4.4, 2), Q(-14, -.5 - sway * .4, 4), crest);
-        AddQ(-2, 6.6, -1); AddQ(3, 5.8, -3); AddQ(5, 2.6, -4.5); AddQ(5, -2, -4); AddQ(3, -7, -4); AddQ(1, -8, 3); AddQ(-4, -7, 5); AddQ(-5, 0, 5.5); AddQ(-5, 4.5, 3);
-        Fill(new Rgb(190, 190, 172), Look.Hood);
-        AddQ(-3, 6, 0); AddQ(2, 6, -2); AddQ(5, 4, -1.5); AddQ(3, 4.4, 2); AddQ(-3, 4.6, 3);
-        Fill(new Rgb(222, 222, 204), Look.Flat);
-        AddQ(19, -1); AddQ(5, 3, -2.6); AddQ(4.5, 3.4, 0); AddQ(4.5, 1.6, 2.4); AddQ(5, -1.4, 1.4);
-        Fill(new Rgb(176, 166, 132), Look.Flat);
-        Line(Q(18, -1), Q(5, 2.8, .4), new Rgb(216, 206, 172)); Line(Q(17, -1.6), Q(5, -1.4, 1), new Rgb(108, 98, 72));
-        Rgb dark = new Rgb(26, 30, 30);
-        foreach (double f in new[] { 8.0, 11, 14 }) { P a = Q(f, 1.6 - f * .1, .6); Line(a, new P(a.x, a.y - 1, a.z + .6), new Rgb(84, 74, 54)); }
-        Limb(Q(3, 1, 3.6), Q(4, .8, 3), 1.3, .9, dark);
-        P e2 = Q(5, 1.4, -3.4); Limb(e2, e2, .8, .8, dark);
-
-        // 手前の腕
-        if (covered)
+        if (hold)
         {
-            double q = Math.Max(p.draw, Clamp(p.jump / 20));
-            Veil(shN, new P(Math.Min(elbowD.x, sh.x - 9) - q * 11, Math.Max(elbowD.y, sh.y - 3) + q * 5, 11), new Rgb(120, 126, 108), 28 + q * 8, -6, p.open, sway, release);
+            void Wrist(P h, P from)
+            {
+                double dx = from.x - h.x, dy = from.y - h.y, d = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)); dx /= d; dy /= d;
+                for (int k = 5; k >= 0; k--) { P q = new P(h.x + dx * (2 + k * 1.3), h.y + dy * (2 + k * 1.3)); double r = 1.9 + k * .12; Strand(new P(q.x - dy * r, q.y + dx * r), new P(q.x + dy * r, q.y - dx * r), 0, .7, .7, Skin, k % 2 == 0 ? 2 : 1); }
+            }
+            void Hand(P h) { Area(Skin, (x, y) => 2.8 - (x + .5 - h.x) * .5 - ((y & 1) == 0 ? .7 : 0), Off(h, -2.4, 1.6), Off(h, 1, 2.4), Off(h, 2.6, .6), Off(h, 2, -2.2), Off(h, -1.8, -2.2)); }
+            Wrist(handB, Off(sho, 0, -4));
+            keep = true; DrawBow(p, handB, handD, Vec); keep = false; Hand(handB);
+            if (p.drop < .02) { Wrist(handD, Off(sho, 24, 2)); Hand(handD); if (release > .3) for (int k = -1; k < 2; k++) Strand(handD, Off(handD, 3.5, 1.5 + k * 1.8), 0, .6, .5, Skin, 3); }
         }
-        P e = Q(3.6, .9, 3.4);
-        Eye = At(e.x, e.y, e.z); Eye2 = At(e2.x, e2.y, e2.z);
+        Outline();
     }
 
-    void Wrap(P knee, P foot, double k)
+    // 白樺の皮の頭巾（長い庇がくちばしに見える）・影の中の顔・黒い結び紐
+    void Hood(in Pose p, double sway)
     {
-        Rgb bark = new Rgb(168, 160, 134).Mul(k), cord = new Rgb(74, 66, 50).Mul(k);
-        P M(double u) => new P(Mix(knee.x, foot.x, u), Mix(knee.y, foot.y, u), knee.z);
-        void Cord(double u, double w) { P m = M(u); Line(new P(m.x + w, m.y, m.z), new P(m.x - w, m.y - .6, m.z), cord); }
-        Limb(M(-.02), M(.1), 2.7, 2.4, bark); Cord(.05, 2.4);
-        Limb(M(.42), M(.8), 2.2, 2, bark); Cord(.52, 1.8); Cord(.68, 1.7);
+        double a = (p.lean - .1) * .6 + p.head, c = Math.Cos(a), s = Math.Sin(a); P o = T(-8, 100);
+        P Q(double x, double y) => Off(o, x * c - y * s, x * s + y * c);
+        for (int i = 0; i < 4; i++) Strand(Q(3, 5 - i), Q(17 + i * 1.5, 1 - i * 3.5 - sway * .5), -6 + i * .7, .7, .5, Void, 2.4);
+        Area(Reed, (x, y) => ((x + y) % 3 == 0 ? 1 : 2) + (x > o.x + 4 ? -.6 : 0), Q(-4, 4), Q(3, 7), Q(7, 3), Q(8, -5), Q(5, -11), Q(-3, -12));
+        Area(Void, (x, y) => 0, Q(-6, 1), Q(1, 2), Q(3, -4), Q(1, -12), Q(-3, -13), Q(-4.5, -6));
+        Strand(Q(3, -1), Q(-1, -12), -1, 1, .9, Reed, 3);
+        P tip = Q(-21, -5);
+        Area(Branch, (x, y) => { double lx = (x + .5 - o.x) * c - (y + .5 - o.y) * s, ly = -(x + .5 - o.x) * s - (y + .5 - o.y) * c; double v = 1.9 + ly * .34 + (lx < -7 ? .9 + (lx + 21) * -.02 : 0) - Math.Max(0, lx - 1) * .35; return Hash(Math.Floor(lx / 2 + ly * 1.3), 8) > .8 ? v - .9 : v; },
+            tip, Q(-9, 3.4), Q(-6, 6.6), Q(-1, 8.6), Q(4, 7.6), Q(7, 4), Q(6.4, 0), Q(4, .4), Q(2.5, -2.4), Q(.6, .2), Q(-2, -.6), Q(-6, -.8), Q(-12, -2.6));
+        Strand(tip, Q(-7, -.7), 0, .5, .6, Branch, .4);
+        Strand(Q(-8, 3.2), Q(-5.5, 0), .6, .5, .5, Branch, .6); Strand(Q(1, 8), Q(2.6, 4), .8, .5, .5, Branch, .8);
+        Area(Skin, (x, y) => (x + y) % 3 == 0 ? 1.4 : 2.4, Q(4, 2.4), Q(11, 5), Q(6, -.6));   // 長い耳
+        Eye = Q(-3.4, -3.6); Eye2 = Q(-.4, -3.4);
     }
 
-    void DrawBow(in Pose p, P handB, P handD)
+    static readonly double[,] Buds = { { -.9, 1, 4 }, { -.62, -1, 4 }, { -.4, -1, 3 }, { .34, -1, 4 }, { .6, 1, 4 }, { .8, -1, 4 }, { .94, 1, 4 } };
+    // 白く乾いた 1 本の枝（星穿ちの長弓）。節・芽・縄の巻き
+    void Limbs(Func<double, P> B, double pull)
+    {
+        P q = B(-1);
+        for (int i = -23; i <= 24; i++)
+        {
+            double s = i / 24.0, r = 2.3 - Math.Abs(s) * 1.35 + (Hash(i / 5, 90) - .5) * .5; P n = B(s);
+            Strand(q, n, 0, r, r, Branch, 3 + (Hash(i, 91) > .75 ? -1 : 0)); q = n;
+        }
+        for (int i = 0; i < Buds.GetLength(0); i++)
+        {
+            P a = B(Buds[i, 0]), b = B(Buds[i, 0] + .06); double dx = b.x - a.x, dy = b.y - a.y, d = Math.Max(.1, Math.Sqrt(dx * dx + dy * dy)), k = Buds[i, 1] * Buds[i, 2];
+            P e = new P(a.x - dy / d * k + dx / d * 1.6, a.y + dx / d * k + dy / d * 1.6); Strand(a, e, 0, .6, .6, Branch, 1.6); Strand(e, Off(e, .4, 1.4), 0, 1, .8, Wood, 3);
+        }
+        foreach (double s in new[] { -.55, -.12, .12, .5 })
+            for (int k = 0; k < 3; k++) { P a = B(s + k * .035), b = B(s + k * .035 + .03); double dx = b.x - a.x, dy = b.y - a.y, d = Math.Max(.1, Math.Sqrt(dx * dx + dy * dy)); Strand(new P(a.x - dy / d * 2.4, a.y + dx / d * 2.4), new P(a.x + dy / d * 2.4, a.y - dx / d * 2.4), 0, .6, .6, Wood, k == 1 ? 3 : 1.6); }
+    }
+    void BackBow() => Limbs(s => Along((s + 1) / 2, T(22, 62), T(28, 84), T(33, 102), T(31, 119), T(20, 134)), 0);
+
+    void DrawBow(in Pose p, P handB, P handD, Func<double, double, P> vec)
     {
         if (p.drop > .02) return;   // 落ちる弓は、ゲームの武器の絵が受け持つ
         double ca = Math.Cos(p.ba), sa = Math.Sin(p.ba), pull = p.draw;
-        P Bp(double s) { double n = -(s * s) * (9 + pull * 7) + 3 * (1 - s * s); return new P(handB.x + sa * s * 44 + ca * n, handB.y + ca * s * 44 - sa * n, handB.z); }
-        P q = Bp(-1);
-        for (int i = -19; i <= 20; i++)
-        {
-            P r = Bp(i / 20.0); double w = Math.Abs(i) < 14 ? 1.35 : .8;
-            Limb(q, r, w, w, Math.Abs(i) < 3 ? Grip : Bark); q = r;
-        }
-        P t0 = Bp(1), t1 = Bp(-1);
-        if (p.draw > .03 || (p.dx > 18 && p.open > .6))
-        {
-            Rgb c = new Rgb(190, 200, 186);
-            P s = p.draw > .03 ? handD : new P(Mix(t0.x, t1.x, .5), Mix(t0.y, t1.y, .5), t0.z);
-            Line(t0, s, c); Line(s, t1, c);
-        }
-        else Line(t0, t1, new Rgb(110, 120, 110));
-        P f0 = Bp(.86), f1 = Bp(.84);
-        Line(f0, new P(f0.x - 4, f0.y - 6, f0.z), Plume); Line(f1, new P(f1.x - 3, f1.y - 6, f1.z), Plume);
+        P Bp(double s) { double n = -(s * s) * (10 + pull * 8) + 1.5 * Math.Sin(s * 7), l = s * (45 - pull * 3); P v = vec(sa * l + ca * n, ca * l - sa * n); return Off(handB, v.x, v.y); }
+        P t0 = Bp(1), t1 = Bp(-1); bool grip = p.draw > .03;
+        P mid = grip ? handD : Lerp(t0, t1, .5);
+        Strand(t0, mid, 0, .5, .5, Branch, 1); Strand(mid, t1, 0, .5, .5, Branch, 1);
+        Limbs(Bp, pull);
         for (int i = 0; i < Nodes.Length; i++)
         {
             if (p.light * 7 <= i + .5) continue;
-            P n = Bp(Nodes[i]); P s = At(n.x, n.y, n.z); int x = Round(s.x), y = Round(s.y);
-            Rgb rim = new Rgb(128, 196, 206);
+            P s = Bp(Nodes[i]); int x = Round(s.x), y = Round(s.y); Rgb rim = new Rgb(128, 196, 206);
             Put(x, y, new Rgb(232, 252, 250)); Put(x + 1, y, rim); Put(x - 1, y, rim); Put(x, y + 1, rim); Put(x, y - 1, rim);
         }
         if (p.draw > .15)
         {
-            P n = Bp(0), e = new P(n.x + ca * 6, n.y - sa * 6, n.z);
-            Line(handD, e, new Rgb(150, 222, 228)); Limb(e, e, 1.6, 1.6, new Rgb(214, 246, 246));
+            P f = vec(ca * 11, -sa * 11), e = Off(handB, f.x, f.y);
+            Strand(handD, e, 0, .6, .6, Ramp(0x4a8a96, 0x7cc0ca, 0xa8e2e6, 0xd6f6f6, 0xffffff), 2); Strand(e, Off(e, f.x * .3, f.y * .3), 0, 1.6, .6, Ramp(0x4a8a96, 0x7cc0ca, 0xa8e2e6, 0xd6f6f6, 0xffffff), 3);
         }
     }
 }

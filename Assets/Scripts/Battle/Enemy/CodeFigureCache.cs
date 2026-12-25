@@ -23,7 +23,7 @@ public class CodeFigureCache : MonoBehaviour
         public long usedAt;
     }
 
-    const int MaxBytes = 12 * 1024 * 1024;
+    const int MaxBytes = 16 * 1024 * 1024;   // 書き込みの多いボスは 1 体で約 9.5MB
     const int LightPerFrame = 2;       // 軽い敵を 1 コマに描く枚数
     const double WarmMs = 3.0;         // 先に描く時に 1 コマで使う時間
 
