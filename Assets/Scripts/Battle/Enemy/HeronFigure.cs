@@ -105,6 +105,7 @@ public class HeronFigure : BrushFigure
     static readonly Rgb[] White = Ramp(0x4e3a36, 0x8d6f62, 0xc09c88, 0xe2c4ac, 0xf6e4cc), Slate = Ramp(0x211c20, 0x3b3539, 0x565157, 0x77727a, 0x9c979c),
         Dusk = Ramp(0x181315, 0x2c2527, 0x40373a, 0x574c4f, 0x74686a), Reed = Ramp(0x1f1615, 0x3a2a25, 0x59423a, 0x7d6051, 0xa5846c),
         Wood = Ramp(0x2a1c18, 0x4c372b, 0x71563f, 0x987a58, 0xc6a67c), Branch = Ramp(0x5a4236, 0x957a62, 0xc4a88a, 0xe4ccae, 0xf8ead2),
+        Aged = Ramp(0x453628, 0x7a6450, 0xa48c70, 0xc2aa8a, 0xd8c4a4), OldWood = Ramp(0x2a2420, 0x504840, 0x766c60, 0x988e80, 0xb8ae9e), NewWood = Ramp(0x4a2e1c, 0x7c5434, 0xa97c50, 0xcfa271, 0xecc896),
         Gold = Ramp(0x5c3414, 0x8e5520, 0xbb772c, 0xd8963e, 0xecb45c), Leaf = Ramp(0x2a3418, 0x4a5a28, 0x6b7d38, 0x8c9c4c, 0xb4c074),
         Void = Ramp(0x0c0a0d, 0x171317, 0x241d20, 0x33292a, 0x44383a), Skin = Ramp(0x5c4032, 0x94705a, 0xc49c80, 0xe2bfa0, 0xf4dcc0);
     static readonly double[] Nodes = { -.8, -.52, -.25, .2, .48, .72, .92 };
@@ -149,18 +150,26 @@ public class HeronFigure : BrushFigure
 
         // 背の弓・境の杭
         if (!hold && p.drop < .02) { keep = true; BackBow(); keep = false; }
-        double[,] st = { { -6, 117, 2.5 }, { 23, 108, 2.7 }, { 0, 124, 2.9 }, { 16, 119, 3 }, { 8, 134, 3.5 } };
+        // 背の杭：歴代の長が立てた境の杭。4 本は先代たちの物で、右ほど古い（苔・ひび・折れた先）。中央の 1 本だけ、新しい自分の杭
+        double[] ages = { .3, 1, .5, .75, 0 };
+        double[,] st = { { -7, 121, 2.5 }, { 25, 118, 2.9 }, { 0, 130, 2.9 }, { 17, 128, 3.1 }, { 8, 136, 3.5 } };
         for (int i = 0; i < 5; i++)
         {
             double x = st[i, 0], y = st[i, 1], r = st[i, 2]; P tip = T(x, y), foot = T(4 + (x - 5) * .8, 74);
-            Stake(foot, tip, r, Wood, i * 13 + 2);
+            double age = ages[i]; Rgb[] cloth = age > .6 ? Aged : White;
+            Stake(foot, tip, r, age == 0 ? NewWood : age > .4 ? OldWood : Wood, i * 13 + 2, age);
             P At2(double d) { double L = Math.Sqrt(Math.Pow(foot.x - tip.x, 2) + Math.Pow(foot.y - tip.y, 2)); return Lerp(tip, foot, d / L); }
+            double tie = age > .4 ? 15 + age * 3 : r * 2.8 + 2;   // 布を結ぶ高さ
             keep = true;
-            for (int k = 0; k < 4; k++) { P q = At2(r * 2.8 + 2 + k * 1.4); Strand(Off(q, -r - .3, -.5), Off(q, r + .3, .7), 0, .7, .7, White, k == 3 ? 1 : 2.6 - (k & 1)); }
-            P kn = At2(r * 2.8 + 6);
-            if (i != 0 && i != 2) Strip(White, 1.1 + r * .1, 2.7, i + 40, Off(kn, r * .3, 0), Off(kn, r * .3 + 1 + blow * .5, -8), Off(kn, r * .5 - sway * .3 + blow, -13 - i * 1.5));
-            keep = false;
-            for (int k = 0; k < 5; k++) if (Hash(k, i + 70) > .5) { P m = At2(16 + k * 3.2); Put(Round(m.x - 1 + k % 3), Round(m.y), Leaf[1 + k % 2]); }
+            for (int k = 0; k < 3; k++) { P q = At2(tie + k * 1.4); Strand(Off(q, -r - .3, -.5), Off(q, r + .3, .7), 0, .7, .7, cloth, k == 2 ? 1 : 2.6 - (k & 1)); }
+            P kn = At2(tie + 3);
+            knots = 7; if (i != 0 && i != 2) Strip(cloth, 1.1, 2.7, i + 40, Off(kn, r * .7, 0), Off(kn, r * .7 + 1 + blow * .5, -8), Off(kn, r - sway * .3 + blow, -13 - i * 1.5));
+            keep = false; knots = 0;
+            for (int k = 0; k < age * 16; k++)   // 苔：左の面と、折れた先のまわり
+            {
+                double h = Hash(k, i + 70); P m = At2((age > .4 ? (age - .3) * 9 + 3 : r * 3 + 8) + h * h * 26); int mx = Round(m.x - r + 1 + Hash(k, i + 80) * r * 1.3), my = Round(m.y);
+                if (mx > 0 && my > 0 && Pixels[((H - 1 - my) * W + mx) * 4 + 3] != 0 && Keep[(H - 1 - my) * W + mx] == 0) Put(mx, my, Leaf[k % 3]);
+            }
         }
         for (int i = 0; i < 3; i++) Strand(T(-4, 101 - i * 4), T(21, 94 - i * 3), 2, .7, .7, Reed, 3, true);
 
@@ -210,10 +219,11 @@ public class HeronFigure : BrushFigure
         double hang = Math.Round(sway * .8);
         void Cloth(Rgb[] ramp, double x, double y, double len, double wide, double out_, double seed, double tone = 2.9) =>
             Strip(ramp, wide, tone, seed, T(x, y), Off(T(x, y), out_ * .5 + blow * .6 - hang * .3, -len * .5), Off(T(x, y), out_ + blow * 1.6 - hang, -len + blow * .8));
-        if (!hold) Cloth(White, -20, 72, 24, 1.5, -5, 1, 2.6);
-        Cloth(White, 13, 82, 30, 1.9, 6, 2); Cloth(White, 22, 78, 22, 1.7, 7, 3, 2.6); Cloth(White, 8, 50, 19, 1.5, 10, 4, 2.5);
-        Cloth(White, -10, 78, 20, 1.7, -4, 5, 2.4); Cloth(White, -8, 78, 40, 2, -1, 6, 2.6); Cloth(White, -7, 80, 28, 2.2, -1.5, 7, 3.1);
-        Cloth(Gold, -4, 80, 33, 1.7, 2, 8, 2.6);
+        knots = 12;   // 1 人追い返すごとに 1 つ結ぶ。古い布ほど黄ばむ
+        if (!hold) Cloth(Aged, -20, 72, 24, 1.5, -5, 1, 2.6);
+        Cloth(Aged, 22, 78, 22, 1.7, 7, 3, 2.6); Cloth(White, 13, 82, 30, 1.9, 6, 2); Cloth(Aged, 8, 50, 19, 1.5, 10, 4, 2.5);
+        Cloth(Aged, -10, 78, 22, 1.7, -4, 5, 2.4); Cloth(White, -8, 78, 40, 2, -1, 6, 2.6); Cloth(White, -7, 80, 28, 2.2, -1.5, 7, 3.1);
+        knots = 0; torn = false; Cloth(Gold, -4, 80, 33, 1.9, 2, 8, 2.8); torn = true;   // ただ 1 人通した人の布。結び目が無く、裂けていない
         keep = false;
 
         // 弦を引く腕の袖

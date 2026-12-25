@@ -65,7 +65,8 @@ public abstract class BrushFigure : CodeFigure
         }
     }
 
-    // 布の帯：点をつないで垂らす。先は裂けている
+    // 布の帯：点をつないで垂らす。先は裂けている（torn が false なら、まっすぐ切れたまま）。knots：この長さごとに結び目（0 は無し）
+    protected bool torn = true; protected double knots;
     protected void Strip(Rgb[] ramp, double wide, double tone, double seed, params P[] path)
     {
         double len = 0; for (int i = 1; i < path.Length; i++) len += Math.Sqrt(Math.Pow(path[i].x - path[i - 1].x, 2) + Math.Pow(path[i].y - path[i - 1].y, 2));
@@ -74,13 +75,15 @@ public abstract class BrushFigure : CodeFigure
         {
             double u = i / (double)n; P c = Along(u, path), q = Along(Math.Min(1, u + .03), path);
             double dx = q.x - c.x, dy = q.y - c.y, d = Math.Sqrt(dx * dx + dy * dy); if (d < .001) { dx = 0; dy = 1; d = 1; }
-            double nx = dy / d, ny = -dx / d, w = wide * Math.Min(1, .7 + u);
+            double nx = dy / d, ny = -dx / d, w = wide * Math.Min(1, .7 + u), at = knots > 0 ? (u * len + Math.Sin(u * 7 + seed * 2) * 2.4 + knots * 2 - 3 - seed % 3) % knots : 99, left = (1 - u) * len;
+            bool knot = at < 2.6 && left > 5, pinch = knots > 0 && !knot && left > 5 && (at < 3.6 || at > knots - 1); if (knot) w = wide + .9; else if (pinch) w = Math.Max(.6, wide * .55);
             for (double s = -w; s <= w; s += .5)
             {
-                double k = Hash(Math.Floor(s * .9 + 9), seed);
+                double k = torn ? Hash(Math.Floor(s * .9 + 9), seed) : 0;
                 if ((1 - u) * len < k * 5 - .5) continue;                       // 裂けた先
                 double v = tone + (s < -w * .2 ? .8 : s > w * .5 ? -1.1 : 0);
                 if (Hash(Math.Floor(s + 20), seed + 3) > .7) v -= .9;             // 縦のしわ
+                if (knot) v = s < 0 ? tone + 1.2 : tone; else if (pinch) v = tone - 1.3 - (s > 0 ? .8 : 0);
                 if (s > w - .6) v = tone - 2.2;
                 if ((1 - u) * len < k * 5 + .8) v -= 1;
                 Put(Round(c.x + nx * s - .5), Round(c.y + ny * s - .5), Pick(ramp, v));
@@ -104,8 +107,8 @@ public abstract class BrushFigure : CodeFigure
         }
     }
 
-    // 杭：付け根 a から先 b へ。先はとがり、木目がある
-    protected void Stake(P a, P b, double r, Rgb[] ramp, double seed)
+    // 杭：付け根 a から先 b へ。先はとがり、木目がある。age（0〜1）：古いほど先が折れ、ひびと欠けが増える
+    protected void Stake(P a, P b, double r, Rgb[] ramp, double seed, double age = 0)
     {
         double dx = b.x - a.x, dy = b.y - a.y, len = Math.Sqrt(dx * dx + dy * dy); dx /= len; dy /= len;
         double R = r + 2;
@@ -114,10 +117,13 @@ public abstract class BrushFigure : CodeFigure
             {
                 double px = x + .5 - a.x, py = y + .5 - a.y, t = px * dx + py * dy, s = px * -dy + py * dx, tip = len - t;
                 if (t < 0 || tip < 0 || Math.Abs(s) > Math.Min(r, tip * .42 + .3)) continue;
+                if (age > .4 && tip < (age - .3) * 9 + Hash(Math.Floor(s * .8 + 30), seed + 1) * 4 * age) continue;   // 折れた先
+                if (Math.Abs(s) > r - 1.1 && Hash(Math.Floor(t / 3), seed + (s > 0 ? 5 : 6)) < age * .35) continue;       // 欠けたふち
                 bool cone = tip < r * 2.4; double g = Hash(Math.Floor(s * 1.1 + 40), seed);
                 double v = cone ? 3.4 - s / r * 1.2 : 2 - s / r * 1.3 + (g > .7 ? .9 : g < .3 ? -1 : 0);
                 if (!cone && Hash(Math.Floor(t / 5), Math.Floor(s) + seed) > .86) v -= 1;
                 if (Math.Abs(tip - r * 2.4) < .6) v = 1;
+                if (age > .2 && Math.Abs(s - (Hash(Math.Floor(t / 4), seed + 8) - .5) * 1.6) < .5 && Hash(Math.Floor(t / 9), seed + 7) < age) v = 0;   // ひび
                 if (s > Math.Min(r, tip * .42 + .3) - 1) v = 0;
                 Put(x, y, Pick(ramp, v));
             }
