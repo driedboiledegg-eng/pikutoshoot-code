@@ -258,6 +258,7 @@ public class BubbleGuardSkill : AutoSkillBase
         //   蛙：口（頭の先）から泡を吹き出し、ふくらみながら体を包む
         Vector3 feet = SkillEffects.PosOf(self) + Vector3.down * 0.15f;
         Vector3 mouth = SkillEffects.PosOf(self) + Vector3.up * 0.45f;
+        if (IsEnemyCast) mouth = CodeFigureView.MuzzleOf(self as EnemyController, mouth);   // ★ 2026-12-25 コードで描く蛙は、描いた口から
         if (IsEnemyCast || beads.Count != n)
         {
             ClearBeads(false);

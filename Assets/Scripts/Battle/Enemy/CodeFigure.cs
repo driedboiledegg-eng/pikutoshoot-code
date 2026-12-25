@@ -55,6 +55,9 @@ public abstract class CodeFigure
         public bool leap, kneel;                        // 跳んでいる・片膝
         public bool volley, volleyFired; public double volleyWind, sinceVolley;   // 矢雨
         public bool melee; public double sinceStrike;   // 近接の攻撃の最中・一撃が当たる瞬間からの秒
+        public double puff, sincePuff;                  // ほおをふくらませるスキル：ふくらみ（0〜1）・吐いてからの秒
+        public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
+        public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
     // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）
@@ -96,6 +99,8 @@ public abstract class CodeFigure
         }
         // 左右の向きが変わった：正面を通って振り向く
         public void Turned(double front) { if (ready) { now.yaw = front; v.yaw = 0; } }
+        // 左右が同じ体：絵を裏返すのと同時に向きも裏返すと、つながったまま振り向ける
+        public void Mirror() { if (ready) { now.yaw = Math.PI - now.yaw; v.yaw = -v.yaw; } }
     }
     public abstract Shot Motion(in Input i);
     public abstract void Draw(in Shot shot);
@@ -105,6 +110,7 @@ public abstract class CodeFigure
     // ─── 作り込みの重さ（docs/WORLD_DECISIONS.md「脅威度ごとの作り込み」）───
     public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない
     public virtual double TurnYaw => 1.45;    // 振り向く途中の向き（π/2 で真正面）
+    public virtual bool Symmetric => false;   // 左右が同じ体（武器を持たない動物）
     protected abstract double Stride { get; } // 1 歩の長さ（ドット）
 
     // 絵のある所（下の行から。まわりに 2 ドットの余白）

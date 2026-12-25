@@ -172,6 +172,7 @@ public class EnemyPartsVisual : MonoBehaviour
 
     // 攻撃のポーズの進み（0〜1）と、ためている（のけぞる）間か
     float AttackK => pose == SkillPose.Attack ? Mathf.Clamp01(PoseTime / poseDuration) : 0f;
+    public float AttackProgress => pose == SkillPose.Attack && PoseTime < poseDuration ? AttackK : -1f;   // コードで描く動物（CodeFigureView）が読む。していない間は -1
     const float AttackWindup = 0.55f;   // ここまでが「ため」、そこから素早く振る
 
     // ため → 振る の強さ（-1＝いちばんのけぞる、+1＝いちばん乗り出す）

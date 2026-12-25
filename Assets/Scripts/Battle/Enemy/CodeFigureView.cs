@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-12-24 コードで描く人型の敵（浅瀬の弓長・エルフの弓兵・斥候・槍衛士・見習い術士。docs/WORLD_DECISIONS.md「Unity での試し」）
+// ★ 2026-12-24 コードで描く敵（浅瀬の弓長・エルフの弓兵・斥候・槍衛士・見習い術士・蛙。docs/WORLD_DECISIONS.md「Unity での試し」）
 //
 // ・今の部品の絵・目・手に持った弓を隠し（消さない）、CodeFigure が描いた絵を同じ場所に出す
 // ・動き・攻撃・当たり判定・スキルは今のまま。今の状態（歩き・弓の引き・跳ぶ・片膝・矢雨・倒れる）を CodeFigure.Input にして渡す
@@ -55,6 +55,7 @@ public class CodeFigureView : MonoBehaviour
             case "エルフの斥候": f = new ScoutFigure(); break;
             case "エルフの槍衛士": f = new ReedSpearFigure(); break;
             case "エルフの見習い術士": f = new MushroomMageFigure(); break;
+            case "蛙": f = new FrogFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -79,7 +80,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f;
     bool aiming;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed;
@@ -130,7 +131,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1;
+        input.dead = -1; input.bite = -1; input.sincePuff = input.sinceRush = 10;
     }
 
     void LateUpdate()
@@ -213,7 +214,16 @@ public class CodeFigureView : MonoBehaviour
         float goal = Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(0.1f, Mathf.Abs(to.x))), -1.1f, 1.15f);
         if ((!aiming || pull > 0.01f) && Mathf.Abs(goal - want) > 0.1f) want = goal;   // 少しのずれでは弓を動かさない
 
-        input.walking = speed > 0.15f && !input.leap && !input.kneel && !melee && !aiming && !input.volley;
+        // 武器を持たない動物：ひっかく・かみつく、突進、ほおをふくらませる
+        input.bite = parts.AttackProgress;
+        if (enemy.ChargingNow != input.rush) { input.rush = enemy.ChargingNow; rushAt = clock; }
+        input.sinceRush = clock - rushAt;
+        bool puff = parts.PoseNow == EnemyPartsVisual.SkillPose.Bubble, spat = puff && parts.PoseReleased;
+        if (spat && input.puff > 0) puffedAt = clock;
+        input.puff = puff && !spat ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.sincePuff = clock - puffedAt;
+
+        input.walking = speed > 0.15f && !input.rush && input.bite < 0 && !input.leap && !input.kneel && !melee && !aiming && !input.volley;
         if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
         input.time = clock; input.idle = clock - idleAt;
         input.aiming = aiming; input.pull = pull; input.want = want;
@@ -224,7 +234,7 @@ public class CodeFigureView : MonoBehaviour
     {
         if (to == side) return;
         side = to;
-        mover.Turned(figure.TurnYaw);   // 正面を通って振り向く
+        if (figure.Symmetric) mover.Mirror(); else mover.Turned(figure.TurnYaw);   // 正面を通って振り向く
     }
 
     void Place(float dt)
