@@ -43,6 +43,11 @@ public class CodeFigureView : MonoBehaviour
     const float SmallFadeAt = 0.25f, SmallFadeSeconds = 0.45f;             // 部下：伏せて、崩れて消える
     public const float HoldAfterShot = 0.55f;                              // 放った後に弓を構えたままでいる秒（この間も歩かない）
 
+    // コードで描く敵として出るか（まだ TryAttach していない時にも分かる）
+    public static bool WillDraw(EnemyController e) => Preview != 0 && e != null && FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim()) != null;
+    // ★ 2026-12-26 登場の芝居（BossEntranceAct が毎コマ入れる）：始まってからの秒（していない間は負）・霧に沈む暗さ（0〜1）
+    [System.NonSerialized] public float enterAt = -1f, hide, enterAlpha = 1f;   // enterAlpha：影が霧の中に浮かんでくる時の透け具合
+
     // 描く道具は種類ごとに 1 つを使い回す（描いた絵はすぐ体ごとの Texture へ写す）
     static readonly Dictionary<string, CodeFigure> figures = new Dictionary<string, CodeFigure>();
     static CodeFigure FigureFor(string name)
@@ -223,6 +228,9 @@ public class CodeFigureView : MonoBehaviour
         input.puff = puff && !spat ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
         input.sincePuff = clock - puffedAt;
 
+        if (enterAt >= 0f && !input.entering) mover.Reset();
+        input.entering = enterAt >= 0f; input.enter = enterAt;
+
         input.walking = speed > 0.15f && !input.rush && input.bite < 0 && !input.leap && !input.kneel && !melee && !aiming && !input.volley;
         if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
         input.time = clock; input.idle = clock - idleAt;
@@ -257,7 +265,7 @@ public class CodeFigureView : MonoBehaviour
         if (source == null) { body.enabled = false; return; }
         body.enabled = drawn && source.enabled && source.gameObject.activeInHierarchy;
         body.sharedMaterial = source.sharedMaterial;
-        Color c = Color.white; c.a = source.color.a;
+        Color c = Color.Lerp(Color.white, new Color(0.36f, 0.45f, 0.49f), hide); c.a = source.color.a * Mathf.Lerp(1f, 0.6f, hide) * enterAlpha;
         body.color = c;
 
         source.GetPropertyBlock(block);
@@ -270,6 +278,7 @@ public class CodeFigureView : MonoBehaviour
         body.SetPropertyBlock(block);
 
         Color sc = ActorShadow.ShadowColor; sc.a *= c.a * Mathf.Clamp01(1f - jump * 0.3f);
+        sc.a *= 1f - hide;
         shadow.color = sc; shadow.enabled = body.enabled;
     }
 

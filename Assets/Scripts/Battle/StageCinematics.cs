@@ -351,7 +351,8 @@ public static class StageCinematics
         float startSize = cam != null ? cam.orthographicSize : baseSize;
         // ★ 2026-11-13 流れ：先にカメラがぐっと寄り（0.45秒）、ボスが映ってから判子・名前の演出。演出の間もボスを追い続ける
         //   寄り：元の広さの 0.42 倍（2.2 より寄らない）。ボスは画面の高さの 0.7 の所、名前はその下
-        float need = Mathf.Max(2.2f, baseSize * 0.42f);
+        BossEntranceAct.Framing(e, out float wide, out float lift);   // ★ 2026-12-26 背の高いボスは、少し引いて上へ
+        float need = Mathf.Max(2.2f, baseSize * 0.42f) * wide;
         bool done = false;
         bool started = false;
         float t = 0f;
@@ -359,7 +360,7 @@ public static class StageCinematics
         {
             t += Time.unscaledDeltaTime;
             Vector3 boss = e != null ? e.transform.position : home;
-            Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f + BossEntranceAct.CameraLift, home.z);   // ★ 2026-12-15 芝居がカメラを少し上げる（弓長の射ち上げ）   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
+            Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f + BossEntranceAct.CameraLift + lift, home.z);   // ★ 2026-12-15 芝居がカメラを少し上げる（弓長の射ち上げ）   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
             float k = Ease(Mathf.Clamp01(t / (chained ? 0.3f : 0.45f)));
             cam.transform.position = Vector3.Lerp(start, to, k);
             CameraAutoZoom.CinematicSize = Mathf.Lerp(startSize, need, k);

@@ -64,6 +64,7 @@ public class BossEntranceAct : MonoBehaviour
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         if (p == null || !p.enabled || e.GetComponent<BossEntranceAct>() != null) return;
         BossEntranceAct a = e.gameObject.AddComponent<BossEntranceAct>();
+        if (k == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e)) { a.waiting = a.misty = true; return; }   // ★ 2026-12-26 弓長：カメラが寄る間から霧がかかり、うずくまった影が見える
         a.waiting = true; a.alphaCtl = true; a.bodyAlpha = k == BossEntranceActKind.VowGuard ? 1f : 0f; a.weaponAlpha = 0f;
         EnemyVisualController v = e.GetComponent<EnemyVisualController>();
         a.weapon = v != null ? v.GetHeldWeaponRenderer(0) : null;
@@ -110,7 +111,10 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
-            case BossEntranceActKind.ElfSummon: length = 3.3f; climax = 2.5f; break;
+            case BossEntranceActKind.ElfSummon:
+                misty = CodeFigureView.For(GetComponent<EnemyController>()) != null;
+                if (misty) { length = (float)HeronFigure.EnterLength; climax = (float)HeronFigure.EnterClimax; } else { length = 3.3f; climax = 2.5f; }
+                break;
             case BossEntranceActKind.PrinceDescend: length = 3.4f; climax = 2.6f; break;
             case BossEntranceActKind.VowGuard: length = VowEnd; climax = VowA; break;   // 決めは 2 つ（巫女 VowA・守り人 VowB）。守り人がいれば VowHold で止めて待つ
             case BossEntranceActKind.GroundSplit: length = 2.7f; climax = 1.65f; if (!skill) CameraLift = 0.45f; break;   // 頭の上へ担いだ棍と、天井から降る小石が画面に入るように
@@ -140,7 +144,7 @@ public class BossEntranceAct : MonoBehaviour
 
     void Update()
     {
-        if (waiting) return;
+        if (waiting) { if (misty) MistEnter(0f); return; }
         if (parts == null) { Destroy(this); return; }
         float dt = (skill ? Time.deltaTime : Time.unscaledDeltaTime) * speed;
         prevT = t;
@@ -159,7 +163,7 @@ public class BossEntranceAct : MonoBehaviour
             case BossEntranceActKind.Prayer: Prayer(); break;
             case BossEntranceActKind.BeastCall: BeastCall(); break;
             case BossEntranceActKind.StarShot: StarShot(); break;
-            case BossEntranceActKind.ElfSummon: ElfSummon(); break;
+            case BossEntranceActKind.ElfSummon: if (misty) MistEnter(t); else ElfSummon(); break;
             case BossEntranceActKind.VowGuard: VowGuard(); break;
             case BossEntranceActKind.PrinceDescend: PrinceDescend(); break;
             case BossEntranceActKind.GroundSplit: GroundSplit(); break;
@@ -1645,6 +1649,62 @@ public class BossEntranceAct : MonoBehaviour
         fx.Add(new Fx { sr = sr, life = 0.18f, from = 1f, to = 1f, a0 = 0.6f });
     }
 
+    // ━━━ 浅瀬の弓長（コードで描く姿）：霧の中の鷺（2026-12-26。開発者「登場をゲームに入れてください」）━━━
+    //   霧の中にうずくまった影 → 首をもたげる → 沈む → 外套が一気に開き、霧が輪の形に退く（決め）→ 弓を背へ戻す
+    //   体の動きと時間割は HeronFigure.Enter、霧は EntranceMist。前の絵で出す時は、下の葉の繭のまま
+    static readonly Color WaterGlow = new Color(0.8f, 0.93f, 0.9f, 1f);
+    bool misty; EntranceMist mist; float mistIn;
+    // カメラの引き・上げ（背が高いので、いつもの寄り方だと頭と弓が切れる）
+    public static void Framing(EnemyController e, out float wide, out float lift)
+    {
+        bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
+        wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
+    }
+    void MistEnter(float at)
+    {
+        CodeFigureView figure = CodeFigureView.For(GetComponent<EnemyController>());
+        if (figure == null) return;
+        const float Open = (float)HeronFigure.EnterOpen;
+        Vector3 feet = figure.transform.position;
+        if (mist == null) mist = EntranceMist.Spawn(feet);
+        mistIn = Mathf.MoveTowards(mistIn, 1f, Time.unscaledDeltaTime / 0.4f);
+        mist.feet = feet;
+        mist.open = at >= Open ? at - Open : -1f;
+        mist.amount = Ease(mistIn) * (1f - Ease(K(2.3f, length > 1f ? length - 0.05f : 3.3f, at)));
+        figure.enterAt = at;
+        figure.enterAlpha = Ease(K(0.3f, 1f, mistIn));
+        figure.hide = (1f - 0.35f * Ease(K(0.85f, 1.5f, at))) * (1f - Ease(K(Open, Open + 0.1f, at)));
+        if (waiting) return;
+
+        if (at < 0.1f && prevT <= 0f) MistRipple(feet, 0.3f, 2.1f, 1.3f, 0.45f);
+        if (Cross(0.75f)) { MistRipple(feet, 0.3f, 2.1f, 1.3f, 0.45f); Sound.Play(Sound.EnemyWindup, 0.4f, null, 0.05f); }
+        if (Cross(1.62f)) Sound.Play(Sound.MeleeSwing, 0.35f, null, 0.05f);
+        if (Cross(Open))   // 外套が開く
+        {
+            Vector3 mid = feet + Vector3.up * 1.0f;
+            for (int i = 0; i < 3; i++) MistRipple(feet, 0.4f, 6f - i * 1.5f, 0.95f, 0.85f, -0.11f * i);
+            Burst(mid, SkillFx.Ring, 0.6f, 4.2f, WaterGlow, 0.35f, 0.7f);
+            for (int i = 0; i < 12; i++)
+            {
+                SpriteRenderer f = SkillFx.Make("MistFeather", PixelSpark.Feather(i % 3), mid + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0f, 0.7f), 0f), 1f, i % 3 == 0 ? new Color(0.45f, 0.42f, 0.45f, 1f) : new Color(0.95f, 0.88f, 0.78f, 1f), "Effect", 45);
+                f.transform.localScale = Vector3.one * 1.4f;
+                float a = (i + Random.value * 0.6f) / 12f * Mathf.PI * 2f;
+                fx.Add(new Fx { sr = f, leaf = true, spin = Random.Range(-220f, 220f), life = Random.Range(1.1f, 1.5f), from = 1f, to = 1f, a0 = 1f,
+                                vel = new Vector3(Mathf.Cos(a) * 3.2f, Mathf.Sin(a) * 1.8f + 1.6f, 0f), fall = 1.5f });
+            }
+            Sound.PlayFirst(Sound.SkillCast, Sound.EnemySkill, 0.8f, null, 0.05f);
+            Sound.Play(Sound.Release, 0.7f, null, 0.05f);
+        }
+        if (Cross(climax)) { CameraShake.Shake(0.16f, 0.18f); if (!skill) Haptics.Medium(); }
+    }
+    // 水面の波紋（つぶした輪）
+    void MistRipple(Vector3 at, float from, float to, float life, float alpha, float delay = 0f)
+    {
+        SpriteRenderer ring = SkillFx.Make("MistRipple", SkillFx.Ring, at, from, SkillFx.A(WaterGlow, delay < 0f ? 0f : alpha), "Enemy", -40);
+        ring.transform.localScale = new Vector3(ring.transform.localScale.x, ring.transform.localScale.y * 0.36f, 1f);
+        fx.Add(new Fx { sr = ring, life = life, from = from, to = to, a0 = alpha, age = delay });
+    }
+
     // ━━━ 浅瀬の弓長：エルフの魔法で現れる（2026-12-15。開発者「魔法陣がかかれて葉っぱが舞う中、少し浮遊した状態で召喚。着地して腕を伸ばすと、武器が同じように召喚される」）━━━
     static readonly Color LeafGlow = new Color(0.62f, 1f, 0.68f, 1f);
     MagicCircleFx summonCircle, handCircle;
@@ -1995,6 +2055,9 @@ public class BossEntranceAct : MonoBehaviour
     void OnDestroy()
     {
         if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; }
+        if (mist != null) Destroy(mist.gameObject);
+        CodeFigureView mistFigure = misty ? CodeFigureView.For(GetComponent<EnemyController>()) : null;
+        if (mistFigure != null) { mistFigure.enterAt = -1f; mistFigure.hide = 0f; mistFigure.enterAlpha = 1f; }
         if (summonCircle != null) summonCircle.Close();
         if (handCircle != null) handCircle.Close();
         foreach (var kv in baseAlpha) if (kv.Key != null) { Color c = kv.Key.color; c.a = kv.Value; kv.Key.color = c; }

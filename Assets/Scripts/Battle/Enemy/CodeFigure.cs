@@ -98,6 +98,7 @@ public abstract class CodeFigure
             for (double left = Math.Min(dt, .1); left > 1e-6; left -= .01) { double h = Math.Min(left, .01); v.sway += ((goal.sway - now.sway) * 260 - v.sway * 13) * h; now.sway += v.sway * h; }
             return now;
         }
+        public void Reset() { ready = false; }   // 次の形へ、つながずに切り替える（登場の芝居の始まり）
         // 左右の向きが変わった：正面を通って振り向く
         public void Turned(double front) { if (ready) { now.yaw = front; v.yaw = 0; } }
         // 左右が同じ体：絵を裏返すのと同時に向きも裏返すと、つながったまま振り向ける
