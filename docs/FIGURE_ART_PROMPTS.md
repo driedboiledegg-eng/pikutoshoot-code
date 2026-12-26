@@ -40,7 +40,26 @@ One clear diagonal line of action and one readable silhouette. Facing left. Cris
 ## 村長ガレスと妻ルチア（1 章 8 面のボス 2 人）：3 組の見比べ（2026-12-26。案は `CHAPTER1_REWORK.md` §28）
 上の段＝ガレス、下の段＝ルチア。**縦の列が 1 組**。気に入った組を 1 つ選ぶ（別の列どうしを組み合わせてもよい）。選んだ後に、その 2 人だけの大きな立ち姿のプロンプトを作る。ゲームに出すのはコードで描いた姿で、絵は形・重心・明暗の手本にする。下絵＝`Tools/scenery/c1_8_figures.py`
 
-### 3 組のデザイン見本（3×2）
+### 決まった 2 人の仕上げ：立ち姿と技の姿（2×2。2026-12-26 開発者「上着と蛾が個人的にはお気に入り」）
+左の列＝村長、右の列＝ルチア。上の段＝ふだん、下の段＝技（村長＝号令・ルチア＝祈りの灯）。技の姿は、袖の持ち上がり方と翅の開き方を、コードで描く時の手本にする。
+見る所：①4 体が、見本の 2 人と同じ人に見えるか　②空の袖が、筒や丸太でなく**布**に見えるか　③村長が剣の**柄**を握っているか　④2 人に同じ傷み（虫食いの穴・同じ布の継ぎ）があり、夫婦に見えるか　⑤ルチアの技で、翅が大きく開いて画面をふさぐ迫力があるか　⑥俯瞰か・赤が無いか
+見本：ArtSource/raw/figures/pose/chief_pair_base.png, ArtSource/raw/figures/pose/chief_pair_ref.png
+→ `ArtSource/raw/figures/chief_pair_final.png`
+```
+Pixel art boss character sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 2 columns and 2 rows of equal wide cells, one full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+IMAGE 1 shows the two chosen characters: left, the COAT GIANT; right, the MOTH WIDOW. Draw exactly these two characters, with the same heads, materials, colors and mood, and apply only the changes written below. IMAGE 2 is for style only: a finished boss of the same village, the wooden sword, and the blue-violet evening village where they stand. Do not draw anything else from image 2.
+CAMERA (most important): high-angle three-quarter view, the camera is above the character and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. The body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
+They are a married couple, the last guardians of a small village. He is broad and heavy, she is tall and narrow at rest. They must look like they belong together: the SAME moth holes eaten into his coats and her wings, and a few patches of his brown and faded indigo coat cloth sewn into her pale wings with coarse thread.
+Left column, THE COAT GIANT. Keep: the round weathered stone slab as a head with shallow worn grooves and one broken corner, the huge pile of old work coats, the long dry wooden arms. Change: make the stone older and more worn, the grooves shallow, uneven and half erased, so that it never looks like a gear or a flower. The empty sleeves must be soft, limp, flattened CLOTH with folds, seams and frayed cuffs, hanging down by their weight, NOT stiff tubes, NOT pipes, NOT logs. Fewer and bigger coat shapes: one large dark coat over the shoulders, the others half hidden below it, trailing behind on the ground. He carries exactly one weapon, the worn wooden sword, held by its HANDLE, below the round pommel and above the crossguard.
+Right column, THE MOTH WIDOW. Keep: the pale hood-like head with only a black hollow, the ragged feathery antennae, the dusty torn wings folded like a widow's veil, the eye marks. Change: taller and slimmer than in image 1, with a longer trailing hem behind. No heart-shaped stone on the chest: only a ragged narrow opening in the grey fur with a small candle flame burning deep inside. The rings of the eye marks are dull grey-brown, not golden, uneven like stains.
+Top row, AT REST. Left: stooped, the weight sunk onto the sword planted in front of him, one shoulder higher, the free hand hanging almost to the ground. Right: bowed in one long quiet curve, wings closed, antennae lowered, the flame small.
+Bottom row, THE MOMENT OF THEIR POWER. Left: he has risen to his full height and lifts the sword straight up with one long arm; ALL the empty sleeves rise around him at once, reaching upward and outward like a silent crowd raising its arms; a faint candle-colored light glows inside the grooves of the stone. Right: she opens both wings wide to the sides, filling the cell like a huge torn sail, the undersides darker, both eye marks fully visible, antennae raised, and the flame in her chest burns tall and lights the inner fur and the wing roots from within.
+Shape and light: one huge clear silhouette for each, readable as a black shape. Big, medium and small shapes clearly different, large quiet dark areas, fine detail only around the head, the hands and the flame. The body falls into deep shadow toward the hem. Strong light from the top-left. Limited muted palette: warm browns, faded indigo, grey stone, ivory and dust grey. Warm light only from the flame and the grooves, a dim candle color.
+All four face left in three-quarter view. Rich 16-bit pixel art, crisp square pixels of one single size, a dark 1-pixel outline.
+Eerie, ancient, sorrowful, dignified, inhuman. NOT cute, no big-head chibi proportions, no visible eyes, no mouth, no human skin, no legs, no feet, no crown, no armor, no shield, no extra weapons, nothing in her possession, no wings of an angel or a butterfly, no red anywhere, no shiny gold, no sparkles, no magic circle, no floating particles, no text, no labels, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the figures.
+```
+
+### 3 組のデザイン見本（3×2。届いた。A の村長と C のルチアに決定）
 見る所：①黒く塗りつぶしても 6 体が見分けられるか　②並べて夫婦（1 組）に見えるか　③かわいくなく、不気味か　④俯瞰か（頭と肩の上の面が見えるか）　⑤ガレスが持つのは木剣 1 本だけ、ルチアの手は空か　⑥赤が無いか
 見本：ArtSource/raw/figures/pose/chief_pair_guide.png, ArtSource/raw/figures/pose/chief_pair_ref.png
 → `ArtSource/raw/figures/chief_pair_sheet.png`
