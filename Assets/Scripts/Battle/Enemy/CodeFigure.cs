@@ -57,6 +57,8 @@ public abstract class CodeFigure
         public bool melee; public double sinceStrike;   // 近接の攻撃の最中・一撃が当たる瞬間からの秒
         public bool entering; public double enter;      // ボスの登場の芝居の最中か・始まってからの秒
         public double puff, sincePuff;                  // ほおをふくらませるスキル：ふくらみ（0〜1）・吐いてからの秒
+        public double trick, sinceTrick;                // 化かし：構えの進み（0〜1）・発動してからの秒
+        public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
@@ -86,6 +88,7 @@ public abstract class CodeFigure
         public Shot Step(in Shot goal, double dt)
         {
             if (!ready) { ready = true; now = goal; v = default; return now; }
+            if (now.yaw - goal.yaw > Math.PI) now.yaw -= 2 * Math.PI; else if (goal.yaw - now.yaw > Math.PI) now.yaw += 2 * Math.PI;   // くるっと 1 周した後は、逆に回って戻らない
             double w = goal.speed > 0 ? goal.speed : Normal, e = Math.Exp(-w * dt);
             void S(ref double x, ref double u, double g) { double d = x - g, t = (u + w * d) * dt; x = g + (d + t) * e; u = (u - w * t) * e; }
             ref Pose p = ref now.pose; ref Pose q = ref v.pose; Pose o = goal.pose;

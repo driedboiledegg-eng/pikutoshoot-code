@@ -35,6 +35,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         if (enemy.IsCharmed || SkillStatus.PlayerHidden) return;
         if (enemy.Burrowed) return;   // ★ 2026-12-21 潜っている間（土竜）
         if (enemy.Status != null && enemy.Status.Stunned) return;
+        if (parts != null && parts.PoseNow != EnemyPartsVisual.SkillPose.None && CodeFigureView.For(enemy) != null) return;   // ★ 2026-12-26 スキルの構えの間はかみつかない（化かしの構えが途中で消えていた）
         if (SkillStatus.AttacksHeld(enemy)) return;   // ★ 2026-11-16 王の玉座
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を襲う
         Transform standIn = EnemyTargets.For(transform.position, null);   // 分身・呼び出した動物

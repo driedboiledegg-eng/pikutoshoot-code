@@ -139,6 +139,18 @@ public class SkillDecoy : MonoBehaviour
         PlayerSlimeVisual crystal = source.GetComponent<PlayerSlimeVisual>();
 
         List<SpriteRenderer> copies = new List<SpriteRenderer>();
+        // ★ 2026-12-26 コードで描く敵：今の絵をそのまま写す（本物と同じ動きをする。影は付けない）
+        figure = CodeFigureView.For(source.GetComponent<EnemyController>());
+        if (figure != null && figure.Picture != null)
+        {
+            SpriteRenderer pic = figure.Picture, r = new GameObject("Figure").AddComponent<SpriteRenderer>();
+            r.transform.SetParent(transform, false);
+            r.transform.localPosition = figure.Feet - source.position; r.transform.localScale = figure.transform.localScale;
+            r.sprite = pic.sprite; r.sharedMaterial = pic.sharedMaterial; r.sortingLayerID = pic.sortingLayerID; r.sortingOrder = pic.sortingOrder;
+            r.color = tint;
+            renderers = new[] { r };
+            return;
+        }
         foreach (SpriteRenderer src in source.GetComponentsInChildren<SpriteRenderer>())
         {
             if (!src.enabled || src.sprite == null || !src.gameObject.activeInHierarchy) continue;
@@ -187,6 +199,7 @@ public class SkillDecoy : MonoBehaviour
     {
         timer += Time.deltaTime;
         if (wobble > 0f) wobble -= Time.deltaTime;
+        if (figure != null && renderers.Length > 0 && renderers[0] != null) renderers[0].transform.localScale = figure.transform.localScale;   // 本物が振り向いたら一緒に
 
         // ★ 敵の写し：本物の狐が倒れた・すくんだら消える
         if (enemySide && owner is EnemySkillCaster ec && (ec.Enemy == null || ec.Enemy.IsDeadNow || (ec.Enemy.Status != null && ec.Enemy.Status.Stunned)))
@@ -249,6 +262,7 @@ public class SkillDecoy : MonoBehaviour
         if (timer >= lifetime) Pop();
     }
     Vector3 lastJitter;
+    CodeFigureView figure;
 
     void SetAlpha(float a)
     {

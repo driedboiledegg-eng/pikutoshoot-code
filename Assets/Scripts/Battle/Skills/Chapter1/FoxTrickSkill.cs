@@ -357,11 +357,12 @@ public class FoxTrickSkill : AutoSkillBase
         if (enemy == null) yield break;
         enemy.PauseMovement(0.5f);
         Transform body = enemy.transform;
+        bool drawn = CodeFigureView.For(enemy) != null;   // ★ 2026-12-26 コードで描く狐は、描く側で跳んで回る（HP バーまで回ってしまうため、体は動かさない）
         for (float t = 0f; t < 0.4f && enemy != null; t += Time.deltaTime)
         {
             float k = t / 0.4f;
-            body.rotation = Quaternion.Euler(0f, 0f, 360f * k);
-            body.position += Vector3.up * (Mathf.Cos(k * Mathf.PI) * 2.2f * Time.deltaTime);   // 少し浮いて降りる
+            if (!drawn) body.rotation = Quaternion.Euler(0f, 0f, 360f * k);
+            if (!drawn) body.position += Vector3.up * (Mathf.Cos(k * Mathf.PI) * 2.2f * Time.deltaTime);   // 少し浮いて降りる
             // 落ち葉が広がる
             if (fires.Count > 0)
                 for (int i = 0; i < fires.Count; i++)

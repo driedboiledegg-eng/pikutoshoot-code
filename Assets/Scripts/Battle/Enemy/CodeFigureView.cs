@@ -91,6 +91,8 @@ public class CodeFigureView : MonoBehaviour
             case "エルフの槍衛士": f = new ReedSpearFigure(); break;
             case "エルフの見習い術士": f = new MushroomMageFigure(); break;
             case "蛙": f = new FrogFigure(); break;
+            case "狐": f = new FoxFigure(); break;
+            case "野うさぎ": f = new HareFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -115,10 +117,10 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f;
-    bool aiming;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, hoppedAt = -10f;
+    bool aiming, hopping;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
-    bool placed;
+    bool placed; float restFoot;
     float speed;
     float deadAt = -1f;
     bool dead, weaponShown, arrowGone, clothGone;
@@ -186,7 +188,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1; input.bite = -1; input.grip = -1; input.sincePuff = input.sinceRush = 10;
+        input.dead = -1; input.bite = -1; input.grip = -1; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
         lantern = f as LanternFigure;
         if (lantern != null) { floorLight = NewLight("LampFloor", "Shadow", 5); halo = NewLight("LampHalo", null, body.sortingOrder + 1); }
     }
@@ -321,6 +323,13 @@ public class CodeFigureView : MonoBehaviour
         if (spat && input.puff > 0) puffedAt = clock;
         input.puff = puff && !spat ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
         input.sincePuff = clock - puffedAt;
+        bool trick = parts.PoseNow == EnemyPartsVisual.SkillPose.Trick, tricked = trick && parts.PoseReleased;   // 狐：化かし
+        if (tricked && input.trick > 0) trickedAt = clock;
+        input.trick = trick && !tricked ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.sinceTrick = clock - trickedAt;
+        bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
+        if (hop && !hopping) hoppedAt = clock;
+        hopping = hop; input.sinceHop = clock - hoppedAt; input.ear = parts.earPerk;
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f; input.enter = enterAt;
@@ -345,7 +354,10 @@ public class CodeFigureView : MonoBehaviour
         // 足元：部品の絵の下のはし。浮く・沈むは登場の芝居の分だけ写す
         Bounds b = parts.BodyBounds;
         Vector3 off = parts.actActive ? parts.actRootOffset : Vector3.zero;
-        Vector3 at = new Vector3(enemy.transform.position.x + off.x, b.min.y + off.y, enemy.transform.position.z);
+        // 化かし・脱兎の跳びは描く側で跳ぶので、前の絵の上下は写さない（影まで浮いてしまう）
+        float foot = b.min.y;
+        if (input.trick > 0 || input.sinceTrick < 0.6 || hopping) foot = enemy.transform.position.y + restFoot; else restFoot = foot - enemy.transform.position.y;
+        Vector3 at = new Vector3(enemy.transform.position.x + off.x, foot + off.y, enemy.transform.position.z);
         // 進んだ長さの分だけ足を動かす（足がすべらない）
         if (placed && input.walking) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
         shown = at; placed = true;
