@@ -4,6 +4,8 @@ using System;
 //   怖くても、灯りを消さずに来る：立ち止まると小さく震え、体当たりの前は灯りを引いて縮こまる
 public class VillagerFigure : LanternFigure
 {
+    // ★ 浜の漁師（1 章 1 面）：直していた網を引きずり、竿の先には灯りの代わりにガラスの浮き玉
+    public bool Fisher;
     public override float ShadowWidth => 32f;
     protected override double Stride => 8;
     static readonly Pose Calm = new Pose { hy = 20, lean = .16, nx = -3, fx = 4, ba = .62, light = 1 };
@@ -32,6 +34,24 @@ public class VillagerFigure : LanternFigure
         return o;
     }
 
+    void Net()   // 肩から掛かり、後ろへ引きずる網。ふちに木の浮き
+    {
+        Rgb cord = new Rgb(168, 158, 128); const int A = 7, B = 6; P[,] g = new P[A + 1, B + 1];
+        for (int i = 0; i <= A; i++) for (int j = 0; j <= B; j++)
+        {
+            double a = Math.PI * (.02 + .74 * i / A), v = j / (double)B, r = wide * (.56 + .56 * v), back = Math.Max(0, Math.Cos(a));
+            g[i, j] = On(Math.Max(.015, .76 - v * (.60 + .14 * back) + .02 * Math.Sin(i * 2.1 + Kind)), Math.Cos(a) * r + back * v * v * 13 + hemSway * .5 * v, Math.Sin(a) * r + 1.5);
+        }
+        for (int i = 0; i <= A; i++) for (int j = 0; j < B; j++) { if (Hash(i * 5 + j, 41 + Kind) < .1) continue; Rgb c = (i + j) % 3 == 0 ? cord.Mul(.72) : cord; if (i < A) Line(g[i, j], g[i + 1, j + 1], c); if (i > 0) Line(g[i, j], g[i - 1, j + 1], c); }
+        for (int i = 0; i <= A; i += 2) { P q = g[i, B]; Limb(q, new P(q.x + 1, q.y + .6, q.z), 2.1, 1.8, i % 4 == 0 ? new Rgb(176, 134, 86) : new Rgb(146, 108, 70)); }
+    }
+    void Float(P tip, double swing)   // 縄の編み袋に入ったガラスの浮き玉
+    {
+        keep = true; double hang = Math.Min(5, Math.Max(0, tip.y - 9)); P m = new P(tip.x - Math.Sin(swing) * (hang + 5), tip.y - hang - 5, tip.z);
+        Line(tip, m, Rope.Mul(.8)); Limb(m, m, 5.4, 5.4, new Rgb(30, 52, 56)); Limb(m, m, 4.5, 4.5, new Rgb(72, 122, 116)); Limb(new P(m.x + 1, m.y - 1.4, m.z), new P(m.x + 1, m.y - 1.4, m.z), 2.6, 2.6, new Rgb(112, 164, 148));
+        P h = new P(m.x + 1.6, m.y + 2, m.z); Limb(h, h, 1, 1, new Rgb(222, 238, 220)); Line(new P(m.x - 4, m.y + 1, m.z), new P(m.x + 4, m.y - 2, m.z), Rope); Line(new P(m.x + 3, m.y + 4, m.z), new P(m.x - 2, m.y - 4, m.z), Rope); keep = false;
+    }
+
     public override void Draw(in Shot shot)
     {
         Pose p = Begin(shot, out double sway); Stand(p, 43, 13.5, sway);
@@ -45,7 +65,9 @@ public class VillagerFigure : LanternFigure
         Weeds(.62, .72, 6, 31, 11);
         Tier(.56, .78, .97, .16, Straw.Mul(1.12), 13, 2);
         Head(.7, 1.02, 6.4, p.light);
-        Lantern(new P(tip.x, Math.Max(3, tip.y), tip.z), -sway * .11, 1, p.light);
+        P end = new P(tip.x, Math.Max(3, tip.y), tip.z);
+        if (Fisher) { Net(); Float(end, -sway * .11); return; }
+        Lantern(end, -sway * .11, 1, p.light);
         Lit(34);
     }
 }

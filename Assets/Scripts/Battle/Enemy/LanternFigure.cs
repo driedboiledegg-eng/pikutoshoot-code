@@ -9,6 +9,7 @@ public abstract class LanternFigure : CodeFigure
 {
     // 土地の飾り：海の底（0 章）＝濡れた蓑に海藻と貝。陸（1 章）＝乾いた蓑に草の葉と麦の穂、木の札
     public bool Inland;
+    public bool Dawn;    // ★ 2026-12-26 朝（1 章 1 面から）：灯りの火は消えている。目は朝の光をうすく返す
     // 1 体ずつの小さな差（0＝基本の形）。強さは同じなので、別の敵に見えない程度に
     public int Kind;
     protected double Vary(int k, double amount) => Kind == 0 ? 0 : (Hash(Kind * 7 + k, 23) - .5) * 2 * amount;
@@ -78,7 +79,7 @@ public abstract class LanternFigure : CodeFigure
         Fill(Dark, Look.Flat);
         P e1 = F(r * .34, -r * .08, r * 1.02), e2 = F(-r * .34, -r * .08, r * 1.02); Eye = At(e1.x, e1.y, e1.z); Eye2 = At(e2.x, e2.y, e2.z);
         for (int i = 0; i < 4; i++) { double w = (i - 1.5) * r * .42; Line(F(w, r * .85, r * .8), F(w + (Hash(i, 7) - .5) * 2, r * (.25 + .3 * Hash(i, 8)), r * 1.06), i % 2 == 0 ? Straw : StrawDark); }   // すき間に掛かる藁
-        if (light > .15) { keep = true; Rgb g = new Rgb(255, 206, 128).Mul(.4 + .6 * light); Limb(e1, e1, 1.1, 1.1, g); Limb(e2, e2, .9, .9, g); keep = false; }
+        if (light > .15) { keep = true; Rgb g = Dawn ? new Rgb(214, 222, 206) : new Rgb(255, 206, 128).Mul(.4 + .6 * light); Limb(e1, e1, 1.1, 1.1, g); Limb(e2, e2, .9, .9, g); keep = false; }
     }
 
     // ─── 竿と灯り ───
@@ -92,14 +93,16 @@ public abstract class LanternFigure : CodeFigure
     }
     protected void Lantern(P tip, double swing, double size, double light)
     {
+        if (Dawn) light = 0;
         keep = true; double s = Math.Sin(swing), c = Math.Cos(swing), cy = Math.Cos(Yaw), sy = Math.Sin(Yaw);
         double hang = Math.Min(4, Math.Max(0, tip.y - 11 * size));                      // 地面に着いたら、ひもはたるむ
         P D(double down, double side) { double x = -s * down + c * side; return new P(tip.x - x * cy, tip.y - c * down - s * side, tip.z + x * sy); }   // side は画面の右
         void Box(double d0, double d1, double w0, double w1, Rgb k) { void A(double d, double w) { P q = D(hang + d * size, w * size); Add(q.x, q.y, q.z); } A(d0, -w0); A(d0, w0); A(d1, w1); A(d1, -w1); Fill(k, Look.Flat); }
         Line(tip, D(hang, 0), Rope.Mul(.8));
-        Rgb hot = new Rgb(255, 240, 190), warm = light > .05 ? new Rgb(255, 176, 78).Mul(.35 + .65 * light) : new Rgb(54, 46, 46);
+        Rgb hot = new Rgb(255, 240, 190), warm = light > .05 ? new Rgb(255, 176, 78).Mul(.35 + .65 * light) : Dawn ? new Rgb(116, 128, 122) : new Rgb(54, 46, 46);
         Box(0, 2.6, 1, 4.6, Iron.Mul(1.5)); Box(2.4, 10.4, 3.9, 3.4, Iron);                 // 屋根・枠
         Box(3.2, 9.4, 3, 2.6, warm); if (light > .3) Box(4.4, 8.6, 1.6, 1.4, hot);          // 火
+        if (Dawn) { Line(D(hang + 4.2 * size, -1.4 * size), D(hang + 7 * size, -1.4 * size), new Rgb(196, 206, 192)); Box(8, 9.4, 1.2, 1.2, StrawDark); }   // ガラスの光と、消えた芯
         Line(D(hang + 3 * size, 0), D(hang + 4.4 * size, 0), Iron); Line(D(hang + 8.4 * size, 0), D(hang + 9.6 * size, 0), Iron);
         Box(10, 11.4, 4.2, 4.2, Iron.Mul(1.3));
         P m = D(hang + 6.4 * size, 0); keep = false; Lamp = At(m.x, m.y, m.z); LampLight = light;
