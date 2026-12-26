@@ -1,6 +1,7 @@
 # 森の面の共通の描き方（1 章 2・3 面〜）。大きい物＝開発者が生成した絵（ArtSource/raw/forest/）、地面・草の株・小石・落ち葉・影・木漏れ日＝コード
 #   A(名前, 倍率)＝切り出した絵 ／ paint(...)＝高さの地図から 1 枚の背景を書き出す。面ごとの形（道・地割れ・置き場所）は c1_2_strip.py・c1_3_strip.py
 import math,uuid,os,numpy as np
+SMALL=os.environ.get('LEAF','small')=='small'                      # 葉を小さく組み直す（LEAF=big で元の絵のまま。見比べる時だけ）
 from PIL import Image
 from scipy import ndimage as nd
 import c0_seal as s,land
@@ -20,13 +21,36 @@ def _load():
         l,n=nd.label(al);z=np.bincount(l.ravel());al&=z[l]>60
         for i,nm in enumerate(ns.split()):
             y,x=i//c*h,i%c*w;q=np.dstack([a,al*255.])[y:y+h,x:x+w];ys,xs=np.where(q[...,3]>0);_R[nm]=q[ys.min():ys.max()+1,xs.min():xs.max()+1]
-def A(n,k=1.,sat=.80,lit=.92):                                        # 決まった大きさのドット絵にする
+def _fit(n,k):                                                       # 切り出した絵を、決まった大きさのドットにする（色はそのまま）
+    q=_R[n];w,h=max(1,round(q.shape[1]*SIZE[n]*k)),max(1,round(q.shape[0]*SIZE[n]*k));al=q[...,3]/255
+    p=np.dstack([np.array(Image.fromarray((q[...,i]*al).astype('float32')).resize((w,h),Image.BOX)) for i in range(3)]);t=np.array(Image.fromarray(al.astype('float32')).resize((w,h),Image.BOX));p=p/np.maximum(t,.02)[...,None]
+    b=nd.gaussian_filter(p,(1,1,0));return np.clip(p+(p-b)*.45,0,255),t>.48
+CROWN=dict(round=.66,tall=.46,lean=.62,old=.64,twin=.56,low=.88,den=.60,bushL=1.,bushW=1.,bushS=1.,tunnel=.62)      # 絵の上から何割までが葉か
+def _crown(n,p,m,k):                                                 # 葉を小さく組み直す：元の葉のかたまりの形の中に、同じ絵の茂みを小さくして重ねる（草と縮尺をそろえる）
+    h,w=m.shape;g=(p[...,1]>p[...,0]*.90)&(p[...,2]<p[...,1]*.86)&m&(np.arange(h)[:,None]<h*CROWN[n]);g=nd.binary_closing(np.pad(nd.binary_opening(g),12),iterations=6)[12:-12,12:-12]&m;l,c=nd.label(g)
+    if c==0:return p,m
+    g=np.isin(l,[i+1 for i,v in enumerate(np.bincount(l.ravel())[1:]) if v>60]);r=np.random.RandomState(len(n)*7+w);P=10;p=np.pad(p,((P,P),(P,P),(0,0)));m=np.pad(m,P);g=np.pad(g,P)
+    p[g]=np.array([30,38,25]);m[g&~nd.binary_erosion(g,iterations=4)]=False;ys,xs=np.where(nd.binary_erosion(g,iterations=5));y0,y1,x0,x1=ys.min(),ys.max(),xs.min(),xs.max();R2=max(12.,min(20.,(x1-x0)*.20))
+    def pick(gap,N_):
+        o=[]
+        for i in range(N_):
+            j=r.randint(len(ys));q=(xs[j],ys[j])
+            if all(((q[0]-a)/1.25)**2+(q[1]-b)**2>gap*gap for a,b in o):o.append(q)
+        return o
+    big=n not in('bushL','bushW','bushS','tunnel');W0=(30 if big else 22);C=pick(W0*.36,3000);cy=(y0+y1)/2;cx=(x0+x1)/2
+    for x,y in sorted(C,key=lambda c:c[1]+3*r.rand()):                # 茂みの絵を丸ごと縮めて「葉のかたまり」にし、上（奥）から下（手前）へ重ねる
+        f=W0*(.85+.4*r.rand())/(_R['bushL'].shape[1]*SIZE['bushL']);q,o=_fit('bushL',f);v=(y-cy)/max(1,(y1-y0)/2);u=(x-cx)/max(1,(x1-x0)/2);b_=1.06-.20*v-.14*u-.12*(u*u+v*v)+(r.rand()-.5)*.22
+        if r.rand()<.5:q,o=q[:,::-1],o[:,::-1]
+        a,b=o.shape;yy,xx=int(y-a*.5),int(x-b/2);c0,c1,d0,d1=max(0,yy),min(p.shape[0],yy+a),max(0,xx),min(p.shape[1],xx+b);oo=o[c0-yy:c1-yy,d0-xx:d1-xx];rim=np.zeros_like(m);rim[c0:c1,d0:d1]=oo;rim=nd.shift(rim*1.,(1,1),order=0)>0;p[rim]*=.72;p[c0:c1,d0:d1][oo]=(q*np.clip(b_,.6,1.25))[c0-yy:c1-yy,d0-xx:d1-xx][oo];m[c0:c1,d0:d1]|=oo
+    return p,m
+def A(n,k=1.):                                                        # 仕上げ：地面の草と同じくすみ・明暗にそろえ、黒い縁を物の色の暗い線に替える
     k=round(k*20)/20;key=(n,k)
     if not _R:_load()
     if key not in _A:
-        q=_R[n];w,h=max(1,round(q.shape[1]*SIZE[n]*k)),max(1,round(q.shape[0]*SIZE[n]*k));al=q[...,3:]/255
-        p=np.dstack([np.array(Image.fromarray((q[...,i]*al[...,0]).astype('float32')).resize((w,h),Image.BOX)) for i in range(3)]);t=np.array(Image.fromarray(al[...,0].astype('float32')).resize((w,h),Image.BOX));p=p/np.maximum(t,.02)[...,None]
-        b=nd.gaussian_filter(p,(1,1,0));p=np.clip(p+(p-b)*.55,0,255);l=(p@L3)[...,None];p=(l+(p-l)*sat)*lit;m=t>.48;ed=m&~nd.binary_erosion(m,border_value=0);p[ed]*=.66;_A[key]=np.dstack([p,m*255.])
+        p,m=_fit(n,k)
+        if SMALL and n in CROWN:p,m=_crown(n,p,m,k)
+        l=(p@L3)[...,None];sat=np.where((p[...,1]>p[...,0])[...,None],.62,.72);p=l+(p-l)*sat;p=p*np.array([.98,1.,.92]);l=(p@L3)[...,None];p=p*(np.where(l<78,78-(78-l)*.80,78+(l-78)*.70)/np.maximum(l,1))*.88
+        w=m*1.;inn=nd.binary_erosion(m,iterations=1,border_value=0);i3=nd.gaussian_filter(inn*1.,1.6)[...,None];soft=nd.gaussian_filter(p*inn[...,None],(1.6,1.6,0))/np.maximum(i3,.03);ed=m&~inn;p[ed]=np.where(i3[ed]>.03,soft[ed]*.70,p[ed]);j=np.where(m.any(1))[0][-1]+1;_A[key]=np.dstack([p,m*255.])[:j]
     return _A[key]
 DIRT=np.array([(86,71,53),(102,85,63),(117,98,72),(131,110,80),(145,122,89)],float)   # 真ん中は静かに：段の差を小さく
 GRASS=np.array([(44,54,32),(60,72,39),(78,90,46),(100,108,56),(126,126,68)],float)
@@ -37,7 +61,7 @@ def put(im,a,x,Y,k=1.,sink=0,sun=None):                                       # 
 def shade(im,x,Y,rx,ry,k,n):                                         # 地面の影：2 段。ふちは葉の影のように欠ける
     a,b,c,d=max(0,int(Y-ry)),min(im.shape[0],int(Y+ry)+1),max(0,int(x-rx)),min(W,int(x+rx)+1)
     if b<=a or d<=c:return
-    Yy,Xx=np.mgrid[a:b,c:d];e=np.hypot((Xx-x)/rx,(Yy-Y)/ry)+(n[a:b,c:d]-.5)*.5;im[a:b,c:d]*=np.where(e<.62,k,np.where(e<.9,(1+k)/2,1.))[...,None]
+    Yy,Xx=np.mgrid[a:b,c:d];e=np.hypot((Xx-x)/rx,(Yy-Y)/ry)+(n[a:b,c:d]-.5)*.5;im[a:b,c:d]*=(1-(1-k)*np.round(np.clip(1.25-e*1.15,0,1)*5)/5)[...,None]*np.array([1.,1.02,1.03])**(e<.9)[...,None]
 def tuft(im,x,y,h,c,q,n=5):                                          # 草の株：根元が暗く、先が明るい葉が扇に開く
     for i in range(n):
         a=(i-(n-1)/2)/max(1,(n-1)/2);l=h*(1-.35*abs(a))*(.8+.4*q.rand())
@@ -98,6 +122,7 @@ def paint(OUT,z,hole,gap,e,tr,items,seed,fog,lawn=False,wet=None,marks=None,STAR
         def f(Y,n=n,x=x,k=k,i=i):
             a=A(n,k);h,w=a.shape[:2];r=np.random.RandomState(i*7+3);dim=1-.34*min(1,max(0,abs(x-112)-120)/90);t=dim*(.95+.10*r.rand());cx=x+OX
             tree=n in('round','tall','lean','old','twin','low','den');base=w*(.34 if tree else .50)
+            if tree:shade(im,cx+w*.24,Y+h*.02,w*.62,max(8,w*.27),.60,nz2)                        # 葉の影が、右下の地面に落ちる
             shade(im,cx+(4 if tree else 3),Y-(6 if tree else 3),base*1.25,max(4,base*(.50 if tree else .34)),.55,nz2)
             if n=='giant':shade(im,cx+10,Y-h*.20,w*.46,h*.20,.55,nz2)
             put(im,a,cx,Y,t,2 if tree else 1,SUN*(.92+.14*DAP))
