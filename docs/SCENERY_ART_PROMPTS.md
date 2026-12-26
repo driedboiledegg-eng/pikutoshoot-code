@@ -461,3 +461,39 @@ Wood: weathered brown with long grooves, cracks and knots drawn as shapes, not a
 Clear light and shadow in 5 or 6 flat tones for each material. Low warm light of the setting sun from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each cell were about 100 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, no people, no animals, no blood, no letters, no emblem, no cross, no flags, no red, no gold, no glow halo, no smoke, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 10 面「深い森」（2026-12-26）
+案は `CHAPTER1_REWORK.md` §21。下絵＝`Tools/scenery/c1_10_guides.py`。道・木・草・足跡・割れ目・割れ目をつなぐ根はコード。森の中の物は 11・12 面でも使う。まず①を作る。
+
+## 1 章 10 面「深い森」①道をまたぐ大きな根と、大きな獣の骨（2×1）
+見る所：①根が 1 本の太い弧で、下が大きく空いているか（自機と敵がくぐる）　②根に葉や枝が付いていないか　③骨のあばらが、地面から突き出た大きな爪のように見えるか　④骨に血や肉が無いか　⑤2 つの向きが下絵と同じか
+見本：ArtSource/raw/ch1/pose/deep_big_guide.png, ArtSource/raw/ch1/pose/deep_ref.png
+→ `ArtSource/raw/ch1/deep_big.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image, two equal halves: one object in the left half, one object in the right half. They do not touch each other or the center line, with a wide magenta gap between them.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of both objects. Trace each one exactly and never turn it to a front view or a side view. The smooth plain surfaces and the ring lines are only placeholders. IMAGE 2 shows finished art of the same world and the forest floor where these objects will stand. Match its hand-painted brushwork, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a very old, dark forest on an island where the earth shakes often. Huge beasts live here. A few children passed through only a day ago. The mood is quiet, ancient and uneasy, not horror.
+Left: one gigantic old tree root that an earthquake pushed up out of the ground, so it now stands as a wide arch over a forest path. A second, thinner root twists along it. Both ends split into a few thick fingers that go down into the earth between stones. Rough grey-brown bark with deep long grooves that follow the length of the root, knots, scars and torn bark, with patches of dark moss on the top side and a few thin rootlets and crumbs of soil hanging from the underside. The space under the arch is wide, empty and shows only the magenta background.
+Right: the skeleton of an enormous beast, much bigger than a bear, half sunk into the ground and very old. The backbone lies on the ground. Two rows of long curved ribs stand up from it and bend inward like claws, one rib is broken off short. A long heavy skull with a dark eye socket and worn teeth lies in front, pointing to the right. The bone is weathered ivory-grey with cracks, chips and green-brown stains, and low mounds of dark moss cover parts of the spine.
+Clear light and shadow in 5 or 6 flat tones for each material. Weak, pale evening light from the top-left, cool green-blue shadows, crisp square pixels of one single size, as if the root were about 240 pixels wide and the skeleton about 190 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no leaves or branches with foliage, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 10 面「深い森」②森の中の物 6 種（3×2）
+見る所：①頭の骨が作り物の飾りでなく、古い本物の骨に見えるか　②焚き火が消えているか　③靴が小さく、片方だけか　④きのこが地味な色か（赤・光るのは×）　⑤6 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/deep_props_guide.png, ArtSource/raw/ch1/pose/deep_ref.png
+→ `ArtSource/raw/ch1/deep_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, direction and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same world and the forest floor where these objects will stand. Match its hand-painted brushwork, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a very old, dark forest on an island where the earth shakes often. Huge beasts live here. A few children passed through only a day ago. The mood is quiet, ancient and uneasy, not horror.
+Row 1: the old skull of a horned wild beast lying on the ground, with two curved horns, one horn chipped; a few scattered old bones, three long ones and one broken rib; a big cracked boulder with a smaller one beside it, their tops covered with thick dark moss that hangs over the edges.
+Row 2: the place where children spent a night: a small ring of stones with cold black ashes and burnt sticks, completely out, and next to it a small worn dull-blue blanket left crumpled on the ground with a little cream cloth bundle on it; one single small child's leather shoe, worn, its lace open, next to a small wooden bowl and a wooden spoon; an old rotten tree stump with roots, moss on its top and a few flat dull tan mushrooms growing on its side.
+Bone: weathered ivory-grey with cracks and green-brown stains. Moss: dark olive green, painted as small uneven clumps. Cloth: worn, with painted folds.
+Clear light and shadow in 5 or 6 flat tones for each material. Weak, pale evening light from the top-left, cool green-blue shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no leaves or branches with foliage, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
