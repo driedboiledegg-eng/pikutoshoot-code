@@ -160,3 +160,4 @@
 - `ArtSource/work/c1_4/guardian/`（git には入れていない）：`GatekeeperFigure.cs`（.meta も）・つなぐ直し `game.patch`（7 ファイル）・`gatekeeper.png`・`gatekeeper.mp4`
 - 複製の Unity で、スマホの縦長は登場〜倒れるまで、iPad は登場と戦いを動かした（エラーなし）。描く重さは Mac で 1 回 4.1ms（同じ測り方で弓長 3.2ms）
 - 入れる時に見る：2 章の弓長の倒れる芝居が変わっていないか（まだ見られていない）・スマホ実機の重さ
+- **2026-12-26 開発者**：「デザインや方向性はかなりいいが、まとまり・立ち絵としての強さが弱い」→ 参考イラストを開発者が生成し、それを見てコードの姿を仕上げる（弱い所の洗い出しとプロンプト＝`FIGURE_ART_PROMPTS.md`「門番」。下絵＝`ArtSource/raw/figures/pose/gatekeeper_base.png`）。動きとつなぐ直しはそのまま使う
