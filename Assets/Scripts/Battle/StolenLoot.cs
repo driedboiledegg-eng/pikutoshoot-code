@@ -86,9 +86,14 @@ public class StolenLoot : MonoBehaviour
         return this;
     }
 
+    // ★ 2026-12-26 奪ったスキルが、自分のボタンの場所へ飛ぶ（0 章②）。where が場所を返すまで、その場で浮いて待つ
+    System.Func<Vector3?> landing;
+    public StolenLoot LandOnButton(System.Func<Vector3?> where) { landing = where; return this; }
+
     // 飛んでいく先
     Vector3 Destination()
     {
+        if (landing != null) return landing() ?? transform.position;
         WeaponSlotManager slots = WeaponSlotManager.Instance;
         if (joinWeapon == null || slots == null) return player.position;
         slots.PlanJoin(joinWeapon, joinOff);
@@ -210,7 +215,7 @@ public class StolenLoot : MonoBehaviour
             SetGlow(Color.Lerp(StealPurple, CurrentRarityColor(), change),
                     Mathf.Clamp01(t * 1.3f) * (1f + 0.6f * Mathf.Sin(change * Mathf.PI)));
 
-            if (change >= 1f)
+            if (change >= 1f && (landing == null || landing() != null))
             {
                 flying = true;
                 flySpeed = settings.stealFlySpeed * 0.4f;

@@ -28,7 +28,7 @@ public class HomeTutorial : MonoBehaviour
         : index >= 2 ? new[] { "P_CrudeBow", "P_CrudeSpear", "P_CrudeShield" }
         : new string[0];
 
-    // そのステージで付けておくスキル（奪った物。②の前は幻猪の突進、③の前は脱兎）
+    // そのステージで付けておくスキル（奪った物。★ 2026-12-26 幻猪の突進は②の最初に奪う。②をやり直す時は、はじめから付いている）
     static string[] WantSkills(int index) =>
         index == 1 ? new[] { "幻猪の突進" } : index >= 2 ? new[] { "幻猪の突進", "脱兎" } : new string[0];
 
@@ -66,13 +66,6 @@ public class HomeTutorial : MonoBehaviour
                 if (inv.GetEquippedWeapons().Count >= slots) break;
                 i.isEquipped = true;
             }
-        }
-
-        // ★ 2026-12-26 猪は①から外した（②の最初へ移す）。②の場面を作るまでの間は、幻猪の突進をここで渡しておく
-        if (index == 1 && inv.SkillInventory.Find(s => s.skillData != null && s.skillData.skillName == "幻猪の突進") == null)
-        {
-            SkillData boar = Resources.Load<SkillData>("SkillData/Chapter1/BoarCharge_Data");
-            if (boar != null) inv.AddSkill(boar);
         }
 
         // スキル：コストに入る分だけ

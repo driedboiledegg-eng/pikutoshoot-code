@@ -7,13 +7,14 @@ using System.Linq;
 // ★ 0章のチュートリアル（戦闘中の進行役）。2026-11-15 作り直し（説明のカードをやめた）
 //
 // 案内は 3 つだけ：押す所を示す指／操作ヒントの札（2〜8 文字）／無機質な知らせ（1 行・自動で消える）。
-// ① は 2026-12-26 に作り直し：時間を止めず、できない人にだけ助ける（TutorialCoach）。②③は、まだ前の作り（時間を止めて押してもらう）。
+// ① は 2026-12-26 に作り直し：時間を止めず、できない人にだけ助ける（TutorialCoach）。③は、まだ前の作り（時間を止めて押してもらう）。
 //   ① 封印跡：木の枝を拾う → 枝が勝手に倒す → 5 体に囲まれる：長押し → 離す（一周して全員に当たる）→ もう一度（案内なし）
 //              → 弓の見回り兵が、枝の届かない所から 2 回撃つ → 近づいてきて倒せる →「弓を奪取」（弓が輪に加わる）→ 遠い 3 体を弓が倒す
-//   ② 外れ  ：HP 半分で始まり、回復の札が光る（2026-12-07 止めない・押させない。済んだ後は満タンで始まる）
-//              【止める 3】最初の敵が画面に入ったら幻猪の突進（「スキルを使う」→「敵を狙う」。①で奪っていれば自動で付いている）
+//   ② 外れ  ：割れた難破船の間から猪（突進を 1 回受ける → 倒す → 左右どちらかを押すと、そこがスキルのボタンになる）
+//              → 1 列の敵（ボタンが光る。押して離すだけで当たる）→ 近くに 1 体・離れた所に 1 列（すべらせて狙う）
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
-//   ③ 岸辺  ：盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
+//   ③ 岸辺  ：回復スキルを持って始まる（HP が半分を切ったら、ボタンが光るだけ）
+//              盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
 //              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】（2026-12-07「敵をタップ」「外をタップ」はやめた）
 //              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「溜め撃ちの後：しばらく撃てない」）→ 倒す →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
@@ -28,16 +29,12 @@ public class Chapter0Tutorial : MonoBehaviour
         // ★ 2026-12-07 目的の言葉に（長押しの操作は指の「押したまま」の動きで見せる）
         public const string Charge = "溜めて撃つ";
         public const string Release = "離す";
-        public const string Select = "スキルを使う";
-        public const string Use = "どこかを押す";
-        public const string Aim = "敵を狙う";
 
         // 知らせ（体言止め・1 行）
         public const string GotStick = "木の枝を取得";
         public const string Dodge = "回避";
         public const string Stolen = "を奪取";
         public const string Overheat = "溜め撃ちの後：しばらく撃てない";
-        public const string Repaired = "損傷を修復";
         public const string Cleared = "脅威を排除";
     }
 
@@ -96,6 +93,8 @@ public class Chapter0Tutorial : MonoBehaviour
 
     void Start()
     {
+        current = this;
+        notYet = null;
         StoryUI.Ensure();
         TutorialGate.ResetAll();
         BattleEvents.Stolen += OnStolen;
@@ -114,6 +113,8 @@ public class Chapter0Tutorial : MonoBehaviour
     void OnDestroy()
     {
         chargeTarget = null;
+        notYet = null;
+        if (current == this) current = null;
         TutorialGate.ResetAll();
         EnemyTapDetail.Locked = false;
         Focus(false);
@@ -129,9 +130,13 @@ public class Chapter0Tutorial : MonoBehaviour
     const float RingRadius = 1.6f;    // 囲む敵の立つ所（木の枝の薙ぎ払いが届き、敵の体当たりは届かない）
     const float FarRadius = 4.1f;     // 木の枝の届かない所（枝 3.3・弓 5.9）
 
-    // 囲まれる場面に「第三波」の旗が重なるので、①では波の旗を出さない
-    public static bool HidesWaveBanner =>
-        GameManager.Instance != null && Chapter0.Continent != null && Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData) == 0;
+    // 場面の途中に「第三波」の旗が重なるので、①と、②のスキルの場面では波の旗を出さない
+    public static bool HidesWaveBanner(int wave)
+    {
+        if (GameManager.Instance == null || Chapter0.Continent == null) return false;
+        int stage = Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData);
+        return stage == 0 || (stage == 1 && wave <= WaveAim);
+    }
 
     StageScrollManager scroll;
     bool OnWave(int wave) => scroll != null && !scroll.StageFinished && scroll.CurrentWaveIndex == wave;
@@ -402,121 +407,250 @@ public class Chapter0Tutorial : MonoBehaviour
     static EnemyController chargeTarget;
     public static bool NeedsChargeShot(EnemyController e) => chargeTarget != null && e == chargeTarget;
 
-    // ━━━ ② 外れ：回復スキル（止める 2）→ 幻猪の突進（止める 3）・敵のスキル・奪う ━━━
+    // ━━━ ② 外れ：スキル（2026-12-26 作り直し。docs/CHAPTER0_REWORK.md §3-7）━━━
+    //   割れた難破船の間から猪が 1 頭 → 突進を 1 回受ける → 倒すと赤い光が残る → 左右どちらかを押すと、そこがボタンになる
+    //   → 船の間に 1 列の敵（押して離すだけで当たる）→ 近くに 1 体・離れた所に 1 列（すべらせて列を狙う）→ 野うさぎ → 槍と盾
+    //   時間を止めない・鍵をかけない。できない人にだけ SkillCoach が助ける。波の順番は Chapter0RebuildMenu と合わせる
+    const int WaveBoar = 0, WaveLine = 1, WaveAim = 2;
+    static EnemyController notYet;   // 突進を 1 回見せるまで倒れない猪
+    public static bool NotYet(EnemyController e) => notYet != null && e == notYet;
+
     IEnumerator Stage2()
     {
         BattleEvents.EnemyDodged += OnEnemyDodged;
-        // ★ 2026-11-16 案内が済むまで、スキル自動モードを待たせる（自動で先に使われると、案内が出ないまま終わっていた）
-        TutorialGate.AutoSkillsHeld = !BattleNotices.Done(HealFlag) || !BattleNotices.Done(BoarFlag);
-        // ★ 2026-12-07 回復は止めない案内になったので、幻猪の突進の案内と同時に進める（突進の案内が始まったら、回復の光は消える）
-        if (!BattleNotices.Done(HealFlag)) StartCoroutine(HealLesson());
-        yield return new WaitForSeconds(1f);
-        if (!BattleNotices.Done(BoarFlag)) yield return BoarLesson();
+        scroll = FindObjectOfType<StageScrollManager>();
+        bool lesson = !BattleNotices.Done(BoarFlag);
+        TutorialGate.AutoSkillsHeld = lesson;   // スキル自動モードに先に使われると、自分で試せない
+        TutorialHold.HoldScroll(this);          // 船の前で止まっている（列の場面が終わるまで）
+        yield return BoarScene();
+        yield return UntilWave(WaveLine);
+        yield return LineScene(WaveLine, lesson);
+        yield return UntilWave(WaveAim);
+        yield return LineScene(WaveAim, lesson);
+        BattleNotices.Take(BoarFlag);
         TutorialGate.AutoSkillsHeld = false;
+        TutorialHold.Release(this);
     }
 
-    // 回復スキル。②を HP 半分で始めて、回復の札を光らせる（2026-11-16 は止める案内だった）。
-    //   ★ 2026-12-07 止めない・押させない（docs/TUTORIAL_REVIEW.md §3-3）：札に金の枠と指。使うか 8 秒たてば消える。
-    //   済んだ後（2 回目から）は満タンで始まる。回復のカードが無い時は HP を減らさない
-    IEnumerator HealLesson()
+    // ─── 猪：船の間から出てきて、すぐ突進する。1 回受けたら、ふらつく間に倒せる ───
+    IEnumerator BoarScene()
     {
-        PlayerController player = FindObjectOfType<PlayerController>();
-        SkillButtonUI healButton = null;
-        for (float t = 0f; t < 2f && healButton == null; t += Time.unscaledDeltaTime)
+        EnemyController boar = null;
+        while (boar == null && OnWave(WaveBoar))
         {
-            healButton = FindHealButton();
+            foreach (EnemyController e in EnemyController.Active) if (Alive(e)) { boar = e; break; }
             yield return null;
         }
-        if (player == null || PlayerController.Downed) yield break;
-        if (healButton == null || healButton.skill == null) yield break;
-        for (float t = 0f; t < 2f && !healButton.skill.IsReady; t += Time.unscaledDeltaTime) yield return null;
-        if (!healButton.skill.IsReady) yield break;
-
-        if (player.HPRatio > 0.5f) player.SetHPRatioQuiet(0.5f);
-        BattleNotices.Take(HealFlag);   // 一度だけ（使わなくても、もう出さない）
-        yield return new WaitForSeconds(0.5f);   // 減った HP のバーを見せる
-        if (healButton == null || healButton.skill == null) yield break;
-
-        RectTransform card = (RectTransform)healButton.transform;
-        UIHighlight frame = UIHighlight.On(card);
-        TutorialPointer pointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap);
-        for (float t = 0f; t < 8f; t += Time.unscaledDeltaTime)
+        if (boar == null) yield break;
+        notYet = boar;
+        EnemySkillController skills = boar.GetComponent<EnemySkillController>();
+        bool charged = false;
+        System.Action<SkillBase> onCast = k => { if (k is BoarChargeSkill) charged = true; };
+        SkillBase.EnemySkillActivated += onCast;
+        void Ready(bool now)
         {
-            if (healButton == null || healButton.skill == null || !healButton.skill.IsReady || PlayerController.Downed || focused) break;
+            if (skills == null) return;
+            foreach (EnemySkillSlot slot in skills.skillSlots) { slot.activationRate = 1f; slot.cooldownTimer = now ? 999f : 0f; }
+        }
+        Ready(false);
+        StartCoroutine(StepIn(boar, 90f, 3.6f, 1.6f));
+        for (float t = 0f; t < 1.7f && Alive(boar); t += Time.deltaTime) { Ready(false); yield return null; }
+        Ready(true);
+        PlayerController player = PlayerController.Current;
+        float hp = player != null ? player.CurrentHP : 0f;
+        for (float t = 0f; t < 9f && Alive(boar); t += Time.deltaTime)
+        {
+            if (charged && player != null && player.CurrentHP < hp - 1f && Vector2.Distance(boar.transform.position, player.transform.position) < 1.6f) break;   // 受けた
             yield return null;
         }
-        if (frame != null) frame.Off();
-        if (pointer != null) pointer.Off();
-        if (healButton != null && healButton.skill != null && !healButton.skill.IsReady) StoryUI.Log(Text.Repaired);
+        SkillBase.EnemySkillActivated -= onCast;
+        notYet = null;
+        while (Alive(boar)) { Ready(false); yield return null; }   // もう突進しない
     }
 
-    // 【止める 3】幻猪の突進：ボタンを押したまますべらせて狙い、離す（押して離すだけでも、近い敵へ突っ込む）。2026-12-26 新しい操作に合わせた
-    //   ①の猪から奪って、ホームで装備している時だけ。装備していなければ何もしない（次に装備して来た時に教える）
-    IEnumerator BoarLesson()
+    // ─── 奪ったスキル：手の側を選ぶ → 光が飛んでボタンになる ───
+    HandPick pick;
+    static Chapter0Tutorial current;
+    public static void CatchSkill(SkillData skill, StolenLoot loot)
     {
-        // スキルのカードが並ぶのを少し待つ
+        Chapter0Tutorial c = current;
+        SkillBase body = skill != null && skill.skillPrefab != null ? skill.skillPrefab.GetComponent<SkillBase>() : null;
+        if (c == null || loot == null || body == null || body.IsAuto || body.IsPassive) return;   // ボタンになるのは、自分で使うスキルだけ
+        c.pick = HandPick.Show(skill);
+        loot.LandOnButton(() => c == null || c.pick == null || c.pick.Done ? ButtonPoint() : (Vector3?)null);
+    }
+
+    // 最初のボタンの場所（世界の位置）
+    static Vector3? ButtonPoint()
+    {
+        Camera cam = Camera.main;
+        Transform layer = SkillHandLayout.Layer;
+        if (cam == null || layer == null) return Vector3.zero;
+        Canvas canvas = layer.GetComponentInParent<Canvas>().rootCanvas;
+        Vector2 at = SkillHandLayout.Slot(SkillHandLayout.Current.Count) * canvas.scaleFactor;
+        if (!GameSettings.LeftHand) at.x = canvas.pixelRect.width - at.x;
+        Vector3 w = cam.ScreenToWorldPoint(new Vector3(at.x, at.y, -cam.transform.position.z));
+        w.z = 0f;
+        return w;
+    }
+
+    // ─── 1 列の敵：前の敵が倒れたら詰め、後ろにまた 1 体来る（使えるまで）。突進で止まった所を、武器が倒す ───
+    class Row
+    {
+        public Vector2[] spots;
+        public readonly List<EnemyController> who = new List<EnemyController>();
+        public int lost;
+        public bool Full => who.Count >= spots.Length;
+    }
+
+    static Row Column(float angleDeg, float from, float gap, int n)
+    {
+        Vector2 d = new Vector2(Mathf.Cos(angleDeg * Mathf.Deg2Rad), Mathf.Sin(angleDeg * Mathf.Deg2Rad));
+        Row r = new Row { spots = new Vector2[n] };
+        for (int i = 0; i < n; i++) r.spots[i] = d * (from + gap * i);
+        return r;
+    }
+
+    IEnumerator LineScene(int wave, bool lesson)
+    {
+        const float GiveUp = 45f;   // できないまま経ったら補充をやめる（武器が倒し切って先へ進める）
+        bool aim = wave == WaveAim;
+        Row line = aim ? Column(60f, 3.1f, 0.95f, 3) : Column(90f, 2.9f, 0.95f, 4);
+        Row near = aim ? new Row { spots = new[] { new Vector2(-1.45f, 0.9f) } } : null;   // いちばん近い敵（狙いは、まずここに付く）
+        Row[] rows = aim ? new[] { near, line } : new[] { line };
+        List<EnemyController> known = new List<EnemyController>();
+        GameObject prefab = GameManager.Instance.currentStageData.waves[wave].enemyEntries[0].enemyPrefab;
+        Transform player = PlayerTransform();
+        Camera cam = Camera.main;
+        if (player == null || cam == null) yield break;
+        if (aim) TutorialHold.Release(this);   // 船の間を抜けて進む
+
         SkillButtonUI button = null;
-        for (float t = 0f; t < 2f && button == null; t += Time.unscaledDeltaTime)
+        SkillCoach coach = null;
+        List<Component> aimedAt = new List<Component>();
+        bool started = false, done = false;
+        int uses = 0, seen = 0;
+        float clock = 0f, sinceUse = -1f, before = 0f;
+        System.Action<SkillBase> onUsed = k => { if (k is BoarChargeSkill) uses++; };
+        SkillBase.PlayerSkillUsed += onUsed;
+
+        bool AimedAtLine()
         {
-            button = FindBoarButton();
+            if (button == null || button.skill == null) return false;
+            aimedAt.Clear();
+            button.skill.CollectHighlights(aimedAt);
+            return aimedAt.Count(c => c != null && line.who.Contains(c.GetComponentInParent<EnemyController>())) >= 2;
+        }
+        Vector2 Slide()
+        {
+            if (!aim || line.who.Count == 0 || near.who.Count == 0 || !Alive(near.who[0])) return new Vector2(0f, Screen.height * 0.05f);
+            return (Vector2)(cam.WorldToScreenPoint(line.who[line.who.Count / 2].transform.position) - cam.WorldToScreenPoint(near.who[0].transform.position)) / DragSkillBase.AimGain;
+        }
+
+        while (OnWave(wave))
+        {
+            before += Time.deltaTime;
+            float top = cam.transform.position.y + cam.orthographicSize + 0.8f;
+            foreach (EnemyController e in new List<EnemyController>(EnemyController.Active))
+            {
+                if (!Alive(e) || known.Contains(e)) continue;
+                known.Add(e);
+                Row r = aim && !near.Full ? near : line;
+                r.who.Add(e);
+                e.PauseMovement(9999f);
+                SkillStatus.Of(e).HoldAttacks(9999f);
+                Vector2 spot = r.spots[Mathf.Min(r.who.Count, r.spots.Length) - 1];
+                // 列は列の向きのまま、近くの敵は横から入ってくる
+                Vector2 way = r == near ? Vector2.left : spot.normalized;
+                float far = r == near ? cam.orthographicSize * cam.aspect + 0.8f : (top - player.position.y) / Mathf.Max(0.3f, way.y) + (started ? 0f : 0.95f * r.who.Count);
+                if (!started) far += 8f;   // 始まるまでは、弓の届かない所で待つ
+                e.transform.position = player.position + (Vector3)(r == near ? new Vector2(-far, spot.y) : way * far);
+            }
+            foreach (Row r in rows) r.lost += r.who.RemoveAll(e => !Alive(e));
+
+            // 始まり：ボタンがあり、使えるようになってから入ってくる
+            if (button == null) button = FindBoarButton();
+            if (!started)
+            {
+                bool ready = button != null && button.skill != null && button.skill.IsReady;
+                bool noSkill = button == null && pick == null && before > 6f;   // 持っていない（外して来た）時は、そのまま戦う
+                if (noSkill || (ready && (!aim || before > 5f)))
+                {
+                    started = true;
+                    foreach (Row r in rows)
+                        foreach (EnemyController e in r.who) e.transform.position += (Vector3)(((Vector2)(player.position - e.transform.position)).normalized * 8f);
+                    if (noSkill) lesson = false;
+                    if (aim) TutorialHold.HoldScroll(this);
+                    PlayerController p = PlayerController.Current;
+                    if (ready && p != null && p.CurrentMP < button.skill.mpCost) p.RecoverMPInstant(button.skill.mpCost - p.CurrentMP + 1f);
+                }
+                yield return null;
+                continue;
+            }
+
+            // それぞれの場所へ（前が空いたら詰める）。すくんでいる間は動かない
+            bool arrived = true;
+            foreach (Row r in rows)
+                for (int i = 0; i < r.who.Count && i < r.spots.Length; i++)
+                {
+                    EnemyController e = r.who[i];
+                    if (e.Status != null && e.Status.Stunned) continue;
+                    Vector3 at = player.position + (Vector3)r.spots[i];
+                    float d = Vector2.Distance(e.transform.position, at);
+                    e.transform.position = Vector3.MoveTowards(e.transform.position, at, (d > 0.8f ? 4.2f : 1.1f) * Time.deltaTime);
+                    if (d > 0.3f && i < 2) arrived = false;
+                }
+
+            if (lesson && !done && coach == null && arrived && button != null)
+                coach = SkillCoach.Watch(aim ? "スキル（狙う）" : "スキル（使う）", button, Slide, AimedAtLine, 3f);
+
+            // 使った一撃で、列の 2 体以上が止まったか
+            if (uses != seen) { seen = uses; sinceUse = 0f; }
+            if (sinceUse >= 0f)
+            {
+                sinceUse += Time.deltaTime;
+                if (line.who.Count(e => e.Status != null && e.Status.Stunned) >= 2) done = true;
+                if (sinceUse > 1.6f || done)
+                {
+                    if (!done && coach != null) coach.Missed();
+                    sinceUse = -1f;
+                }
+            }
+            if (done && coach != null) { coach.Finish(true); coach = null; }
+
+            // できるまで、倒れた分だけ後ろに足す
+            clock += Time.deltaTime;
+            if (lesson && !done && clock < GiveUp)
+                foreach (Row r in rows)
+                    if (r.lost > 0 && !r.Full && known.Count >= rows.Sum(x => x.spots.Length))
+                    {
+                        r.lost--;
+                        scroll.AddEnemies(1);
+                        Instantiate(prefab, new Vector3(0f, 30f, 0f), Quaternion.identity);
+                        break;
+                    }
             yield return null;
         }
-        if (button == null) yield break;
+        SkillBase.PlayerSkillUsed -= onUsed;
+        if (coach != null) coach.Finish(done);
+    }
 
-        // 敵が画面の中（狙いやすい所）に入り、スキルが使える時まで待つ
-        //   ★ 2026-11-16 使えない時（自分で先に使った・準備中）は、やめずに次に使える時まで待つ（前は 1 回外すと、そのステージでは二度と出なかった）
-        StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
-        PlayerController player = FindObjectOfType<PlayerController>();
+    // ─── ③ 回復：初めて HP が半分を切った時、回復のボタンが光るだけ（使うか 10 秒で消える）───
+    IEnumerator HealGlow()
+    {
         while (true)
         {
-            if (scroll != null && scroll.StageFinished) yield break;
-            if (player == null || PlayerController.Downed || button == null || button.skill == null) yield break;
-            bool busy = SkillSelectionController.Instance == null || SkillSelectionController.Instance.IsHandling;
-            if (!busy && button.skill.IsReady && NearestEnemyOnScreen() != null)
+            PlayerController p = PlayerController.Current;
+            SkillButtonUI heal = p != null && !PlayerController.Downed && p.HPRatio < 0.5f ? FindHealButton() : null;
+            if (heal != null && heal.CanUseNow())
             {
-                yield return new WaitForSeconds(0.4f);
-                if (button == null || button.skill == null || PlayerController.Downed) yield break;
-                busy = SkillSelectionController.Instance == null || SkillSelectionController.Instance.IsHandling;
-                if (!busy && button.skill.IsReady && NearestEnemyOnScreen() != null) break;
+                BattleNotices.Take(HealFlag);
+                for (float t = 0f; t < 10f && heal != null && heal.CanUseNow() && !PlayerController.Downed; t += Time.deltaTime) { heal.Beckon = true; yield return null; }
+                if (heal != null) heal.Beckon = false;
+                yield break;
             }
-            yield return null;
+            yield return new WaitForSeconds(0.3f);
         }
-        // MP が足りないと撃てないので、足りない分だけ足しておく
-        if (player.CurrentMP < button.skill.mpCost) player.RecoverMPInstant(button.skill.mpCost - player.CurrentMP + 1f);
-        RectTransform card = (RectTransform)button.transform;
-
-        float lessonStart = Time.unscaledTime;
-        Focus(true);
-        TutorialGate.Guide(ui: button);   // 案内の間は、このボタンだけ
-        TutorialSpotlight spot = TutorialSpotlight.On(card, Darkness);
-        UIHighlight frame = UIHighlight.On(card);
-        while (button != null && button.skill != null)
-        {
-            TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Hold, withArrow: true);
-            HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card, avoidPointer: true);
-            while (button != null && !SkillSelectionController.IsSelected(button)) yield return null;
-            select.Dismiss();
-            selectPointer.Off();
-            if (spot != null) { spot.Off(); spot = null; }
-            if (button == null) break;
-
-            // 押している間は、狙っている敵のそばに「敵を狙う」
-            EnemyController shown = NearestEnemyOnScreen();
-            HintHandle aim = StoryUI.ShowHint(Text.Aim, shown != null ? shown.transform : null, new Vector2(0.5f, 0.78f));
-            while (button != null && SkillSelectionController.IsSelected(button)) yield return null;
-            aim.Dismiss();
-
-            // 使えた（クールタイムに入った）なら終わり。取り消した時は、もう一度
-            if (button == null || button.skill == null || !button.skill.IsReady) break;
-            spot = TutorialSpotlight.On(card, Darkness);
-            yield return new WaitForSecondsRealtime(0.3f);
-        }
-        if (spot != null) spot.Off();
-        Focus(false);
-        TutorialGate.EndGuide();
-        if (frame != null) frame.Off();
-        BattleNotices.Take(BoarFlag);
-        HomeTutorial.LogStep(Text.Select, Time.unscaledTime - lessonStart);
     }
 
     SkillButtonUI FindBoarButton()
@@ -560,6 +694,13 @@ public class Chapter0Tutorial : MonoBehaviour
         string name = ShortName(steal);
         if (!string.IsNullOrEmpty(name)) StoryUI.Notice(name + Text.Stolen);
         // ★ 2026-12-07 奪った武器は、届いたその場で輪に加わる（ホームで付け替えなくてよい。枠が埋まっていれば木の枝と入れ替わる）
+        // ★ 2026-12-26 自分で使うスキルは、届いた所でボタンになる
+        SkillBase body = steal.skill != null && steal.skill.skillPrefab != null ? steal.skill.skillPrefab.GetComponent<SkillBase>() : null;
+        if (body != null && !body.IsAuto && !body.IsPassive && SkillSlotManager.Instance != null)
+        {
+            SkillButtonUI made = SkillSlotManager.Instance.JoinNow(steal.skill);
+            if (made != null) UiFx.Punch(made.transform, 0.5f, 0.35f);
+        }
         if (steal.weapon != null && WeaponSlotManager.Instance != null &&
             WeaponSlotManager.Instance.JoinOrbit(steal.weapon, HomeTutorial.OffFor(steal.weapon)))
         {
@@ -609,6 +750,7 @@ public class Chapter0Tutorial : MonoBehaviour
     //   盾の「防御」と脱兎の「自動発動」の知らせは BattleNotices が出す（押させない）
     IEnumerator Stage3()
     {
+        if (!BattleNotices.Done(HealFlag)) StartCoroutine(HealGlow());
         // 最後の波の弓の見回り兵を、ボスにする（大きく・硬く・登場の演出・上のHPの枠）
         StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
         if (scroll == null) yield break;

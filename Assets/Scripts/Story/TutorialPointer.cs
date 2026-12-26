@@ -7,7 +7,7 @@ using UnityEngine.UI;
 //   対象：UIの部品／ワールドの物（敵・プレイヤー）／画面上の位置。上に矢印をはずませることもできる
 public class TutorialPointer : MonoBehaviour
 {
-    public enum Mode { Tap, Hold }
+    public enum Mode { Tap, Hold, Drag }
 
     RectTransform uiTarget;
     Transform worldTarget;
@@ -24,6 +24,16 @@ public class TutorialPointer : MonoBehaviour
         => Create(null, target, new Vector2(0.5f, 0.5f), mode, withArrow);
     public static TutorialPointer AtViewport(Vector2 viewportPos, Mode mode = Mode.Tap)
         => Create(null, null, viewportPos, mode, false);
+
+    // ★ 2026-12-26 押す → すべらせる → 離す（スキルの狙い）。slide：すべらせる向きと長さ（画面の点）
+    System.Func<Vector2> slide;
+    public static TutorialPointer Drag(RectTransform target, System.Func<Vector2> slide)
+    {
+        TutorialPointer p = Create(target, null, new Vector2(0.5f, 0.5f), Mode.Drag, false);
+        p.fromAbove = false;
+        p.slide = slide;
+        return p;
+    }
 
     static TutorialPointer Create(RectTransform ui, Transform world, Vector2 vp, Mode mode, bool withArrow)
     {
@@ -81,6 +91,22 @@ public class TutorialPointer : MonoBehaviour
             float r = down ? (c - 0.5f) / 0.5f : 0f;
             ripple.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(40f, 150f, r);
             ripple.color = new Color(0.8f, 0.55f, 1f, down ? 0.8f * (1f - r) : 0f);
+        }
+        else if (mode == Mode.Drag)
+        {
+            // 2.2 秒ごとに：近づく → 押す → すべる → 止まる → 離す
+            float c = Mathf.Repeat(time, 2.2f);
+            bool down = c > 0.35f && c < 1.75f;
+            float go = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((c - 0.7f) / 0.65f));
+            Vector2 way = (slide != null ? slide() : Vector2.zero) / Mathf.Max(0.01f, GetComponentInParent<Canvas>().rootCanvas.scaleFactor);
+            hand.sprite = down && press != null ? press : up;
+            hand.rectTransform.anchoredPosition = way * go + new Vector2(0f, down ? 0f : -26f);
+            hand.color = new Color(1f, 1f, 1f, Mathf.Clamp01(c / 0.2f) * (1f - Mathf.Clamp01((c - 2f) / 0.2f)));
+            Press(down);
+            float r = Mathf.Repeat(c, 0.7f) / 0.7f;
+            ripple.rectTransform.anchoredPosition = way * go;
+            ripple.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(50f, 170f, r);
+            ripple.color = new Color(1f, 1f, 1f, down ? 0.75f * (1f - r) : 0f);
         }
         else
         {

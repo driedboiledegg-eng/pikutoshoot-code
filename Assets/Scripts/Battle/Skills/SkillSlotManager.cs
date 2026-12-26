@@ -78,6 +78,24 @@ public class SkillSlotManager : MonoBehaviour
         spawnSlotMul = 1f;
     }
 
+    // ★ 2026-12-26 戦いの途中で、奪ったスキルのボタンを足す（0 章②）。並びの最後に入る
+    public SkillButtonUI JoinNow(SkillData data)
+    {
+        if (data == null) return null;
+        foreach (GameObject b in spawnedButtons)
+        {
+            SkillButtonUI ui = b != null ? b.GetComponent<SkillButtonUI>() : null;
+            if (ui != null && ui.skill != null && ui.skill.skillData == data) return ui;
+        }
+        if (skillButtonParent != null) SkillHandLayout.Attach(skillButtonParent as RectTransform);
+        SkillInventoryItem item = InventoryManager.Instance != null ? InventoryManager.Instance.SkillInventory.Find(i => i.skillData == data) : null;
+        spawnSlotMul = SlotLevels.Mul(SlotLevels.Kind.Skill);
+        SpawnSkillButton(item ?? new SkillInventoryItem(data));
+        spawnSlotMul = 1f;
+        GameObject last = spawnedButtons.Count > 0 ? spawnedButtons[spawnedButtons.Count - 1] : null;
+        return last != null ? last.GetComponent<SkillButtonUI>() : null;
+    }
+
     void SpawnSkillButton(SkillInventoryItem item)
     {
         SkillData data = item.skillData;

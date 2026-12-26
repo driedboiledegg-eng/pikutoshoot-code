@@ -20,7 +20,7 @@ public class TutorialDemo : MonoBehaviour
     float time;
 
     // 画面の上の方に、小さな札で出す
-    public static TutorialDemo ShowCard()
+    public static TutorialDemo ShowCard(bool skill = false)
     {
         RectTransform root = UITheme.NewRect("TutorialDemo", StoryUI.Ensure().Root);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.8f);
@@ -28,19 +28,20 @@ public class TutorialDemo : MonoBehaviour
         root.sizeDelta = new Vector2(d, d) * BattleSkin.Dot;
         Image board = HomeKit.Picture(root, BattleSkin.Board(d, d), "Board");
         HomeKit.Fill(board.rectTransform);
-        TutorialDemo demo = Attach(root, 1f);
+        TutorialDemo demo = Attach(root, 1f, skill);
         foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
         UiFx.FadeIn(root.gameObject, 0.25f);
         return demo;
     }
 
-    public static TutorialDemo Attach(Transform parent, float scale)
+    public static TutorialDemo Attach(Transform parent, float scale, bool skill = false)
     {
         RectTransform rt = HomeKit.Rect(parent, "Demo");
         HomeKit.Center(rt, 10f, 10f, 0f, 14f);
         rt.localScale = Vector3.one * scale;
         TutorialDemo demo = rt.gameObject.AddComponent<TutorialDemo>();
-        demo.Build(rt);
+        demo.skill = skill;
+        if (skill) demo.BuildSkill(rt); else demo.Build(rt);
         return demo;
     }
 
@@ -74,12 +75,74 @@ public class TutorialDemo : MonoBehaviour
         Animate(0f);
     }
 
+    // ─── スキル：ボタンを押す → すべらせて列を狙う → 離す → 突進が列を貫いて、止まる ───
+    bool skill;
+    static readonly Vector2 Knob = new Vector2(88f, -112f), Me = new Vector2(-22f, -52f), Near = new Vector2(-92f, -22f), RowFrom = new Vector2(24f, 34f), RowStep = new Vector2(22f, 38f);
+    static readonly Color Boar = new Color32(0xFF, 0x7A, 0x3C, 0xFF);
+    Image knob, lane, boar;
+
+    void BuildSkill(RectTransform rt)
+    {
+        handUp = UIArt.Get("Tutorial/hand_up");
+        handPress = UIArt.Get("Tutorial/hand_press");
+        lane = HomeKit.Flat(rt, Color.white, "Lane");
+        lane.rectTransform.anchorMin = lane.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        lane.rectTransform.pivot = new Vector2(0f, 0.5f);
+        lane.rectTransform.anchoredPosition = Me;
+        for (int i = 0; i < 4; i++) foes[i] = HomeKit.Dot(rt, Foe, 30f, "Foe");
+        HomeKit.Center(HomeKit.Dot(rt, Crystal, 34f, "Crystal").rectTransform, 34f, 34f, Me.x, Me.y);
+        boar = HomeKit.Dot(rt, Boar, 38f, "Boar");
+        fill = HomeKit.RingImage(rt, Gold, 84f, "KnobRing");
+        HomeKit.Center(fill.rectTransform, 84f, 84f, Knob.x, Knob.y);
+        knob = HomeKit.Dot(rt, Boar, 58f, "Knob");
+        HomeKit.Center(knob.rectTransform, 58f, 58f, Knob.x, Knob.y);
+        hand = HomeKit.Picture(rt, handUp != null ? handUp : PixIcons.Get("hand"), "Hand");
+        hand.rectTransform.anchorMin = hand.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        hand.rectTransform.pivot = TutorialPointer.HandTip;
+        hand.rectTransform.sizeDelta = new Vector2(64f, 64f);
+        AnimateSkill(0f);
+    }
+
+    void AnimateSkill(float t)
+    {
+        const float Down = 0.4f, Slide = 0.8f, Set = 1.5f, Off = 1.9f, Run = 0.4f;
+        bool down = t > Down && t < Off;
+        float go = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - Slide) / (Set - Slide)));
+        Vector2 way = RowStep.normalized;
+
+        // 狙い：近くの敵 → 列へ
+        Vector2 aim = Vector2.Lerp(Near, RowFrom + RowStep, go) - Me;
+        lane.enabled = down;
+        lane.color = go >= 1f ? new Color(1f, 0.82f, 0.35f, 0.6f) : new Color(1f, 1f, 1f, 0.4f);
+        lane.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(90f, 190f, go), 30f);
+        lane.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg);
+
+        float run = Mathf.Clamp01((t - Off) / Run);
+        boar.enabled = run > 0f && run < 1f;
+        HomeKit.Center(boar.rectTransform, 38f, 38f, Me.x + way.x * 200f * run, Me.y + way.y * 200f * run);
+
+        float born = Mathf.Clamp01(t / 0.25f) * (1f - Mathf.Clamp01((t - Loop + 0.25f) / 0.25f));
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 at = i == 3 ? Near : RowFrom + RowStep * i;
+            float hit = i == 3 ? 0f : Mathf.Clamp01((run * 200f - Vector2.Distance(Me, at)) / 40f);
+            Color c = Color.Lerp(Foe, Gold, hit);
+            c.a = born;
+            foes[i].color = c;
+            HomeKit.Center(foes[i].rectTransform, 30f, 30f, at.x + way.x * 14f * hit, at.y + way.y * 14f * hit);
+        }
+        fill.enabled = !down;
+        knob.rectTransform.localScale = Vector3.one * (down ? 0.88f : 1f);
+        hand.sprite = down && handPress != null ? handPress : handUp != null ? handUp : hand.sprite;
+        hand.rectTransform.anchoredPosition = Knob + new Vector2(16f, 34f) * go + new Vector2(0f, down ? 0f : -16f);
+    }
+
     static float FoeAngle(int i) => 90f + 360f / Foes * i;
 
     void Update()
     {
         time += Time.unscaledDeltaTime;   // ポーズの画面でも動く
-        Animate(Mathf.Repeat(time, Loop));
+        if (skill) AnimateSkill(Mathf.Repeat(time, Loop)); else Animate(Mathf.Repeat(time, Loop));
     }
 
     void Animate(float t)

@@ -39,6 +39,7 @@ public static class Chapter0RebuildMenu
         GameObject nameless = Load<GameObject>($"{EnemyFolder}/名もなき民.prefab");
         GameObject bow = Load<GameObject>($"{EnemyFolder}/見回り兵_弓.prefab");
         GameObject spear = Load<GameObject>($"{EnemyFolder}/見回り兵_槍.prefab");
+        GameObject boar = Load<GameObject>($"{EnemyFolder}/猪.prefab");
         GameObject hare = Load<GameObject>($"{EnemyFolder}/野うさぎ.prefab");
         GameObject shield = CreateShieldSoldier(spear);
 
@@ -63,10 +64,14 @@ public static class Chapter0RebuildMenu
         if (s2 != null)
         {
             s2.waves.Clear();
-            s2.waves.Add(Chapter0SetupMenu.NewWave("外れ", 2.4f, 0.4f, false, (nameless, 3), (bow, 1)));
+            // ★ 2026-12-26 スキル（猪から奪う → 1 列 → 狙う）。並び方・待ち方は Chapter0Tutorial.Stage2 が決める（波の順番を変えたら、そちらも直す）
+            s2.waves.Add(Chapter0SetupMenu.NewWave("猪", 1f, 0.4f, false, (boar, 1)));
+            s2.waves[0].fastForwardDistance = 0f;   // 次の列も、船の間から出てくる（地面を進めない）
+            s2.waves.Add(Chapter0SetupMenu.NewWave("一列", 0.1f, 0.4f, false, (nameless, 4)));
+            s2.waves.Add(Chapter0SetupMenu.NewWave("狙う", 0.1f, 1.3f, false, (nameless, 4)));
             s2.waves.Add(Chapter0SetupMenu.NewWave("うさぎ", 2.2f, 0.45f, false, (nameless, 2), (hare, 1)));
             s2.waves.Add(Chapter0SetupMenu.NewWave("槍と盾", 2f, 0.45f, false, (spear, 1), (shield, 1), (nameless, 1)));
-            Finish(s2, Load<SkillData>(HealSkillPath));
+            Finish(s2, null);
         }
         if (s3 != null)
         {
@@ -77,7 +82,7 @@ public static class Chapter0RebuildMenu
             WaveData boss = Chapter0SetupMenu.NewWave("見回り兵", 2f, 0.4f, true, (bow, 1));
             boss.specialWaveText = "見回り兵";
             s3.waves.Add(boss);
-            Finish(s3, null);
+            Finish(s3, Load<SkillData>(HealSkillPath));
         }
 
         AssetDatabase.SaveAssets();

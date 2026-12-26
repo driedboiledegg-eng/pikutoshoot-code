@@ -131,6 +131,7 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     }
 
     public void SetSelected(bool value) => selected = value;
+    public bool Beckon { get; set; }   // ★ 2026-12-26 案内：使ってほしい間、ふちが金に脈打つ（SkillCoach）
 
     void Update()
     {
@@ -167,9 +168,15 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         wasReady = usable;
         readyFlash = Mathf.Max(0f, readyFlash - dt * 1.8f);
         refuse = Mathf.Max(0f, refuse - dt * 4f);
-        ring.enabled = selected || readyFlash > 0f;
+        ring.enabled = selected || Beckon || readyFlash > 0f;
         ring.color = selected ? new Color(1f, 0.82f, 0.4f, 1f) : new Color(1f, 0.95f, 0.78f, readyFlash);
         ring.rectTransform.localScale = Vector3.one * (selected ? 1f : 1.35f - 0.35f * readyFlash);
+        if (Beckon && !selected)
+        {
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
+            ring.color = new Color(1f, 0.82f, 0.4f, 0.35f + 0.65f * beat);
+            ring.rectTransform.localScale = Vector3.one * (1.02f + 0.1f * beat);
+        }
 
         float size = selected ? 1.06f : pointer != None ? 0.95f : 1f + 0.08f * readyFlash;
         transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, size, 1f - Mathf.Exp(-22f * dt));
