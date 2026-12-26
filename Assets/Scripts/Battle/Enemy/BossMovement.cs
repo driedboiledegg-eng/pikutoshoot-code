@@ -244,6 +244,9 @@ public partial class BossMovement : MonoBehaviour
     void TellStart(float seconds, Color? c = null) { if (visual != null) visual.SetCastOutline(c ?? BossWarnMark.Red, seconds + 0.15f); }
     void TellEnd() { if (visual != null) visual.ClearCastOutline(); }
 
+    // ★ 2026-12-26 コードで描く門番が読む：踏み込みの構え（0〜1）・走っている間は 2・していない間は 0、突いた時刻
+    [System.NonSerialized] public float LungeK, ThrustAt = -10f;
+
     IEnumerator Lunge()
     {
         busy = true;
@@ -273,16 +276,17 @@ public partial class BossMovement : MonoBehaviour
             // ★ 2026-12-18 構えの最中に崩された（すくんだ）：踏み込まずに下がる
             if (enemy.Status != null && enemy.Status.Stunned)
             {
-                InWindup = false; chained = false;
+                InWindup = false; chained = false; LungeK = 0f;
                 if (warnLine != null) warnLine.Close(); TellEnd();
                 SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
                 lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
                 state = State.Retreat; busy = false; yield break;
             }
             t += Time.deltaTime;
+            LungeK = Mathf.Clamp(t / windup, 0.01f, 1f);
             yield return null;
         }
-        InWindup = false;
+        InWindup = false; LungeK = 2f;
         if (warnLine != null) warnLine.Close(); TellEnd();   // 放つ所で予告は消える
         if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
 
@@ -303,6 +307,7 @@ public partial class BossMovement : MonoBehaviour
             yield return null;
         }
 
+        LungeK = 0f; ThrustAt = Time.time;
         // 斬る（Swordsman）：近接の武器を振る。居合は倍率を掛ける。振った後、少し間を置いてから退避
         if (swords && victim != null && !Dead)
         {
@@ -408,6 +413,7 @@ public partial class BossMovement : MonoBehaviour
         }
         CameraShake.Shake(strong ? 0.2f : 0.12f, strong ? 0.35f : 0.25f);
         SlowMotion.Request(this, strong ? 0.25f : 0.35f);
+        CodeFigureView gate = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null;   // ★ 2026-12-26 門番：うなだれて光が消える → 伸び上がり、鐘のひびが開く（その後は少し開いたまま）
         Transform pl = PlayerTransform;
         Vector3 away = pl != null ? transform.position - pl.position : Vector3.up; away.z = 0f;
         away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;
@@ -416,11 +422,13 @@ public partial class BossMovement : MonoBehaviour
         {
             if (Dead) { SlowMotion.Release(this); busy = false; yield break; }
             float dt = Time.unscaledDeltaTime;
+            if (gate != null) { gate.grip = t < dur * 0.5f ? 0f : 1f; if (t >= dur * 0.5f) gate.awake = true; }
             if (strong && t < 0.25f) transform.position = ClampToView(transform.position + away * (0.7f / 0.25f) * dt);   // のけぞって押される
             t += dt;
             yield return null;
         }
         SlowMotion.Release(this);
+        if (gate != null) gate.grip = -1f;
         SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.8f, strong ? 2.8f : 2.0f, ringCol, 0.35f, SkillFx.Ring);
         if (strong && aura != null)
         {

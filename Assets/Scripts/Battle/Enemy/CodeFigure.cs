@@ -63,6 +63,7 @@ public abstract class CodeFigure
         public double rear, sinceRear;                  // 荒熊の怒り：構えの進み（0〜1）・叩きつけてからの秒
         public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
+        public double lunge; public bool thrust; public double sinceThrust;   // 門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
@@ -116,6 +117,10 @@ public abstract class CodeFigure
     public abstract void Draw(in Shot shot);
     public abstract float ShadowWidth { get; }        // 足元の影の幅（ドット）
     public virtual bool HasDeathAct => false;         // 倒れる芝居を自分で持つ（無ければその場で崩れて消える）
+
+    public virtual float DropAt => 1.6f;              // 倒れる芝居：武器が手から落ちる秒・消え始める秒（EnemyDeathEffect の芝居と合わせる）
+    public virtual float FadeFrom => 2.5f;
+    public virtual bool OwnSize => false;             // 絵の大きさをこちらで決めている（Prefab の倍率で引き伸ばさない）
 
     // ─── 作り込みの重さ（docs/WORLD_DECISIONS.md「脅威度ごとの作り込み」）───
     public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない

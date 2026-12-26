@@ -266,5 +266,5 @@ for i in range(700):
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
 out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+KIND+'.png')
 T_.save_over(im,M,H,OUT+KIND+'_over.png')
-if KIND=='strip':open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 244 206 0.14\nfog 190 204 170 0.08\nnodepth\n')
+if KIND=='strip':open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 244 206 0.14\nfog 190 204 170 0.08\nnodepth\ngate 1024 959\n')   # gate：大門の足元と軒下の y（門をくぐった背の高いボスを屋根より手前に出す）
 a=(out[...,:3]@L3)/255;np.save(OUT_W+KIND+'_edge.npy',np.stack([out[0,:,:3],out[-1,:,:3]]));print(KIND,'つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'道の明るさ',a[:,280:360].mean().round(2),'わき',a[:,215:255].mean().round(2))

@@ -11,6 +11,7 @@ using UnityEngine;
 //     strip_over.png・first_over.png・last_over.png … あれば、その絵の「頭の上に来る所」だけ（木の葉の屋根・門の横木と屋根）。同じ大きさで、ほかは透明。
 //                  敵・自機・武器より手前に出す（2026-12-26。立っているだけの柱や船は入れない：手前を通る武器まで隠れる）
 //     home の行  … ホームの背景にした時に、自機が立つ高さ（絵の下から。layout.txt の中）
+//     gate の行  … 終わりの 1 枚の門：足元の高さ・軒の下の高さ（絵の上から。layout.txt の中）
 //     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、波の寄せる海（sea）、
 //                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
 //   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
@@ -68,6 +69,17 @@ public class StageScenery : MonoBehaviour
     Camera cam;
     MaterialPropertyBlock block;
 
+    // ★ 2026-12-26 終わりの 1 枚の門（layout.txt の gate 足元の y・軒の下の y。絵の上から）：通り抜けた背の高い敵は、屋根より手前に見せる（CodeFigureView）
+    float gateFoot = -1f, gateEaves;
+    public static bool Gate(out float foot, out float eaves)
+    {
+        foot = eaves = 0f;
+        if (current == null || current.gateFoot < 0f || current.lastTile == int.MaxValue) return false;
+        float y = current.origin.y + current.lastTile * current.length;
+        foot = current.transform.TransformPoint(new Vector3(0f, y + current.gateFoot, 0f)).y; eaves = current.transform.TransformPoint(new Vector3(0f, y + current.gateEaves, 0f)).y;
+        return true;
+    }
+
     // GroundTileGenerator が Grid を作った直後に呼ぶ
     public static void Spawn(Transform grid)
     {
@@ -115,6 +127,7 @@ public class StageScenery : MonoBehaviour
             string[] w = line.Trim().Split(' ');
             if (w[0] == "strip") { start = Num(w[3]); continue; }
             if (w[0] == "home") { if (home) start = Num(w[1]); continue; }
+            if (w[0] == "gate") { gateFoot = (strip.height - Num(w[1])) / Ppu; gateEaves = (strip.height - Num(w[2])) / Ppu; continue; }
             if (w[0] == "nodepth")
             {
                 GameObject depth = GameObject.Find("DepthOverlay");   // シーンの物なので、次の戦闘ではまた出る

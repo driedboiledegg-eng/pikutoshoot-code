@@ -180,10 +180,14 @@ public class BossEntranceAct : MonoBehaviour
     static float K(float a, float b, float x) => Mathf.Clamp01((x - a) / (b - a));
 
     // ━━━ 門番：槍をまわして突き立てる ━━━
+    CodeFigureView gate;   // ★ 2026-12-26 コードで描く門番：同じ時刻で、描いた体が槍をまわす（GatekeeperFigure.Enter）
     void SpearSpin()
     {
         Bounds b = parts.BodyBounds;
+        gate = CodeFigureView.For(GetComponent<EnemyController>());
+        if (gate != null) gate.enterAt = t;
         Vector3 overhead = new Vector3(b.center.x, b.center.y + b.extents.y * 0.85f, 0f);   // 頭のすぐ上（手が届く所）で、槍の真ん中を持ってまわす
+        if (gate != null) { overhead = gate.Feet + new Vector3(face * 0.29f, 1.63f, 0f); half = 1.4f; }
         float flat = EnemyPartsVisual.WeaponAngleFor(weapon, 0f);
         float spinDir = face > 0f ? 1f : -1f;
         float px = 1f / 16f;
@@ -228,7 +232,7 @@ public class BossEntranceAct : MonoBehaviour
             if (!climaxed)
             {
                 climaxed = true;
-                Vector3 butt = new Vector3(b.center.x + face * 0.34f, b.min.y - 0.04f, 0f);
+                Vector3 butt = gate != null ? gate.Feet + new Vector3(face * 1.0f, 0.06f, 0f) : new Vector3(b.center.x + face * 0.34f, b.min.y - 0.04f, 0f);
                 Dust(butt);
                 CameraShake.Shake(0.22f, 0.25f);
                 Haptics.Medium();
@@ -1659,6 +1663,7 @@ public class BossEntranceAct : MonoBehaviour
     {
         bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
         wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
+        if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.25f; lift = 1.3f; }   // 門番：背が高いので角の先まで入れる
     }
     void MistEnter(float at)
     {
@@ -1968,7 +1973,7 @@ public class BossEntranceAct : MonoBehaviour
     // 武器の残像（まわしている間）
     void Ghost()
     {
-        if (weapon == null || weapon.sprite == null) return;
+        if (gate != null || weapon == null || weapon.sprite == null) return;
         GameObject g = new GameObject("SpinGhost");
         g.transform.SetParent(weapon.transform.parent, false);
         g.transform.SetPositionAndRotation(weapon.transform.position, weapon.transform.rotation);
@@ -2057,6 +2062,7 @@ public class BossEntranceAct : MonoBehaviour
         if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; }
         if (mist != null) Destroy(mist.gameObject);
         CodeFigureView mistFigure = misty ? CodeFigureView.For(GetComponent<EnemyController>()) : null;
+        if (gate != null) gate.enterAt = -1f;
         if (mistFigure != null) { mistFigure.enterAt = -1f; mistFigure.hide = 0f; mistFigure.enterAlpha = 1f; }
         if (summonCircle != null) summonCircle.Close();
         if (handCircle != null) handCircle.Close();

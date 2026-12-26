@@ -1805,6 +1805,7 @@ public class EnemyPartsVisual : MonoBehaviour
     // ━━━ 灯り：小物のまわりに、やわらかい暖色の光（ちらちら揺らぐ）━━━
     static Sprite glowSprite;
     readonly List<SpriteRenderer> glows = new List<SpriteRenderer>();
+    public IReadOnlyList<SpriteRenderer> Glows => glows;
 
     void CreateGlow(SpriteRenderer owner)
     {

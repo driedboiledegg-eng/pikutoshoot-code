@@ -169,3 +169,8 @@
 - 登場で名前が出ている間も、ひびは光ったまま。ほかの動き・技・強さは 11-2 のまま
 - `ArtSource/work/c1_4/guardian/`：`GatekeeperFigure.cs`・`game.patch`・`gatekeeper.png`・`gatekeeper.mp4`（前の版は `v1/`）
 - 複製の Unity でスマホ縦長は登場〜倒れるまで、iPad は登場と戦いを動かした（エラーなし）。描く重さは Mac で 1 回約 3.9ms（前の版と同じくらい）。入れる時に見ることは 11-2 と同じ
+
+### 11-4. 門番をゲームに入れた（2026-12-26 開発者「この見本で決めて」）
+- `Assets/Scripts/Battle/Enemy/GatekeeperFigure.cs` と、つなぐ直し（`CodeFigure`・`CodeFigureView`・`EnemyPartsVisual`・`BossMovement`・`BossEntranceAct`・`StageScenery`・1-4 の `layout.txt`・`c1_4_strip.py`）。強さ・技・落とす物・Prefab は変えていない
+- 2 章の弓長：直す前と後を同時に動かして比べ、登場・技・倒れる芝居が同じことを確かめた
+- 残り：iPhone 実機の重さと重なり、敵の詳細での見え方（`TEST_CHECKLIST.md`）

@@ -39,7 +39,7 @@ public class CodeFigureView : MonoBehaviour
 
     const float DrawEvery = 1f / 31f;                                      // 描き直す間隔（1 秒 30 枚まで）
     const int LightPerFrame = 4;                                           // 部下を 1 コマに描く数。残りは次のコマへ（ボスは待たせない）
-    const float WeaponDropAt = 1.6f, FadeAt = 2.5f, FadeSeconds = 0.6f;    // 弓長の倒れる芝居（EnemyDeathEffect の LastArrow）に合わせる
+    const float FadeSeconds = 0.6f;                                        // 倒れる芝居の後、消えるまで（始まりは CodeFigure の DropAt・FadeFrom）
     const float ArrowAt = 1.44f, ClothAt = 2.0f;   // HeronFigure の DeathTimes・布の消える時と合わせる
     const float SmallFadeAt = 0.25f, SmallFadeSeconds = 0.45f;             // 部下：伏せて、崩れて消える
     public const float HoldAfterShot = 0.55f;                              // 放った後に弓を構えたままでいる秒（この間も歩かない）
@@ -98,6 +98,7 @@ public class CodeFigureView : MonoBehaviour
             case "猪": f = new BoarFigure(); break;
             case "狼": f = new WolfFigure(); break;
             case "熊": f = new BearFigure(); break;
+            case "村の門番": f = new GatekeeperFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -237,7 +238,7 @@ public class CodeFigureView : MonoBehaviour
 
     void LateUpdate()
     {
-        if (dead) { DeadTick(); return; }
+        if (dead) { DeadTick(); OverRoof(); return; }
         if (enemy == null) { Destroy(gameObject); return; }
         HideOld();
         float dt = parts.actActive && !parts.actScaled ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
@@ -247,6 +248,7 @@ public class CodeFigureView : MonoBehaviour
         Place(dt);
         Redraw(dt);
         MirrorLook();
+        OverRoof();
         CarryWeapon();
         Report();
     }
@@ -256,6 +258,7 @@ public class CodeFigureView : MonoBehaviour
     {
         if (source == null) foreach (SpriteRenderer sr in parts.PartsOf(EnemyPartsVisual.Role.Body)) { source = sr; break; }
         foreach (SpriteRenderer sr in parts.Renderers) Hide(sr);
+        foreach (SpriteRenderer g in parts.Glows) Hide(g);   // 腰の灯りの光
         foreach (SpriteRenderer e in visual.Eyes) Hide(e);
         Hide(visual.MainBody);
         for (int i = 0; i < enemy.transform.childCount; i++)   // 武器が体に付ける属性の粒（魔物の頃の物）
@@ -350,6 +353,9 @@ public class CodeFigureView : MonoBehaviour
         if (hop && !hopping) hoppedAt = clock;
         hopping = hop; input.sinceHop = clock - hoppedAt; input.ear = parts.earPerk;
 
+        BossMovement lunger = enemy.bossMove;   // 門番：踏み込んで突く
+        input.lunge = lunger != null ? lunger.LungeK : 0; input.sinceThrust = lunger != null ? Time.time - lunger.ThrustAt : 10; input.thrust = input.sinceThrust < 0.4;
+
         if (enterAt >= 0f && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f; input.enter = enterAt;
         input.grip = grip; input.awake = awake;
@@ -382,9 +388,29 @@ public class CodeFigureView : MonoBehaviour
         if (placed && (input.walking || input.rush)) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
         shown = at; placed = true;
         transform.position = shown + Vector3.up * jump;
-        grow = lantern != null ? Mathf.Abs(enemy.transform.lossyScale.y) : 1f;
+        grow = lantern != null && !figure.OwnSize ? Mathf.Abs(enemy.transform.lossyScale.y) : 1f;
         transform.localScale = new Vector3(side * grow, grow, 1f);
         shadow.transform.position = shown;
+    }
+
+    // ★ 2026-12-26 門（StageScenery.Gate）を通り抜けて手前に立っているボス：軒より上の所だけ、屋根より手前にもう 1 枚重ねる。
+    //   くぐっている間は屋根の下のまま。体ごと手前に出すと、当たった武器まで隠れるので、重なる所だけにする
+    SpriteRenderer roofTop; int roofRow = -1; float roofIn;
+    void OverRoof()
+    {
+        bool past = figure.Heavy && body.enabled && StageScenery.Gate(out float foot, out float eaves) && shown.y < foot + (roofIn > 0f ? 0.8f : 0f);   // 一度抜けたら、のけぞって少し戻っても手前のまま
+        roofIn = past ? Mathf.MoveTowards(roofIn, 1f, Time.deltaTime / 0.25f) : 0f;
+        int row = 0;
+        if (past) { StageScenery.Gate(out _, out eaves); row = Mathf.Clamp(Mathf.FloorToInt((eaves - transform.position.y) / grow * ppu) + CodeFigure.H - CodeFigure.GroundY, 0, CodeFigure.H); }
+        if (!past || row >= CodeFigure.H) { if (roofTop != null) roofTop.enabled = false; return; }
+        if (roofTop == null) { roofTop = new GameObject("OverRoof").AddComponent<SpriteRenderer>(); roofTop.transform.SetParent(transform, false); RenderLayers.Set(roofTop, StageScenery.OverLayer); roofTop.sortingOrder = StageScenery.OverOrder + 1; }
+        if (row != roofRow)
+        {
+            roofRow = row; int h = CodeFigure.H - row; if (roofTop.sprite != null) Destroy(roofTop.sprite);
+            roofTop.sprite = Sprite.Create(texture, new Rect(0, row, CodeFigure.W, h), new Vector2(CodeFigure.CenterX / (float)CodeFigure.W, (CodeFigure.H - CodeFigure.GroundY - row) / (float)h), ppu, 0, SpriteMeshType.FullRect);
+        }
+        roofTop.enabled = true; roofTop.sharedMaterial = body.sharedMaterial; Color c = body.color; c.a *= roofIn; roofTop.color = c;
+        body.GetPropertyBlock(block); roofTop.SetPropertyBlock(block);
     }
 
     // 点滅・薄さ・縁の光を、今の部品から写す。体は元の色のまま（魔物化しない）
@@ -503,17 +529,18 @@ public class CodeFigureView : MonoBehaviour
         float t = Time.time - deadAt;
         bool act = figure.HasDeathAct;
         input.dead = t;
-        if (!weaponShown && t >= (act ? WeaponDropAt : 0f))
+        if (!weaponShown && t >= (act ? figure.DropAt : 0f))
         {
             // ここからは、落ちて奪われる本物の弓を見せる
             weaponShown = true;
             foreach (Renderer r in weapons) if (r != null && r.name != "BowString") r.forceRenderingOff = false;   // 弦（まっすぐな線）は、落ちる弓には付けない
         }
         // 最後の矢が昇る → 弓を落とした後、金茶の布がほどけて水に落ちる
-        if (act && !arrowGone && t >= ArrowAt) { arrowGone = true; WaterFx.Spawn(WaterFx.Kind.Arrow, Muzzle, -side); }
-        if (act && !clothGone && t >= ClothAt) { clothGone = true; Vector3 k = At(figure.Loose); WaterFx.Spawn(WaterFx.Kind.Cloth, new Vector3(k.x, shown.y, 0f), -side, k.y - shown.y); }
+        bool water = figure is HeronFigure;
+        if (water && !arrowGone && t >= ArrowAt) { arrowGone = true; WaterFx.Spawn(WaterFx.Kind.Arrow, Muzzle, -side); }
+        if (water && !clothGone && t >= ClothAt) { clothGone = true; Vector3 k = At(figure.Loose); WaterFx.Spawn(WaterFx.Kind.Cloth, new Vector3(k.x, shown.y, 0f), -side, k.y - shown.y); }
         Redraw(Time.deltaTime);
-        float a = 1f - Mathf.Clamp01((t - (act ? FadeAt : SmallFadeAt)) / (act ? FadeSeconds : SmallFadeSeconds));
+        float a = 1f - Mathf.Clamp01((t - (act ? figure.FadeFrom : SmallFadeAt)) / (act ? FadeSeconds : SmallFadeSeconds));
         if (!act && a < 1f)
         {
             body.GetPropertyBlock(block);
@@ -539,6 +566,7 @@ public class CodeFigureView : MonoBehaviour
         foreach (Renderer r in hidden) if (r != null && !dead) r.forceRenderingOff = false;
         if (reporter == this) reporter = null;
         if (body != null && body.sprite != null) Destroy(body.sprite);
+        if (roofTop != null && roofTop.sprite != null) Destroy(roofTop.sprite);
         if (texture != null) Destroy(texture);
     }
 }
