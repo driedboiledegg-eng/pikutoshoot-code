@@ -260,6 +260,33 @@ public partial class BossMovement
             if (w != null && w.AllOutFire()) return;
     }
 
+    // ★ 2026-12-25 渡らずの縄が張られている間の、狙いすました重い矢 1 本（立ったまま引き絞って放つ。予告の線・すくませると撃たない）
+    public bool AimedShot(float aim = 0.7f)
+    {
+        if (busy || Dead || StunnedNow || PlayerTransform == null) return false;
+        StartCoroutine(AimedShotRoutine(aim));
+        return true;
+    }
+    IEnumerator AimedShotRoutine(float aim)
+    {
+        busy = true; InWindup = true;
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        BossWarnMark line = BossWarnMark.Line(transform, PlayerTransform, 0.5f, aim, 0.6f, 12f);
+        TellStart(aim); Sound.Play(Sound.EnemyWindup, 0.5f, null, 0.1f);
+        bool stopped = false;
+        for (float t = 0f; t < aim && !stopped; t += Time.deltaTime)
+        {
+            stopped = Dead || StunnedNow;
+            if (parts != null) parts.moveBowPull = Mathf.Clamp01(t / (aim * 0.75f));
+            if (!stopped) yield return null;
+        }
+        if (line != null) line.Close();
+        TellEnd();
+        if (!stopped) { FireNow(); CameraShake.Shake(0.05f, 0.1f); }
+        if (parts != null) parts.moveBowPull = -1f;
+        InWindup = false; busy = false;
+    }
+
     // ━━━ 浅瀬の弓長：横へ跳ぶ ━━━
     // ★ 2026-12-15 体の動き（docs/BOSS_ACTS_PLAN.md）：身を沈める → 体をひねって大きく横へ跳ぶ（空中で矢をつがえて引き始める）
     //   → 片膝をついて着地し少し滑る（水しぶき・土煙）→ その姿勢で重い矢を放つ → 片膝のまま弓を下ろし、肩で息をする（ここが叩く隙）→ 立ち上がる

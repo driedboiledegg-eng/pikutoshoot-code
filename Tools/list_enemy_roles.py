@@ -4,7 +4,7 @@
 # 役割は、敵のプレハブの「動き方」と「武器の種類」から機械で付けた物（人が決めた役割ではない）。
 import os, re, glob, json, datetime, collections
 RAR = ['C', 'R', 'SR', 'SSR', 'UR']
-CLS = ['S', 'A', 'B', 'C', 'D']
+CLS = ['S', 'A', 'B', 'C', 'D', 'SSS']   # EnemyClass の並び（SSS は 12 章のラスボスだけ。最後に足した）
 MOVE = ['まっすぐ近づく', '距離を取る', '揺れながら近づく', '突進する']
 def dec(s):
     s = s.strip()

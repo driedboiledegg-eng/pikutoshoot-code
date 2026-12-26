@@ -67,6 +67,7 @@ public enum SkillType
     LightChain,
     // ★ 2026-12-15 2章 8 面の 2 人（末尾に足す決まり）：樹の巫女の楔の結界、守り人の払いの護衛
     WedgeWard, GuardParry,
+    NoCrossRope,   // ★ 2026-12-25 2章 浅瀬の弓長（渡らずの縄）
 }
 
 [CreateAssetMenu(

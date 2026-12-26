@@ -59,7 +59,7 @@ public static class AdviceRecommend
     };
     static readonly HashSet<SkillType> Area = new HashSet<SkillType>
     {
-        SkillType.ArrowRain, SkillType.LightArrowRain, SkillType.GroundRumble, SkillType.Rockfall, SkillType.GreatCaveIn,
+        SkillType.ArrowRain, SkillType.NoCrossRope, SkillType.LightArrowRain, SkillType.GroundRumble, SkillType.Rockfall, SkillType.GreatCaveIn,
         SkillType.Explosion, SkillType.CrowFlock,   // ★ 2026-11-18 Howl（群猟）は範囲のスキルではなくなったので外した
     };
     static readonly HashSet<SkillType> Single = new HashSet<SkillType>

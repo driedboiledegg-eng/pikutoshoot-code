@@ -4,7 +4,7 @@
 # 文章（タップ詳細・図鑑のメモ・説明の全文）は docs/STORY_TEXT_LIST.md（Tools/list_story_texts.py）の方に出る。
 import os, re, glob, json, datetime
 RAR = ['C', 'R', 'SR', 'SSR', 'UR']
-CLS = ['S', 'A', 'B', 'C', 'D']
+CLS = ['S', 'A', 'B', 'C', 'D', 'SSS']   # EnemyClass の並び（SSS は 12 章のラスボスだけ。最後に足した）
 def dec(s):
     s = s.strip()
     if len(s) >= 2 and s[0] == '"' and s[-1] == '"':

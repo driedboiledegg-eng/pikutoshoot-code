@@ -225,7 +225,16 @@ public static class Chapter2SkillsMenu
                            v.arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArrowHunting); },
             rarity = 2, cost = 12, cooldown = new float[] { 15, 15, 15, 14, 14 }, mp = new[] { 30, 27, 27, 24, 24 },
             baseDamage = new float[] { 9.5f, 11, 11, 12.5f, 12.5f }, attackRef = new float[] { 0.35f, 0.4f, 0.4f, 0.44f, 0.44f },
-            enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 15, firstUse = 4, steal = 0.15f },   // ★ 2026-12-15 9 → 15（実機で多すぎた。×1.7）
+            enemies = new string[0], enemyCooldown = 15, firstUse = 4, steal = 0.15f },   // ★ 2026-12-25 浅瀬の弓長は渡らずの縄に替えた（矢雨は 11 章の英霊の弓兵が使う）
+        // ★ 2026-12-25 新しい：線を引いて「通さない縄」を張る（浅瀬の弓長。矢雨の代わり）。数字は【仮】
+        new Def { type = SkillType.NoCrossRope, file = "NoCrossRope", name = "渡らずの縄", component = typeof(NoCrossRopeSkill),
+            flavor = "浅瀬に渡された、境の縄。断りなく越えた者を、縄は離さない。",
+            description = "指で引いた線の両端に矢が刺さり、間に光の縄が張られる。触れた敵は縄に取られて動けず、何度か触れると縄が締まって弾ける（触れた回数が多いほど強い）。敵が使うと、こちらの武器の輪に縄を掛け、越える武器を引っかけて鈍らせる",
+            levels = new[] { "", "威力アップ・MP 27", "触れる回数 4 まで・縛る時間が長く", "威力アップ・MP 24・CT 14", "縄が長くもつ" },
+            setup = s => { NoCrossRopeSkill r = (NoCrossRopeSkill)s; r.color = new Color(0.53f, 0.95f, 0.9f, 1f); },
+            rarity = 2, cost = 12, cooldown = new float[] { 15, 15, 15, 14, 14 }, mp = new[] { 30, 27, 27, 24, 24 },
+            baseDamage = new float[] { 10, 11.5f, 11.5f, 13, 13 }, attackRef = new float[] { 0.38f, 0.43f, 0.43f, 0.47f, 0.47f },
+            enemies = new[] { "浅瀬の弓長" }, enemyCooldown = 15, firstUse = 4, steal = 0.15f },
         // ★ 2026-11-14 作り直し（§3 型B「常時の相棒」）：常時。鷹がずっと結晶の上にいて、武器の輪の外の一番近い敵をつつく（狼の HP の 1〜1.4 割）。受けるダメージ up はやめた
         new Def { type = SkillType.HawkCall, file = "HawkCall", name = "鷹の呼び声", component = typeof(HawkGuardSkill),
             description = "常時：相棒の鷹が結晶の上にいて、武器の届かない一番近い敵へ小さく急降下してつつく。Lv3 でとどめを刺すと MP が戻る、Lv5 で 2 羽（敵が使うと鷹を呼ぶ）",

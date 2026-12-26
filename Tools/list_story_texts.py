@@ -3,7 +3,7 @@
 # チュートリアルとストーリー演出を話す専用チャット（docs/TUTORIAL_STORY_CHAT_PROMPT.md）に、プロンプトと一緒に渡す
 import os, re, glob, json, statistics
 RAR = ['C', 'R', 'SR', 'SSR', 'UR']
-CLS = ['S', 'A', 'B', 'C', 'D']
+CLS = ['S', 'A', 'B', 'C', 'D', 'SSS']   # EnemyClass の並び（SSS は 12 章のラスボスだけ。最後に足した）
 def dec(s):
     s = s.strip()
     if len(s) >= 2 and s[0] == '"' and s[-1] == '"':

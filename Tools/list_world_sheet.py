@@ -7,7 +7,7 @@ src = open('Tools/list_enemy_roles.py', encoding='utf-8').read()
 exec(src.split('def is_boss')[0])          # by_guid・skills・weapon()・enemy()・read/top/cell など（敵の一覧と同じ読み方）
 def cellx(s): return (s or '').replace('|', '／').replace('\n', ' ').strip() or '—'
 def is_boss(e): return e['cls'] in (0, 1) or (e['cls'] == 2 and e['hp'] >= 200)
-CLS = ['S', 'A', 'B', 'C', 'D']
+CLS = ['S', 'A', 'B', 'C', 'D', 'SSS']   # EnemyClass の並び（SSS は 12 章のラスボスだけ。最後に足した）
 MELEE = ['振り抜き', '突き', '叩きつけ', '押し出し', '以前の動き', '薙ぎ払い']
 RANGED = ['引き絞る', '投げる', '念じる', '反動', '以前の動き', '投石紐']
 
