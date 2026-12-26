@@ -23,13 +23,17 @@ for t,h in((0,11),(15,13),(31,15)):z+=h*np.clip((e-t)/1.6,0,1)
 z=nd.gaussian_filter(z,(1.2,1.0));rough=(a2.f(X/13,J/16,2)-.5);z+=np.where(e>2,rough*2.2,0)
 r=np.hypot(X-PX,J-cy);disc=r<RX
 z=np.where((r<RX+7)&(e<2),np.clip((RX+7-r)/2,0,1)*2.2,z)   # 紋様の石の台は少し高い
+fl=lambda x:PY-20-(x-PX)*.30+(a1.f(np.asarray(x,float)/26,np.asarray(x,float)*0+7.7,3)-.5)*26   # 断層の線（画面の y）
+UP,SL=11,12                            # 持ち上がった高さ・横のずれ
+far=SY<fl(X);z=z+np.where(far&(e<2),UP,0)+np.where(far&(e>=2),UP*.7,0)
 pool=lambda x,y,a,b:1-((X-x)/a)**2-((SY-y)/b)**2+(a3.f(X/9,J/12,3)-.5)*.9
 PO=np.maximum.reduce([pool(170,98,30,15),pool(48,176,24,11),pool(56,452,34,15),pool(196,392,20,10)]);pw=(PO>.35)&(e<0)&(r>RX+12)
 # ── 石柱（奥行きの順は後で並べる）：角度・高さ・半径・傾き
-PIL=[(-100,74,10,(3,0)),(-52,96,10.5,(0,0)),(-12,30,11,(0,0)),(30,30,10,(0,0)),(150,24,10.5,(0,0)),(192,86,10,(-2,0))]
+PIL=[(-100,74,10,(9,0)),(-52,96,10.5,(11,0)),(-12,30,11,(3,0)),(30,30,10,(-2,0)),(150,24,10.5,(-2,0)),(186,86,10,(-9,0))]   # 奥の半分は右へ、手前の半分は左へ傾く
 pos=[(PX+math.cos(math.radians(a))*(RX+13),cy+math.sin(math.radians(a))*(RX+13)) for a,*_ in PIL]
+pz=[UP if y*GY-40<float(fl(x)) else 0 for x,y in pos];pos=[(x+(SL*.6 if u else 0),y) for (x,y),u in zip(pos,pz)]
 zs=z.copy()
-for (x,y),(_,h,q,_t) in zip(pos,PIL):zs=np.where(np.hypot(X-x,J-y)<q,h,zs)
+for (x,y),(_,h,q,_t) in zip(pos,PIL):zs=np.where(np.hypot(X-x,J-y)<q,h+z,zs)
 # ── 影：光は左の手前から（右の奥へ伸びる）
 lx,ly,lz=.52,-.38,.60;sh=np.zeros((D,W))
 for s in range(2,130,2):
@@ -46,6 +50,9 @@ k=np.clip((sand-.44)*7+(a4.f(X/4,J/5,2)-.5)*1.6,0,1);k=np.where(e>0,0,k);v=base*
 v+= (a3.f(X/60,J/80,3)-.5)*46                                       # 大きな塊の明るさ
 v=np.where(e>1,108+np.clip(z,0,40)*.95+(l-l.mean())*.34+rough*30,v)  # 岩棚の上
 gz=np.gradient(nd.gaussian_filter(z,.8));v+=np.clip((-gz[1]*0+gz[1]*1.0-gz[0]*.4)*9,-26,30)*(e>-3)
+tl=np.zeros((D,W),bool)
+for t_ in(5,17,31):tl|=(np.abs(z-t_-(a1.f(X/20,J/20,2)-.5)*3)<1.1)&(np.hypot(gz[0],gz[1])>.45)&(e>-2)
+v=np.where(tl,np.maximum(v+34,150),v)
 hue=np.array([.98,.99,.98])*(1-k[...,None])+np.array([1.09,1.0,.86])*k[...,None]
 rock=e>0;hue[rock]=np.array([.96,1.0,.97])
 col=v[...,None]*hue
@@ -54,8 +61,22 @@ s=Image.open(R+'ArtSource/raw/seal/seal_circle.png').convert('RGB');q=np.array(s
 al=nd.binary_erosion(~mg,iterations=2);al=nd.binary_opening(al,iterations=3)
 q=np.dstack([q*al[...,None],al*255.]);n=int(RX*2.36)
 s=np.array(Image.fromarray(q.astype('uint8')).resize((n,int(n*q.shape[0]/q.shape[1])),Image.BOX)).astype(float);aa=s[...,3]/255;s=s[...,:3]/np.maximum(aa,.05)[...,None]
-y0=int(cy-s.shape[0]/2);x0=int(PX-n/2);p=col[y0:y0+s.shape[0],x0:x0+n];sl=(s@np.array([.3,.59,.11]))[...,None]
+y0=int(cy-s.shape[0]/2);x0=int(PX-n/2);S0,A0=s.copy(),aa.copy();fm=far[y0:y0+s.shape[0],np.clip(np.arange(x0,x0+n),0,W-1)]
+s=np.where(fm[...,None],np.roll(S0,SL,1),S0);aa=np.where(fm,np.roll(A0,SL,1),A0)
+p=col[y0:y0+s.shape[0],x0:x0+n];sl=(s@np.array([.3,.59,.11]))[...,None]
 cxs=max(0,-x0);t=np.clip(68+sl*.62+(s-sl)*.3,0,200);m=(aa>.55)[...,None];h_,w_=p.shape[:2];p[:]=np.where(m[:h_,:w_],t[:h_,:w_],p)
+ck=np.zeros((D,W));cr_=np.random.RandomState(8)
+def crack(x,y,an,L_,w0,dep=0):   # 折れ線で進み、先ほど細い。途中で枝分かれ
+    a0=an;n=0
+    while n<L_:
+        an=a0+(cr_.rand()-.5)*1.9;st=4+cr_.randint(7)
+        for _ in range(st):
+            x+=math.cos(an)*.8;y+=math.sin(an)*1.2;w_=max(.55,w0*(1-n/L_));m=(np.abs(X-x)<w_)&(np.abs(J-y)<w_*1.2);ck[m]=1;n+=1
+        if dep<1 and cr_.rand()<.3:crack(x,y,a0+(1 if cr_.rand()<.5 else -1)*(.7+cr_.rand()*.5),L_*.35,w0*.6,1)
+G=lambda sy:(sy+40)/GY
+for sx_,off,an,L_ in((66,-3,-1.95,75),(138,-3,-1.2,90),(40,3,1.5,60),(182,4,1.35,70)):crack(float(sx_),G(float(fl(sx_))+off),an,L_,1.5)   # 断層から
+crack(30.,G(372.),.35,80,1.3);crack(200.,G(330.),2.7,60,1.2);crack(196.,G(40.),2.6,70,1.2)                                       # 岩棚のすそから
+ck=(ck>0)&(e<0)&(r>RX*.62);lip=nd.shift(ck,(-2,-1),order=0)&~ck;col[lip]*=1.12;col[ck]*=.46
 # 潮だまり：空の月明かりを映す
 col[pw]=np.array([112,122,122]);rim=nd.binary_dilation(pw,iterations=2)&~pw;col[rim]*=1.14
 deep=(PO>.75)&pw;col[deep]=np.array([90,100,102]);gl=pw&(np.abs(((SY*1.0+X*.2)%9)-4)<.6)&(a2(X/9,J/5)>.55);col[gl]=np.array([210,214,205])
@@ -74,7 +95,7 @@ def project():
         a=np.round(sy[j]).astype(int);b=np.round(sy[j+1]).astype(int);n=np.maximum(b-a,1);face=drop[j]
         for q in range(int(n.max())):
             yy=a+q;ok=(q<n)&(yy>=0)&(yy<H+120);f=face
-            strat=.66+.20*(a1((xs+.5)/26,(yy-60.)/4.)>.52)
+            hb=((yy-60.)+xs*.16+(a1.f((xs+.5)/30,np.full(W,2.2),2)-.5)*12)%13;strat=np.where(hb<2.2,1.08,np.where(hb<7,.72,.54))
             c=np.where(f[:,None],top[j]*strat[:,None]*.82,top[j]);im[yy[ok],xs[ok]]=c[ok]
     return im[60:60+H]
 im=project()
@@ -93,6 +114,9 @@ def pillar(h,q,tilt,seed):
     a=v.out(lines=False);al=a[...,3:]/255;b=np.dstack([a[...,:3]*al,a[...,3:]]).reshape(hh,k,w,k,4).mean((1,3));t=np.maximum(b[...,3:]/255,.02);c=b[...,:3]/t
     xx,yy=np.meshgrid(np.arange(w)+.5,np.arange(hh)+.5);nz=a2.f(xx/4+seed*9,yy/6,3)-.5;cr=np.abs(a3.f(xx/9+seed*5,yy/15,2)-.5)<.022
     c=c*(1+nz[...,None]*.5);c[cr]*=.62;m=b[...,3]>120
+    ht_=(hh-18-yy)/HZ;wob_=(a1.f(xx/9+seed,yy*0+1.5,2)-.5)*5
+    for t_ in(24,40):c=np.where((np.abs(ht_+wob_-t_)<1.3)[...,None]&(ht_<h-10)[...,None],np.minimum(c+46,215),c)
+    bn=(a3.f(xx/6+seed*3,yy/5,2)>.55)&(a4(xx/1.3,yy/1.3)>.38)&(ht_+wob_<22)&(ht_>1);c[bn]=np.minimum(c[bn]*.6+66,170);c[nd.shift(bn,(1,0),order=0)&~bn&(ht_<20)]*=.72
     lum=np.round((c@np.array([.3,.59,.11]))/12)*12;c=np.dstack([lum]*3)*np.array([1.,.99,.95]);out=light(c,np.clip(lum/175-.02,0,1))
     ed=m&~nd.binary_erosion(m);out[ed]*=.55
     return np.dstack([out,m*255.]),(w//2,hh-18),(tp[0]*.64,tp[1]*.64,h*.64)
@@ -108,14 +132,14 @@ scr=lambda x,y,h=0:(x,y*GY-40-h*HZ)
 def sag(p,q,s,n=40):t=np.linspace(0,1,n)[:,None];p,q=np.array(p),np.array(q);c=p*(1-t)+q*t;c[:,1]+=(4*t*(1-t)*s)[:,0];return c
 def props(im,ch=True):
     P=[pillar(h,q,t,i+3) for i,(a,h,q,t) in enumerate(PIL)];anc=[]
-    for (x,y),(a,o,t) in zip(pos,P):anc.append(scr(x+t[0],y-t[1],t[2]))
+    for (x,y),(a,o,t) in zip(pos,P):anc.append(scr(x+t[0],y-t[1],t[2]+pz[len(anc)]))
     order=sorted(range(6),key=lambda i:pos[i][1]);hang=[(5,0,20),(0,1,16),(1,2,12),(5,4,10)]
     def lay():
         for i,e_ in((1,(16,-10)),(5,(-22,4)),(3,(26,16))):   # 真ん中へ伸びて、切れた鎖（床に落ちている）
-            x,y=pos[i];q=np.array(scr(x,y));c=np.array([PX+e_[0],PY+e_[1]]);t=np.linspace(0,1,50)[:,None];pt=q*(1-t)+c*t;pt[:,0]+=np.sin(t[:,0]*7+i)*5;pt[:,1]+=np.cos(t[:,0]*5+i)*3;chain(im,pt[6:],i,True)
+            x,y=pos[i];q=np.array(scr(x,y,pz[i]));c=np.array([PX+e_[0],PY+e_[1]]);t=np.linspace(0,1,50)[:,None];pt=q*(1-t)+c*t;pt[:,0]+=np.sin(t[:,0]*7+i)*5;pt[:,1]+=np.cos(t[:,0]*5+i)*3;chain(im,pt[6:],i,True)
     lay()
     for i in order:
-        a,o,_=P[i];x,y=scr(*pos[i]);paste(im,a,x-o[0],y-o[1])
+        a,o,_=P[i];x,y=scr(*pos[i],pz[i]);paste(im,a,x-o[0],y-o[1])
         for p,q,s in hang:
             if max(pos[p][1],pos[q][1])==pos[i][1]:chain(im,sag(anc[p],anc[q],s))
     return im
@@ -124,7 +148,7 @@ def small(im):   # 仮の小物（今ある絵を縮めて、夜の色に）
         i=Image.open(R+'Assets/assets/objects_seal/'+n+'_00.png').convert('RGBA');i=i.transpose(0) if f else i;h=round(i.height*w/i.width);a=np.array(i.resize((w,h),Image.BOX)).astype(float);l=(a[...,:3]@np.array([.3,.59,.11]))[...,None]
         c=(l+(a[...,:3]-l)*.3)*.86+16;a[...,:3]=light(c,np.full(c.shape[:2],k));a[...,3]=(a[...,3]>120)*255
         yy,xx=np.mgrid[0:H,0:W];m=np.hypot((xx-x-3)/(w*.5),(yy-y+3)/(w*.17+1))<1;im[m]*=.66;paste(im,a,x-w/2,y-h)
-    for q in(('barnacle_rock',40,18,128),('coral',22,46,98),('barnacle_rock',36,204,196,1),('coral',20,186,176,1),('driftwood',46,62,196),('fish_skeleton',30,168,424),('barnacle_rock',40,26,440),('coral',18,206,448,1),('pillar_fallen',0,0,0)):
+    for q in(('barnacle_rock',40,18,128),('coral',22,46,98),('barnacle_rock',36,204,196,1),('coral',20,186,176,1),('driftwood',46,62,196),('fish_skeleton',30,164,430),('barnacle_rock',40,26,440),('coral',18,206,448,1),('pillar_fallen',0,0,0)):
         if q[1]:o(*q)
     return im
 def glow(im,x,y,r,c,a):
@@ -147,6 +171,6 @@ if __name__=='__main__':
     for x,y,fl in ps[2:4]:villager(f,x,y,1.,fl)
     f=np.clip(f,0,255)
     fig=b.copy();hero(fig);fig=np.clip(fig,0,255);K=3;F=ImageFont.truetype('/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc',26)
-    gr=np.dstack([f@np.array([.3,.59,.11])]*3);o=Image.new('RGB',(W*K*3+40,H*K+56),(20,20,28));d=ImageDraw.Draw(o)
-    for i,(n,a) in enumerate((('始まり',fig),('囲まれる場面（敵は仮）',f),('白黒',gr))):x=i*(W*K+20);o.paste(Image.fromarray(a.astype('uint8')).resize((W*K,H*K),0),(x,56));d.text((x+8,10),n,font=F,fill=(235,235,245))
-    o.save(O+'check.png');print(o.size,'平均の明るさ',gr.mean()/255)
+    old=Image.open(O+'check_v1.png').crop((0,56,W*K,56+H*K));gr=np.dstack([f@np.array([.3,.59,.11])]*3);Image.fromarray(gr.astype('uint8')).resize((W*2,H*2),0).save(O+'gray.png');o=Image.new('RGB',(W*K*3+40,H*K+56),(20,20,28));d=ImageDraw.Draw(o)
+    for i,(n,a) in enumerate((('前回',np.array(old.resize((W,H),0))),('今回：地震で割れて持ち上がった遺跡',fig),('囲まれる場面（敵は仮）',f))):x=i*(W*K+20);o.paste(Image.fromarray(a.astype('uint8')).resize((W*K,H*K),0),(x,56));d.text((x+8,10),n,font=F,fill=(235,235,245))
+    o.save(O+'check_v2.png');print(o.size,'平均の明るさ',gr.mean()/255)
