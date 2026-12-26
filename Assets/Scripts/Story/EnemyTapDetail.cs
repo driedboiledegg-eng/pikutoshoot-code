@@ -297,20 +297,11 @@ public class EnemyTapDetail : MonoBehaviour
         SlowMotion.Release(this);
     }
 
-    // 札の下の辺：左下の操作のボタン（速さ・自動・見え方）と、スキルの札の並びより上
+    // 札の下の辺：スキルのボタンと、自分の板より上
     void PlaceCard()
     {
         RectTransform parent = card.parent as RectTransform;
         float screenY = Mathf.Max(SelectionFocus.LaneTopScreenY(), HPBarUI.PanelTopScreenY);
-        foreach (string n in new[] { "HudZoomButton", "HudAutoButton", "HudSpeedButton" })
-        {
-            GameObject b = GameObject.Find(n);
-            if (b == null || !(b.transform is RectTransform br)) continue;
-            Canvas bc = br.GetComponentInParent<Canvas>();
-            Camera bcam = bc != null && bc.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? bc.rootCanvas.worldCamera : null;
-            br.GetWorldCorners(corners);
-            screenY = Mathf.Max(screenY, RectTransformUtility.WorldToScreenPoint(bcam, corners[1]).y);
-        }
         float y = 420f;
         if (screenY > 0f && parent != null)
         {

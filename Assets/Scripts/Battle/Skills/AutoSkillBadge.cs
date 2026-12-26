@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 
 // ★ 自動で発動するスキル（黒羽の群れ・脱兎など）の小さな印（2026-10-22）
-//   カードの列には入れず、列の左上に小さく並べる。「動いている」ことと、クールタイムだけ見せる
+//   ボタンの列には入れず、HP の板の上に小さく並べる。「動いている」ことと、クールタイムだけ見せる
 public class AutoSkillBadge : MonoBehaviour
 {
     SkillBase skill;
@@ -46,35 +46,22 @@ public class AutoSkillBadge : MonoBehaviour
         root.sizeDelta = new Vector2(size, size);
         AutoSkillBadge b = root.gameObject.AddComponent<AutoSkillBadge>();
         b.skill = skill;
-        if (HPBarUI.AutoRow != null) AddSocket(root);
 
-        // ★ 2026-11-26：スキルの札と同じ枠（コードで描く。ふちの色＝レアリティ、中は暗い面）を小さくした形。SSR・UR は光も同じ
-        int rarity = data != null ? Mathf.Clamp(data.rarity, 0, 4) : 0;
-        RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
-        Image frame = UITheme.NewPanel(root, Color.white, "Frame");
+        // ★ 2026-12-26 触って撃つ物ではないので、丸ではなく小さな四角。名前は押した時の詳細で見る
+        Image frame = BattleSkin.Picture(root, BattleSkin.Board(23, 23), "Frame");
         UITheme.Stretch(frame.rectTransform);
-        RarityFrames.Card(frame, rarity);
-        CardShine.Attach(frame.rectTransform, rarity);
 
-        b.icon = UITheme.NewPanel(root, Color.white, "Icon");
-        b.icon.sprite = data != null ? data.iconSprite : null;
-        b.icon.type = Image.Type.Simple;
+        b.icon = BattleSkin.Picture(root, data != null ? data.iconSprite : null, "Icon");
         b.icon.preserveAspect = true;
         b.icon.enabled = b.icon.sprite != null;
-        RarityFrames.AnchorTo(b.icon.rectTransform, layout.window, 4f);
+        UITheme.Stretch(b.icon.rectTransform, 9f, 9f, 9f, 9f);
 
-        b.shade = UITheme.NewPanel(root, new Color(0f, 0f, 0f, 0.6f), "Shade");
-        b.shade.sprite = Pix.Get(Pix.Shape.Flat);   // 塗り（Filled）は絵が無いと効かない
+        b.shade = BattleSkin.Picture(root, BattleSkin.White, "Shade");
+        b.shade.color = new Color(0f, 0f, 0f, 0.6f);
         b.shade.type = Image.Type.Filled;
         b.shade.fillMethod = Image.FillMethod.Radial360;
         b.shade.fillOrigin = (int)Image.Origin360.Top;
-        RarityFrames.AnchorTo(b.shade.rectTransform, layout.window, 2f);
-
-        // 名前の帯に短い名前
-        TextMeshProUGUI n = UITheme.NewText(root, skill.skillName, 18f, UITheme.Text, TextAlignmentOptions.Center, "Name");
-        n.enableAutoSizing = true; n.fontSizeMin = 12f; n.fontSizeMax = UITheme.Readable(24f);
-        n.textWrappingMode = TextWrappingModes.NoWrap;
-        RarityFrames.AnchorTo(n.rectTransform, layout.name, 2f);
+        UITheme.Stretch(b.shade.rectTransform, 8f, 8f, 8f, 8f);
 
         if (b.icon.sprite == null)
         {
@@ -84,7 +71,7 @@ public class AutoSkillBadge : MonoBehaviour
         }
 
         // 止めている時の印
-        b.offMark = UITheme.NewText(root, "停止", 34f, Color.white, TextAlignmentOptions.Center, "Off");
+        b.offMark = UITheme.NewText(root, "停止", 30f, Color.white, TextAlignmentOptions.Center, "Off");
         b.offMark.fontStyle = FontStyles.Bold;
         TextOutline.Set(b.offMark, 0.25f, new Color32(60, 10, 8, 255));
         UITheme.Stretch(b.offMark.rectTransform);
@@ -104,17 +91,6 @@ public class AutoSkillBadge : MonoBehaviour
         });
         foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = g == hit;
         b.Refresh();
-
-        // 「自動」の印（右上の角。暗い丸の上に水色の印）
-        Image gear = UITheme.NewPanel(root, UITheme.FillSunken, "Auto");
-        gear.sprite = Pix.Disc; gear.type = Image.Type.Simple;
-        RectTransform gr = gear.rectTransform;
-        gr.anchorMin = gr.anchorMax = new Vector2(1f, 1f);
-        gr.pivot = new Vector2(0.72f, 0.72f);
-        gr.sizeDelta = new Vector2(44f, 44f);
-        Image mark = UIArt.Icon(gr, RarityFrames.AutoMark, "Mark");
-        mark.color = UITheme.Cyan;
-        UITheme.Stretch(mark.rectTransform, 7f, 7f, 7f, 7f);
     }
 
     // ★ 最初の印（0章③の説明で、光らせて押させる）
@@ -187,30 +163,9 @@ public class AutoSkillBadge : MonoBehaviour
         return leader == this ? fastest : null;
     }
 
-    // ★ 2026-10-31 専用エリアでは、印の後ろに真鍮のメダルの受けを敷く。発動した時は緑に光る版
-    Image socket;
-    static Sprite socketNormal, socketOn;
-    public static void AddSocket(RectTransform root)
-    {
-        if (root == null || root.Find("Socket") != null) return;
-        if (socketNormal == null) { socketNormal = UIArt.Get("HUD/Console/auto_socket"); socketOn = UIArt.Get("HUD/Console/auto_socket_on"); }
-        if (socketNormal == null) return;
-        Image s = UIArt.Icon(root, socketNormal, "Socket");
-        s.preserveAspect = true;
-        UITheme.Stretch(s.rectTransform, -10f, -10f, -10f, -10f);
-        s.transform.SetAsFirstSibling();
-        AutoSkillBadge b = root.GetComponent<AutoSkillBadge>();
-        if (b != null) b.socket = s;
-    }
-
     void Update()
     {
         if (skill == null) { Destroy(gameObject); return; }
-        if (socket != null)
-        {
-            Sprite want = pulse > 0.05f && socketOn != null ? socketOn : socketNormal;
-            if (socket.sprite != want) socket.sprite = want;
-        }
         SkillBase shownSkill = Shown(out int count);
         bool visible = shownSkill != null;
         if (layoutElement == null) layoutElement = gameObject.AddComponent<LayoutElement>();
@@ -267,8 +222,8 @@ public class AutoSkillBadge : MonoBehaviour
                 string want = soon ? left.ToString("F1") : Mathf.CeilToInt(left).ToString();
                 if (cdText.text != want) cdText.text = want;
                 float bright = Mathf.Max(soon ? 1f : 0f, pulse);
-                cdText.fontSizeMax = Mathf.Lerp(30f, 46f, bright);
-                cdText.color = Color.Lerp(new Color(0.78f, 0.76f, 0.72f, 0.6f), Color.white, bright);
+                cdText.fontSizeMax = Mathf.Lerp(34f, 46f, bright);
+                cdText.color = Color.Lerp(new Color(0.86f, 0.85f, 0.8f, 0.85f), Color.white, bright);
             }
         }
         if (icon != null && !skill.AutoOff)

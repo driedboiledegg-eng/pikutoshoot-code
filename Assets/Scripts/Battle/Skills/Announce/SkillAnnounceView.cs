@@ -48,17 +48,18 @@ public class SkillAnnounceView : MonoBehaviour
             CardFlash.Play(slot);
             Vector2 from = UiToCanvas(slot);
             float size = Mathf.Max(slot.rect.width, slot.rect.height) * SlotScale(slot);
-            StartCoroutine(SlotRing(from, size, c));
+            StartCoroutine(SlotRing(from, size, c, slot.GetComponent<SkillButtonUI>() != null));
             Dots(from, c, 6, 70f);
             yield return Streak(from, () => WorldToCanvas(caster != null ? caster.position + Vector3.up * 0.15f : Vector3.zero), c);
         }
         if (caster != null) PlayerFlash(caster, c);
     }
 
-    // 枠のまわりに、四角い光の縁が広がって消える
-    IEnumerator SlotRing(Vector2 at, float size, Color c)
+    // 枠のまわりに、光の縁が広がって消える（丸いボタンは丸く）
+    IEnumerator SlotRing(Vector2 at, float size, Color c, bool round)
     {
         Image r = Pix.Box(root, Pix.Shape.OutlineThick, c, "SlotRing");
+        if (round) { PixFit fit = r.GetComponent<PixFit>(); if (fit != null) Destroy(fit); r.sprite = Pix.OrbitRing(51, 0); r.type = Image.Type.Simple; }
         RectTransform rt = r.rectTransform;
         rt.anchoredPosition = at;
         for (float t = 0f; t < 0.3f && r != null; t += Time.unscaledDeltaTime)

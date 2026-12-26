@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-12-25 2章：渡らずの縄（浅瀬の弓長。矢雨から替えた）　ドラッグ・「通さない線」を引く
+// ★ 2026-12-25 2章：渡らずの縄（浅瀬の弓長。矢雨から替えた）　狙った所に「通さない線」を張る
 //   浅瀬に渡された境の縄。越えようとした物は縄に取られる
-//   自分：指で線を引く → 足元に境の陣 → 矢が 2 本、線の両端に刺さって杭になり、間に縄が走る
+//   自分：狙った所に → 足元に境の陣 → 矢が 2 本、線の両端に刺さって杭になり、間に縄が走る
 //         縄に触れた敵は縄が巻き付いて動けない＋小ダメージ・結び布が 1 つ。布がそろうか時間が来ると縄が締まって弾ける（布が多いほど強い）
 //   敵：プレイヤーは動けないので、武器の輪に横から縄を掛ける。武器が縄を越えるたびに引っかかって鈍り、布が 1 つ。布がそろうと縄が切れる
 //       縄がある間に、弓長が狙いすました矢を 1 本。弓長をすくませるか倒すと縄は切れる（構えの間ならやめる）
@@ -49,8 +49,8 @@ public class NoCrossRopeSkill : DragSkillBase
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
     Color Tone => IsEnemyCast ? enemyColor : color;
 
-    // ─── 狙い：指を置いた所から今の指まで（短い時は、そこを真ん中にした横の線）───
-    Vector3 dragA, lineA, lineB; bool aimed;
+    // ─── 狙い ───
+    Vector3 lineA, lineB; bool aimed;
     SpriteRenderer aimLine, endA, endB;
 
     void Line(Vector3 a, Vector3 b, out Vector3 oa, out Vector3 ob)
@@ -94,8 +94,10 @@ public class NoCrossRopeSkill : DragSkillBase
     const float PegScale = 1.8f;
     const float PegDrop = 0.52f;   // 縄を結ぶ所から、杭の先（地面）まで
 
-    protected override void OnDragStarted(Vector2 s) { dragA = ScreenToWorld(s); Line(dragA, dragA, out lineA, out lineB); ShowLine(true); }
-    protected override void OnDragging(Vector2 s) { Line(dragA, ScreenToWorld(s), out lineA, out lineB); ShowLine(true); }
+    // ★ 2026-12-26 スキルは「ボタンからすべらせて狙う」になったので、線は引かず、狙った所を真ん中に横いっぱいへ張る
+    void Across(Vector2 s) { Vector3 c = Clamp(ScreenToWorld(s)); float half = maxLength * Engrave.RangeMul * 0.5f; Line(c + Vector3.left * half, c + Vector3.right * half, out lineA, out lineB); ShowLine(true); }
+    protected override void OnDragStarted(Vector2 s) => Across(s);
+    protected override void OnDragging(Vector2 s) => Across(s);
     protected override void OnDragEnded(Vector2 direction)
     {
         if (aimLine == null || !aimLine.gameObject.activeSelf) Line(dragWorld, dragWorld, out lineA, out lineB);   // タップで使った時

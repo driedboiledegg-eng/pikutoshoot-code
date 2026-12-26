@@ -81,6 +81,15 @@ public static class GameSettings
     public static bool HandFreeScroll => false;
     public static int CooldownPlacement => 1;   // 1＝その場に同じ大きさで残す
 
+    // ★ 2026-12-26：利き手。左なら、戦闘のスキルのボタンと HP の板の左右を入れ替える
+    public static readonly string[] HandNames = { "右", "左" };
+    const string LeftHandKey = "settings.leftHand";
+    public static bool LeftHand
+    {
+        get => PlayerPrefs.GetInt(LeftHandKey, 0) == 1;
+        set { PlayerPrefs.SetInt(LeftHandKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
     // ★ 2026-10-26：自動スキルの印の出し方。0＝全部出す／1＝同じスキルは1つにまとめる（いちばん早く戻る物の時間を出す）／2＝出さない
     public static readonly string[] AutoSkillIconNames = { "全部", "まとめる", "隠す" };
     const string AutoSkillIconKey = "settings.autoSkillIcon";

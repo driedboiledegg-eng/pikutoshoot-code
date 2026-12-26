@@ -25,8 +25,10 @@ public class CardFlash : MonoBehaviour
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(-6f, -6f); rt.offsetMax = new Vector2(6f, 6f);
             f = g.AddComponent<CardFlash>();
-            f.face = NewImage(rt, "Face", GeneratedSprites.RoundedRect);
-            f.edge = NewImage(rt, "Edge", GeneratedSprites.RoundedRectOutline);
+            bool round = card.GetComponent<SkillButtonUI>() != null;
+            f.face = NewImage(rt, "Face", round ? BattleSkin.WhiteDisc : GeneratedSprites.RoundedRect);
+            f.edge = NewImage(rt, "Edge", round ? Pix.OrbitRing(48, 0) : GeneratedSprites.RoundedRectOutline);
+            if (round) f.face.type = f.edge.type = Image.Type.Simple;
         }
         f.transform.SetAsLastSibling();
         f.t = 0f;

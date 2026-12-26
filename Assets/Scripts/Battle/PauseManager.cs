@@ -40,11 +40,11 @@ public class PauseManager : MonoBehaviour
         if (pauseButton != null)
         {
             Image pi = pauseButton.GetComponent<Image>();
-            if (pi != null) { Pix.Apply(pi, Pix.Shape.Raised, UITheme.PanelRaised); PixFit.Add(pi); }
+            if (pi != null) { pi.gameObject.AddComponent<PaperSkinned>(); pi.sprite = BattleSkin.Pill(21); pi.type = Image.Type.Simple; pi.color = Color.white; }
             foreach (Transform c in pauseButton.transform) c.gameObject.SetActive(false);
             Image glyph = UIArt.Icon(pauseButton.transform, PixIcons.Get("pause"), "Glyph");
-            glyph.color = UITheme.Text;
-            HomeKit.Center(glyph.rectTransform, 64f, 64f);
+            glyph.color = BattleSkin.Text;
+            HomeKit.Center(glyph.rectTransform, 48f, 48f);
             ButtonPress.Add(pauseButton.gameObject);
             HitPad.Add((RectTransform)pauseButton.transform, 30f, 30f, 14f, 14f);   // ★ 2026-12-07 押せる所を左下へ広げる（右上の角なので外側は画面の外）
         }

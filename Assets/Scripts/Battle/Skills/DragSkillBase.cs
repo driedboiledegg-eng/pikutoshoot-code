@@ -30,10 +30,7 @@ public abstract class DragSkillBase : SkillBase
     }
 
     // ━━━ ★ 2026-10-25 作り直し：指を置いた所を狙う ━━━
-    //   ・選んだだけでは範囲を出さない
-    //   ・指を置いた瞬間、その場所を狙う範囲を出す（プレイヤーから指の方へ）
-    //   ・指を動かすと、動かした分×感度（設定）だけ狙う所が動く。遅れや、急に向きが変わることはない
-    //   ・離すと、その狙いで撃つ（やめる時は、カードの並びの上か、画面の上のキャンセルの置き場で離す）
+    //   ★ 2026-12-26 スキルのボタンを押した時から狙いを出し、すべらせた分×3×感度だけ動かし、離すと撃つ（×で離すとやめる）
     Vector2 aimPoint;
     // ★ 2026-11-14 狙った所（ワールド。幻猪が魔法陣からそこへ突っ込む）。なぞっていない時は使い手から向きへ 4 マス先
     //   ★ 名前が子クラスの aimWorld（光矢の雨など）とぶつかって Unity が「同じ名前の欄」と怒るので dragWorld にし、保存もしない
@@ -52,28 +49,35 @@ public abstract class DragSkillBase : SkillBase
     // 感度：設定の 0〜1 を、指の動きに掛ける倍率 0.4〜1.6 にする（0.5 で指と同じだけ動く）
     static float SensitivityScale => Mathf.Lerp(0.4f, 1.6f, GameSettings.DragSensitivity);
 
-    public void OnDragStart(Vector2 screenPos)
+    // ★ 2026-12-26 狙いは SkillSelectionController が決める（ボタンの上で指を少しすべらせると、敵の方で大きく動く）。ここは決まった所を受け取るだけ
+    //   画面の上の点。AimGain＝指の動きに掛ける倍率（設定の「ドラッグの感度」）
+    public static float AimGain => 3f * SensitivityScale;
+
+    public void AimStart(Vector2 point)
     {
         if (!IsReady) return;
 
         isDragging = true;
-        dragStartPos = screenPos;
-        aimPoint = screenPos;
-        dragWorld = ScreenToWorld(screenPos); dragWorldSet = true;
-        OnDragStarted(screenPos);
+        dragStartPos = PlayerScreenPos();
+        SetAim(point);
+        OnDragStarted(point);
         ShowAimPreview(true);
         UpdateAimPreview(AimDirection());
     }
 
-    public void OnDragUpdate(Vector2 screenPos)
+    public void AimMove(Vector2 point)
     {
         if (!isDragging) return;
 
-        dragEndPos = screenPos;
-        aimPoint = dragStartPos + (screenPos - dragStartPos) * SensitivityScale;
-        dragWorld = ScreenToWorld(aimPoint); dragWorldSet = true;
-        OnDragging(aimPoint);
+        SetAim(point);
+        OnDragging(point);
         UpdateAimPreview(AimDirection());
+    }
+
+    void SetAim(Vector2 point)
+    {
+        dragEndPos = aimPoint = point;
+        dragWorld = ScreenToWorld(point); dragWorldSet = true;
     }
 
     // プレイヤーから狙う所への向き（画面の上で）
@@ -101,26 +105,6 @@ public abstract class DragSkillBase : SkillBase
         }
 
         fireDirection = AimDirection().normalized;
-        OnDragEnded(fireDirection);
-        TryActivate();
-    }
-
-    // ★ 画面をタップして使う時：
-    //   プレイヤーからタップ地点への向きで発動する
-    public void FireTowards(Vector2 screenPos)
-    {
-        if (!IsReady) return;
-
-        Vector2 origin = PlayerScreenPos();
-        Vector2 direction = screenPos - origin;
-        if (direction.sqrMagnitude < 1f) direction = Vector2.up;
-
-        isDragging = false;
-        dragStartPos = origin;
-        dragEndPos = screenPos;
-        fireDirection = direction.normalized;
-        dragWorld = ScreenToWorld(screenPos); dragWorldSet = true;
-
         OnDragEnded(fireDirection);
         TryActivate();
     }

@@ -5,24 +5,12 @@ using TMPro;
 using System.Collections.Generic;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ スキルの「選ぶ → 使う」の2段階を受け持つ
-//
-// 【前の作り】
-//  スキルカードを押した瞬間に発動していたので、
-//  とっさの判断を迫られるうえ、誤爆も多かった。
-//
-// 【新しい作り】
-//  ① カードをタップ → 選択状態になり、ゲームがスローモーションになる
-//  ② スキルの詳細（数値と効果説明）が出る
-//     ★ 2026-10-27：スキルの並びのすぐ上、左下の板（FocusPanel）に書く。いちばん大事な数字（ダメージ・回復）を大きく、
-//       デバフは赤文字。右側にそのスキルを使っていた敵の姿（水色）とアイコンが出る（SelectionFocus）
-//  ③ カード以外の場所をタップ、またはドラッグして離すと発動
-//  ④ 同じカードをもう一度タップすると選択解除
-//  ⑤ ドラッグしてスキルカードの並びの上まで戻して離すと、使わずにやめる（キャンセル）
-//
-// 入力を受ける透明な膜は、ほかのUIより後ろに置く。
-// こうすると、スキルカードやポーズボタンの方が先に反応するので、
-// 「カード以外の場所」だけを拾える。
+// ★ スキルの狙いと説明を受け持つ
+//   ★ 2026-12-26 作り直し（docs/UI_USABILITY_STUDY.md §7）。前は「札を押して選ぶ → 敵の方を押す」の 2 回だった
+//   ① スキルのボタンを押すと、いちばん近い敵に狙いが付く。時間がゆっくりになり、狙いの周りだけ明るく残る
+//   ② 押したまま指をすべらせると、狙いが指の約 3 倍動く（設定「ドラッグの感度」）。敵のそばでは吸い付いて、敵について行く
+//   ③ 離すと使う。ボタンの上の「×」で離すと、使わずにやめる
+//   詳しい説明：使えないボタンの長押し（ShowFull）と、自動スキルの印のタップ（ToggleAutoDetail）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SkillSelectionController : MonoBehaviour
 {
@@ -34,15 +22,8 @@ public class SkillSelectionController : MonoBehaviour
     SkillButtonUI selected;
     Canvas canvas;
 
-    // 入力を受ける透明な膜
+    // 自動スキルの詳細を開いている間、画面のどこかを押すと閉じるための透明な膜
     Image field;
-    Vector2 downPos;
-
-    // ★ ドラッグ中にスキルカードの並びの上へ来たら出す「ここで離すとやめる」
-    const float CancelZonePadding = 24f;   // カードの周りの、キャンセルになる余白（UI の単位）
-    const string CancelHintText = "ここで離すと、やめる";
-    TextMeshProUGUI cancelHint;
-    readonly Vector3[] cardCorners = new Vector3[4];
 
     // スキルの並びの上、左下の詳細の板
     FocusPanel detailPanel;
@@ -89,7 +70,7 @@ public class SkillSelectionController : MonoBehaviour
         return Instance;
     }
 
-    // ★ 2026-10-26：プレイヤーがカードを選んでいる・詳細を開いている間（スキル自動モードは待つ）
+    // ★ 2026-10-26：プレイヤーが狙っている・詳細を開いている間（スキル自動モードは待つ）
     public bool IsHandling => selected != null || autoShown != null;
 
     public static bool IsSelected(SkillButtonUI button)
@@ -141,6 +122,9 @@ public class SkillSelectionController : MonoBehaviour
         detailPanel = FocusPanel.Create(canvasRect, "SkillDetail", PanelHeight);
         detailPanel.SetAccent(FocusPanel.SkillAccent);
         detailRoot = detailPanel.Rect;
+        // ★ 2026-12-26 自機の上に重なるので、演出が透けない板を敷く
+        Image board = BattleSkin.Picture(detailRoot, BattleSkin.Board(178, 110), "Board");
+        UITheme.Stretch(board.rectTransform);
 
         detailRarityPill = UITheme.NewPanel(detailRoot, Color.gray, "RarityPill");
         detailRarityPill.sprite = null;
@@ -182,7 +166,7 @@ public class SkillSelectionController : MonoBehaviour
         br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
         br.pivot = new Vector2(0f, 0f);
         br.sizeDelta = new Vector2(420f, 100f);
-        br.anchoredPosition = new Vector2(26f, -296f);
+        br.anchoredPosition = new Vector2(26f, -312f);
         detailPanel.AddSlam(br);
 
         // 効果（範囲・持続・デバフなど。デバフは赤）
@@ -204,12 +188,12 @@ public class SkillSelectionController : MonoBehaviour
         dr.anchorMin = new Vector2(0f, 0f);
         dr.anchorMax = new Vector2(1f, 0f);
         dr.pivot = new Vector2(0f, 0f);
-        dr.offsetMin = new Vector2(28f, 76f);
-        dr.offsetMax = new Vector2(-FocusPanel.RightPad, 146f);
+        dr.offsetMin = new Vector2(28f, 18f);
+        dr.offsetMax = new Vector2(-FocusPanel.RightPad, 104f);
 
         // 使い方のヒント（いちばん下。自動スキルの時は、右下に切り替えのボタンが出る）
         detailHint = detailPanel.NewText("Hint", 19f, new Color(0.6f, 0.58f, 0.66f), false, TextAlignmentOptions.Left);
-        detailHint.text = "画面をタップ／ドラッグで発動　・　もう一度カードを押すとやめる";
+        detailHint.text = "";
         detailHint.enableAutoSizing = true;
         detailHint.fontSizeMin = 14f;
         detailHint.fontSizeMax = UITheme.Readable(19f);
@@ -233,56 +217,175 @@ public class SkillSelectionController : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 選ぶ・やめる
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    public void Toggle(SkillButtonUI button)
+    // 狙い始める。ほかの指で狙っている・止まっている時は false
+    public bool BeginAim(SkillButtonUI button, Vector2 finger)
     {
-        if (button == null) return;
-
-        if (selected == button) Deselect("もう一度押された");
-        else Select(button);
-    }
-
-    public void Select(SkillButtonUI button)
-    {
-        if (button == null || button.skill == null) return;
+        if (button == null || button.skill == null || selected != null || Stopped) return false;
         if (autoShown != null) CloseAutoDetail();
-
-        // ★ 使えないスキルでも「選ぶ」ことはできる。
-        //   中身を確かめたいだけのこともあるので、
-        //   打てるかどうかは発動の瞬間に見る。
-        // ★ 2026-10-25：別のスキルに選び直した時、前のスキルの狙いの表示（範囲）が出続けていたので消す
-        if (selected != null && selected != button)
-        {
-            DragSkillBase prevDrag = selected.skill as DragSkillBase;
-            if (prevDrag != null) prevDrag.CancelDrag();
-            if (selected.skill != null) selected.skill.ShowAimPreview(false);
-        }
-        if (selected != null) selected.SetSelected(false);
+        HideFull();
 
         selected = button;
         selected.SetSelected(true);
-        // ★ 狙いの補助（範囲・向き）。ドラッグで狙うスキルは、指を置いた時に出す（選んだだけでは出さない）
-        if (selected.skill != null && !(selected.skill is DragSkillBase)) selected.skill.ShowAimPreview(true);
+        fingerFrom = fingerNow = finger;
+        overCancel = false;
+        locked = null;
+        aimFrom = NearestEnemy();
+        aimPoint = aimHome = aimFrom != null ? ScreenOf(aimFrom) : PlayerPoint() + Vector2.up * Screen.height * 0.2f;
+        EnemyTapDetail.CloseIfOpen();
+        SlowMotion.Request(this, slowScale);
 
-        // ★ 先に「発動できる状態」を作る。
-        //   表示側でつまずいても、スキルが打てなくならないように。
-        if (field != null) field.gameObject.SetActive(true);
-        EnterSlowMotion();
+        DragSkillBase drag = selected.skill as DragSkillBase;
+        if (drag != null) { UpdateAim(); drag.AimStart(aimPoint); }
+        else selected.skill.ShowAimPreview(true);
 
-        try
+        try { ShowCompact(button.skill); }
+        catch (System.Exception e) { Debug.LogError("スキルの説明の表示で失敗：" + e); }
+        ShowCancel(true);
+        return true;
+    }
+
+    public void MoveAim(SkillButtonUI button, Vector2 finger)
+    {
+        if (selected != button || button == null) return;
+        fingerNow = finger;
+        bool over = OverCancel(finger);
+        if (over != overCancel) { overCancel = over; Haptics.Light(); }
+    }
+
+    public void EndAim(SkillButtonUI button, Vector2 finger)
+    {
+        if (selected != button || button == null) return;
+        MoveAim(button, finger);
+        SkillBase skill = selected.skill;
+        DragSkillBase drag = skill as DragSkillBase;
+        if (overCancel) { Deselect("× で離した"); return; }
+        if (!selected.CanUseNow()) { Deselect("まだ使えない"); return; }
+        if (drag != null)
         {
-            ShowDetail(button);
+            UpdateAim();
+            drag.AimMove(aimPoint);
+            drag.OnDragEnd(aimPoint);
         }
-        catch (System.Exception e)
+        else skill.TryActivate();
+        Deselect("使った");
+    }
+
+    // ─── 狙う所（画面の点）───
+    const float SnapUnits = 60f, BodyWorld = 0.55f;   // 敵の体のふちから、吸い付く距離（UI の単位）と体の半径（ワールド）
+    Vector2 fingerFrom, fingerNow, aimPoint, aimHome;
+    EnemyController aimFrom, locked;
+    bool overCancel;
+
+    static bool Aimable(EnemyController e) => e != null && e.gameObject.activeInHierarchy && !e.IsDeadNow;
+    static Vector2 ScreenOf(EnemyController e) => Camera.main != null ? (Vector2)Camera.main.WorldToScreenPoint(e.transform.position) : Vector2.zero;
+    static Vector2 PlayerPoint()
+    {
+        Camera c = Camera.main; PlayerController p = PlayerController.Current;
+        return c != null && p != null ? (Vector2)c.WorldToScreenPoint(p.transform.position) : new Vector2(Screen.width * 0.5f, Screen.height * 0.34f);
+    }
+    static bool OnScreen(Vector2 s)
+    {
+        Camera c = Camera.main;
+        return c != null && s.x > 0f && s.y > 0f && s.x < c.pixelWidth && s.y < c.pixelHeight;
+    }
+
+    // 画面に写っている敵のうち、自機にいちばん近い敵
+    static EnemyController NearestEnemy()
+    {
+        EnemyController best = null; float bestD = float.MaxValue; Vector2 me = PlayerPoint();
+        foreach (EnemyController e in EnemyController.Active)
         {
-            Debug.LogError("スキル詳細の表示で失敗：" + e);
-            if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+            if (!Aimable(e)) continue;
+            Vector2 s = ScreenOf(e);
+            float d = (s - me).sqrMagnitude;
+            if (OnScreen(s) && d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+    }
+
+    void UpdateAim()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        if (Aimable(aimFrom)) aimHome = ScreenOf(aimFrom);   // 動いた敵について行く
+        Vector2 p = aimHome + (fingerNow - fingerFrom) * DragSkillBase.AimGain;
+        p.x = Mathf.Clamp(p.x, 0f, cam.pixelWidth); p.y = Mathf.Clamp(p.y, 0f, cam.pixelHeight);
+
+        float reach = SnapUnits * canvas.rootCanvas.scaleFactor + BodyWorld * cam.pixelHeight / (2f * cam.orthographicSize);
+        EnemyController near = null; float nearD = reach;
+        foreach (EnemyController e in EnemyController.Active)
+        {
+            if (!Aimable(e)) continue;
+            float d = Vector2.Distance(ScreenOf(e), p);
+            if (d < nearD) { nearD = d; near = e; }
+        }
+        if (near != locked) { locked = near; if (near != null) Haptics.Light(); }
+        aimPoint = near != null ? ScreenOf(near) : p;
+    }
+
+    // ─── 暗幕と、やめる所 ───
+    Image veil, cancel;
+    float veilA;
+    const float VeilSize = 5200f, CancelReach = 110f;
+
+    void ShowCancel(bool on)
+    {
+        if (!on) { if (cancel != null) cancel.gameObject.SetActive(false); return; }
+        if (cancel == null)
+        {
+            cancel = BattleSkin.Picture(canvas.transform, BattleSkin.RedDisc, "SkillCancel");
+            Image x = BattleSkin.Picture(cancel.transform, PixIcons.Get("close"), "X");
+            x.color = BattleSkin.Text;
+            UITheme.Stretch(x.rectTransform, 38f, 38f, 38f, 38f);
+        }
+        SkillHandLayout hand = selected.GetComponentInParent<SkillHandLayout>();
+        SkillHandLayout.PlaceCorner(cancel.rectTransform, SkillHandLayout.CancelSlot(hand != null ? hand.Count : 5));
+        cancel.rectTransform.sizeDelta = new Vector2(150f, 150f);
+        cancel.transform.SetAsLastSibling();
+        cancel.gameObject.SetActive(true);
+    }
+
+    bool OverCancel(Vector2 finger)
+    {
+        if (cancel == null || !cancel.gameObject.activeSelf) return false;
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(cancel.rectTransform, finger, UiCamera, out Vector2 local) && local.magnitude * cancel.rectTransform.localScale.x < CancelReach;
+    }
+
+    Camera UiCamera => canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+
+    void RefreshVeil()
+    {
+        veilA = Mathf.MoveTowards(veilA, selected != null ? 1f : 0f, Time.unscaledDeltaTime * 7f);
+        if (veil == null)
+        {
+            if (veilA <= 0f) return;
+            veil = BattleSkin.Picture(canvas.transform, BattleSkin.Spot, "SkillVeil");
+            veil.rectTransform.sizeDelta = new Vector2(VeilSize, VeilSize);
+            veil.transform.SetAsFirstSibling();   // 戦場の上、ボタンや板の下
+        }
+        veil.enabled = veilA > 0f;
+        if (!veil.enabled) return;
+        if (selected != null)
+        {
+            Vector2 at = selected.skill is DragSkillBase ? aimPoint : PlayerPoint();
+            RectTransform root = (RectTransform)canvas.transform;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(root, at, UiCamera, out Vector2 local))
+                veil.rectTransform.position = root.TransformPoint(local);
+        }
+        veil.color = new Color(0.02f, 0.04f, 0.06f, 0.5f * veilA);
+        if (cancel != null && cancel.gameObject.activeSelf)
+        {
+            cancel.color = overCancel ? new Color(1f, 0.75f, 0.7f) : Color.white;
+            cancel.rectTransform.localScale = Vector3.one * (overCancel ? 1.18f : 1f);
         }
     }
 
+    static bool Stopped => (PauseManager.Instance != null && PauseManager.Instance.IsPaused)
+        || (ResultManager.Instance != null && ResultManager.Instance.resultPanel != null && ResultManager.Instance.resultPanel.activeInHierarchy);
+
     public void Deselect(string reason = "")
     {
-        ShowCancelHint(false);
-        ShowCancelZone(false, false);
+        ShowCancel(false);
 
         if (selected != null)
         {
@@ -323,196 +426,21 @@ public class SkillSelectionController : MonoBehaviour
 
     void Update()
     {
-        // ★ 2026-10-31 選んでいる間（ドラッグで狙っている間も）、効き目が届く相手を白く点滅させる
-        SkillTargetHighlight.Tick(selected != null ? selected.skill : null);
-
-        // 詳細の帯：ふわっと現れる
-
-        if (selected == null && autoShown != null)
-        {
-            bool stop = (PauseManager.Instance != null && PauseManager.Instance.IsPaused)
-                || (ResultManager.Instance != null && ResultManager.Instance.resultPanel != null
-                    && ResultManager.Instance.resultPanel.activeInHierarchy);
-            if (stop) CloseAutoDetail();
-        }
-        if (selected == null) return;
-
-        // ★ 以前は「timeScaleが0なら解除」にしていたが、
-        //   ほかの処理が一瞬時間をいじっただけでも
-        //   巻き込まれていた。ポーズ画面とリザル画面が
-        //   実際に出ているかだけを見る。
-        bool paused = PauseManager.Instance != null
-            && PauseManager.Instance.IsPaused;
-
-        bool result = ResultManager.Instance != null
-            && ResultManager.Instance.resultPanel != null
-            && ResultManager.Instance.resultPanel.activeInHierarchy;
-
-        if (paused || result)
+        if (Stopped)
         {
             if (autoShown != null) CloseAutoDetail();
-            // 時間は止まっているので、SlowMotion 側は触らずに解除だけする
-            Deselect(paused ? "ポーズ" : "リザル");
+            if (selected != null) Deselect("止まった");   // 時間は止まっているので、SlowMotion 側は触らずに解除だけする
         }
-    }
+        else if (selected != null && (!selected.isActiveAndEnabled || PlayerController.Downed || StageCinematics.BossBusy)) Deselect("狙えなくなった");
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 画面側の入力
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    void OnFieldDown(PointerEventData eventData)
-    {
-        if (selected == null) return;
-
-        downPos = eventData.position;
-
-        DragSkillBase drag = selected.skill as DragSkillBase;
-        if (drag != null) drag.OnDragStart(eventData.position);
-    }
-
-    void OnFieldDrag(PointerEventData eventData)
-    {
-        if (selected == null) return;
-
-        DragSkillBase drag = selected.skill as DragSkillBase;
-        if (drag != null) drag.OnDragUpdate(eventData.position);
-        ShowCancelHint(IsOverSkillCards(eventData.position));
-        // ★ 画面の上に「ここまでドラッグしてキャンセル」の置き場。指が入ると赤く光る
-        if (drag != null && Vector2.Distance(downPos, eventData.position) > 20f)
-            ShowCancelZone(true, IsOverCancelZone(eventData.position));
-    }
-
-    // ━━━ ★ 2026-10-25：画面の上のキャンセルの置き場（手元に戻してキャンセルは気付きにくいため）━━━
-    const float CancelZoneHeight = 0.13f;   // 画面の高さに対する割合（上から）
-    const string CancelZoneText = "ここまでドラッグしてキャンセル";
-    Image cancelZone;
-    TextMeshProUGUI cancelZoneLabel;
-
-    bool IsOverCancelZone(Vector2 screenPos) => screenPos.y >= Screen.height * (1f - CancelZoneHeight);
-
-    void ShowCancelZone(bool show, bool hot)
-    {
-        if (!show)
+        if (selected != null && selected.skill is DragSkillBase drag)
         {
-            if (cancelZone != null) cancelZone.gameObject.SetActive(false);
-            return;
+            UpdateAim();
+            drag.AimMove(aimPoint);
         }
-        if (canvas == null) return;
-        if (cancelZone == null)
-        {
-            cancelZone = UITheme.NewPanel(canvas.transform, new Color(0.1f, 0.02f, 0.02f, 0.55f), "SkillCancelZone");
-            cancelZone.sprite = null;
-            cancelZone.raycastTarget = false;
-            RectTransform r = cancelZone.rectTransform;
-            r.anchorMin = new Vector2(0f, 1f - CancelZoneHeight);
-            r.anchorMax = Vector2.one;
-            r.offsetMin = r.offsetMax = Vector2.zero;
-            cancelZoneLabel = UITheme.NewText(r, "×  " + CancelZoneText, 36f, UITheme.LightText, TextAlignmentOptions.Center, "Label");
-            cancelZoneLabel.outlineWidth = 0.2f;
-            cancelZoneLabel.outlineColor = new Color(0f, 0f, 0f, 1f);
-            cancelZoneLabel.raycastTarget = false;
-            UITheme.Stretch(cancelZoneLabel.rectTransform, 20f, 30f, 20f, 10f);
-        }
-        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f);
-        cancelZone.color = hot ? new Color(0.75f, 0.1f, 0.08f, 0.6f + 0.2f * pulse) : new Color(0.1f, 0.02f, 0.02f, 0.5f);
-        cancelZoneLabel.color = hot ? Color.white : new Color(1f, 0.85f, 0.8f, 0.9f);
-        cancelZone.transform.SetAsLastSibling();
-        cancelZone.gameObject.SetActive(true);
-    }
-
-    void OnFieldUp(PointerEventData eventData)
-    {
-        ShowCancelHint(false);
-        if (selected == null && autoShown != null) { CloseAutoDetail(); return; }   // 自動スキルの詳細は、ほかの場所を押すと閉じる
-        if (selected == null) return;
-
-        SkillBase skill = selected.skill;
-
-        bool inZone = cancelZone != null && cancelZone.gameObject.activeSelf && IsOverCancelZone(eventData.position);
-        ShowCancelZone(false, false);
-
-        // ★ スキルカードの並びの上・画面の上のキャンセルの置き場で離した → 使わずにやめる
-        if (inZone || IsOverSkillCards(eventData.position))
-        {
-            DragSkillBase cancelled = skill as DragSkillBase;
-            if (cancelled != null) cancelled.OnDragEnd(eventData.position, true);
-            Deselect("カードの上で離した（キャンセル）");
-            return;
-        }
-
-        if (!selected.CanUseNow())
-        {
-            Debug.Log("[スキル] " + skill.skillName
-                + " はまだ使えません（クールタイムまたはMP不足）");
-            Deselect("まだ使えない");
-            return;
-        }
-
-        Debug.Log("[スキル] 発動：" + skill.skillName);
-        DragSkillBase drag = skill as DragSkillBase;
-
-        if (drag != null)
-            drag.OnDragEnd(eventData.position, false);   // ★ 指を置いた所（＋動かした分×感度）を狙って撃つ
-        else
-        {
-            skill.TryActivate();
-        }
-
-        Deselect("発動した");
-    }
-
-    // スキルカード（選んだカードと同じ並びのカード）のどれかの上か。カードの周りに少し余白を取る
-    bool IsOverSkillCards(Vector2 screenPos)
-    {
-        if (selected == null || selected.transform.parent == null) return false;
-        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-        float pad = CancelZonePadding * (canvas != null ? canvas.rootCanvas.scaleFactor : 1f);
-        foreach (Transform child in selected.transform.parent)
-        {
-            if (!child.gameObject.activeInHierarchy) continue;
-            RectTransform rt = child as RectTransform;
-            if (rt == null) continue;
-            // カードの四隅を画面の点にして、余白を足した四角の中か調べる
-            rt.GetWorldCorners(cardCorners);
-            Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, cardCorners[0]);
-            Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, cardCorners[2]);
-            if (screenPos.x >= min.x - pad && screenPos.x <= max.x + pad &&
-                screenPos.y >= min.y - pad && screenPos.y <= max.y + pad)
-                return true;
-        }
-        return false;
-    }
-
-    // カードの並びの上に「ここで離すと、やめる」を出す
-    void ShowCancelHint(bool show)
-    {
-        if (!show)
-        {
-            if (cancelHint != null) cancelHint.gameObject.SetActive(false);
-            return;
-        }
-        if (selected == null || canvas == null) return;
-
-        if (cancelHint == null)
-        {
-            cancelHint = UITheme.NewText(canvas.transform, CancelHintText, 34f, UITheme.Text,
-                TextAlignmentOptions.Center, "SkillCancelHint");
-            cancelHint.outlineWidth = 0.2f;
-            cancelHint.outlineColor = new Color(0f, 0f, 0f, 1f);
-            RectTransform hr = cancelHint.rectTransform;
-            hr.sizeDelta = new Vector2(600f, 60f);
-        }
-
-        // 並びのすぐ上に置く
-        RectTransform lane = selected.transform.parent as RectTransform;
-        RectTransform card = (RectTransform)selected.transform;
-        Vector3[] corners = new Vector3[4];
-        card.GetWorldCorners(corners);
-        Vector3 top = (corners[1] + corners[2]) * 0.5f;
-        RectTransform h = cancelHint.rectTransform;
-        h.position = new Vector3(lane != null ? lane.position.x : top.x, top.y, top.z);
-        h.anchoredPosition += new Vector2(0f, 50f);
-        cancelHint.transform.SetAsLastSibling();
-        cancelHint.gameObject.SetActive(true);
+        // ★ 2026-10-31 狙っている間、効き目が届く相手を白く点滅させる
+        SkillTargetHighlight.Tick(selected != null && !overCancel ? selected.skill : null);
+        RefreshVeil();
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -592,21 +520,12 @@ public class SkillSelectionController : MonoBehaviour
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 左側の詳細表示
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // ★ 2026-10-31 実機：詳しい板が戦場を大きく隠していた。タップで選んだ時は、下の専用エリアの中に短く出す。
-    //   詳しい板（説明の文・使っていた敵の姿）は、カードを長押ししている間だけ（ShowFull / HideFull）
-    void ShowDetail(SkillButtonUI button)
-    {
-        ShowAutoToggle(false);
-        if (detailRoot != null) detailRoot.gameObject.SetActive(false);
-        SelectionFocus.Hide();
-        ShowCompact(button.skill);
-    }
-
+    // 狙っている間の短い説明（HP の板の上。名前と、いちばん大事な数字）
     void ShowCompact(SkillBase skill)
     {
         SkillData data = skill.skillData;
         int rarity = data != null ? data.rarity : 0;
-        string title = $"{skill.skillName}　<size=80%><color=#E8C870>Lv{skill.currentLevel}</color>　<color=#B8B4C8>MP {skill.mpCost}・CT {skill.cooldown:0.#}秒</color></size>";
+        string title = $"{skill.skillName}　<size=80%><color=#E8C870>Lv{skill.currentLevel}</color></size>";
         string body;
         SkillLevelData lv = data != null ? data.GetLevelData(skill.currentLevel) : null;
         bool damage = lv != null && (lv.baseDamage > 0f || lv.attackReferenceRate > 0f);
@@ -614,7 +533,6 @@ public class SkillSelectionController : MonoBehaviour
         if (damage) body = $"<color={Red}>ダメージ {skill.PreviewDamage:0}</color>" + (heal ? $"　<color={Green}>回復 {skill.PreviewHeal:0}</color>" : "");
         else if (heal) body = $"<color={Green}>回復 {skill.PreviewHeal:0}</color>";
         else body = FirstSentence(data != null ? data.description : "");
-        body += "　<size=75%><color=#9894A8>長押しで詳しく</color></size>";
         HPBarUI.ShowSkillInfo(title, body, ItemCardView.RarityColor(rarity));
     }
 
@@ -629,11 +547,13 @@ public class SkillSelectionController : MonoBehaviour
         return i > 0 ? s.Substring(0, i) : s;
     }
 
-    // カードの長押し：詳しい板（指を離すと消える。選んだ状態はそのまま）
+    // 使えないボタンの長押し：詳しい板（指を離すと消える）
     public void ShowFull(SkillButtonUI button)
     {
-        if (button == null || button.skill == null) return;
-        if (selected != button) Select(button);
+        if (button == null || button.skill == null || selected != null || Stopped) return;
+        if (autoShown != null) CloseAutoDetail();
+        ShowAutoToggle(false);
+        EnterSlowMotion();
         try { ShowDetailFor(button.skill); }
         catch (System.Exception e) { Debug.LogError("スキル詳細の表示で失敗：" + e); }
     }
@@ -641,7 +561,7 @@ public class SkillSelectionController : MonoBehaviour
     public void HideFull()
     {
         if (detailRoot != null) detailRoot.gameObject.SetActive(false);
-        if (autoShown == null) SelectionFocus.Hide();
+        if (autoShown == null) { SelectionFocus.Hide(); if (selected == null) RestoreTime(); }
     }
 
     void ShowDetailFor(SkillBase skill)
@@ -689,7 +609,8 @@ public class SkillSelectionController : MonoBehaviour
                 Component me = skill.Caster is PlayerSkillCaster pcs ? pcs.Player : null;
                 float pw = me != null ? SkillStatus.Power(me) : 1f;
                 bigLabel = $"<color={Red}>理論火力</color>" + (pw > 1.001f ? $"<size=70%><color=#E8A69E>（強化 ×{pw:0.##} 込み）</color></size>" : "");
-                big = $"<color={Red}>{skill.PreviewDamage:0}</color><size=30%><color=#E8A69E>　{DamageLabel(lv)}</color></size>";
+                big = $"<color={Red}>{skill.PreviewDamage:0}</color>";
+                side.Add($"<color=#E8A69E>{DamageLabel(lv)}</color>");
                 if (heal) side.Add($"<color={Green}>回復 {skill.PreviewHeal:0}</color><size=80%>（{HealLabel(lv)}）</size>");
             }
             else if (heal)
@@ -764,7 +685,7 @@ public class SkillSelectionController : MonoBehaviour
         r.anchorMin = new Vector2(hasBig ? 0.5f : 0f, 1f);
         r.anchorMax = new Vector2(1f, 1f);
         r.pivot = new Vector2(0f, 1f);
-        r.offsetMin = new Vector2(hasBig ? 0f : 28f, -296f);
+        r.offsetMin = new Vector2(hasBig ? 0f : 28f, -330f);
         r.offsetMax = new Vector2(-FocusPanel.RightPad, -162f);
         detailSide.text = string.Join("\n", side);
     }
@@ -814,20 +735,12 @@ public class SkillSelectionController : MonoBehaviour
         => c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 画面の膜（指の動きを受け取って親へ渡すだけ）
+    // 画面の膜（自動スキルの詳細を、ほかの所を押して閉じる）
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    public class FieldCatcher : MonoBehaviour,
-        IPointerDownHandler, IDragHandler, IPointerUpHandler
+    public class FieldCatcher : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         public SkillSelectionController owner;
-
-        public void OnPointerDown(PointerEventData eventData)
-            => owner?.OnFieldDown(eventData);
-
-        public void OnDrag(PointerEventData eventData)
-            => owner?.OnFieldDrag(eventData);
-
-        public void OnPointerUp(PointerEventData eventData)
-            => owner?.OnFieldUp(eventData);
+        public void OnPointerDown(PointerEventData eventData) { }
+        public void OnPointerUp(PointerEventData eventData) => owner?.CloseAutoDetail();
     }
 }

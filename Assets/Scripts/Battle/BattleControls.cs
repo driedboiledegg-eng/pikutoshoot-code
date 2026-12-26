@@ -85,7 +85,7 @@ public class BattleControls : MonoBehaviour
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
         hudBack.raycastTarget = true;
-        hudLabel.fontSize = 34f;
+        Pill(hudBack, hudLabel);
         Refresh();
     }
 
@@ -106,7 +106,7 @@ public class BattleControls : MonoBehaviour
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
         hudAutoBack.raycastTarget = true;
-        hudAutoLabel.fontSize = UITheme.Readable(32f);
+        Pill(hudAutoBack, hudAutoLabel);
         Refresh();
     }
 
@@ -128,9 +128,22 @@ public class BattleControls : MonoBehaviour
         r.sizeDelta = new Vector2(width, height);
         r.anchoredPosition = anchoredPosition;
         hudZoomBack.raycastTarget = true;
-        hudZoomLabel.fontSize = UITheme.Readable(28f);
-        hudZoomLabel.enableAutoSizing = true; hudZoomLabel.fontSizeMin = 18f; hudZoomLabel.fontSizeMax = UITheme.Readable(28f);
+        Pill(hudZoomBack, hudZoomLabel);
         Refresh();
+    }
+
+    // ★ 2026-12-26 右上の小さなボタンの見た目（戦闘の部品の丸い札。ふつうと違う設定の時はこはくのふち）
+    static void Pill(Image back, TextMeshProUGUI label)
+    {
+        PixFit fit = back.GetComponent<PixFit>();
+        if (fit != null) Object.Destroy(fit);
+        back.type = Image.Type.Simple; back.color = Color.white;
+        label.fontSize = 32f; label.fontStyle = FontStyles.Normal;
+    }
+    static void PillState(Image back, TextMeshProUGUI label, bool on, bool dim = false)
+    {
+        back.sprite = BattleSkin.Pill(Mathf.RoundToInt(back.rectTransform.sizeDelta.x / BattleSkin.Dot), on);
+        label.color = dim ? BattleSkin.TextDim : BattleSkin.Text;
     }
 
     static string SpeedText(float speed) => "×" + speed.ToString("0.#");
@@ -176,21 +189,18 @@ public class BattleControls : MonoBehaviour
         if (hudBack != null && hudLabel != null)
         {
             hudLabel.text = SpeedText(speed);
-            hudBack.color = speed > 1f ? SpeedOnColor : OffColor;
-            hudLabel.color = UITheme.Text;
+            PillState(hudBack, hudLabel, speed > 1f);
         }
         if (hudZoomBack != null && hudZoomLabel != null)
         {
             int z = CameraAutoZoom.ZoomStep;
             hudZoomLabel.text = CameraAutoZoom.ZoomNames[z];
-            hudZoomBack.color = z == 1 ? OffColor : SpeedOnColor;
-            hudZoomLabel.color = UITheme.Text;
+            PillState(hudZoomBack, hudZoomLabel, z != 1);
         }
         if (hudAutoBack != null && hudAutoLabel != null)
         {
             hudAutoLabel.text = "自動";
-            hudAutoBack.color = on ? AutoOnColor : OffColor;   // オン：緑の縁／オフ：紺（文字を薄く）
-            hudAutoLabel.color = on ? UITheme.Text : new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, 0.45f);
+            PillState(hudAutoBack, hudAutoLabel, on, !on);
         }
     }
 

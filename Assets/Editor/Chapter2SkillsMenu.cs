@@ -229,7 +229,7 @@ public static class Chapter2SkillsMenu
         // ★ 2026-12-25 新しい：線を引いて「通さない縄」を張る（浅瀬の弓長。矢雨の代わり）。数字は【仮】
         new Def { type = SkillType.NoCrossRope, file = "NoCrossRope", name = "渡らずの縄", component = typeof(NoCrossRopeSkill),
             flavor = "浅瀬に渡された、境の縄。断りなく越えた者を、縄は離さない。",
-            description = "指で引いた線の両端に矢が刺さり、間に光の縄が張られる。触れた敵は縄に取られて動けず、何度か触れると縄が締まって弾ける（触れた回数が多いほど強い）。敵が使うと、こちらの武器の輪に縄を掛け、越える武器を引っかけて鈍らせる",
+            description = "狙った所の左右に矢が刺さり、間に光の縄が張られる。触れた敵は縄に取られて動けず、何度か触れると縄が締まって弾ける（触れた回数が多いほど強い）。敵が使うと、こちらの武器の輪に縄を掛け、越える武器を引っかけて鈍らせる",
             levels = new[] { "", "威力アップ・MP 27", "触れる回数 4 まで・縛る時間が長く", "威力アップ・MP 24・CT 14", "縄が長くもつ" },
             setup = s => { NoCrossRopeSkill r = (NoCrossRopeSkill)s; r.color = new Color(0.53f, 0.95f, 0.9f, 1f); },
             rarity = 2, cost = 12, cooldown = new float[] { 15, 15, 15, 14, 14 }, mp = new[] { 30, 27, 27, 24, 24 },

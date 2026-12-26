@@ -37,9 +37,11 @@ public class CameraAutoZoom : MonoBehaviour
     // ★ 2026-12-07 プレイヤーの高さは、下の操作盤（HP のバーの上の辺）に合わせて決める（playerLower は前の値。今は playerScreenY を使う）。
     //   敵は上から来るので、上をなるべく広く見せる。ただし、ふだんの軌道（hudReach）は操作盤の上に必ず入れる
     [Tooltip("プレイヤーを画面の下から何割の高さに写すか（操作盤の上に軌道が入るなら、この高さ）")]
-    [Range(0.3f, 0.5f)] public float playerScreenY = 0.40f;
+    [Range(0.3f, 0.5f)] public float playerScreenY = 0.335f;   // ★ 2026-12-26 0.40 → 0.335（下の板をやめたので、自機を下げて敵の来る上を広く見せる）
     [Tooltip("操作盤の上の辺からプレイヤーまで、ふだん空けておく距離（ユニット。軌道の半径＋武器の絵の分）")]
     public float hudReach = 2.6f;
+    [Tooltip("自機から右下のスキルのボタンまで、武器の輪が重ならない距離（画面の高さに対する割合）")]
+    public float buttonClear = 0.2f;
     float lowerNow = -1f;
     float Lower => lowerNow >= 0f ? lowerNow : playerLower;
 
@@ -131,7 +133,7 @@ public class CameraAutoZoom : MonoBehaviour
         float hudFrac = HudFraction();
         if (hudFrac > 0f)
         {
-            float above = Mathf.Max(0.08f, 0.5f - Lower * 0.5f - hudFrac);   // プレイヤーから操作盤の上の辺まで（画面の高さに対する割合）
+            float above = Mathf.Clamp(0.5f - Lower * 0.5f - hudFrac, 0.08f, buttonClear);   // プレイヤーから操作盤の上の辺まで（画面の高さに対する割合）
             requiredSize = Mathf.Max(requiredSize, (GetMaxWeaponRadius() + weaponMargin) / (2f * above));
         }
         float targetSize = Mathf.Clamp(

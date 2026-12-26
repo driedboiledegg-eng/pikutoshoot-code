@@ -353,7 +353,7 @@ public class Chapter0Tutorial : MonoBehaviour
         if (healButton != null && healButton.skill != null && !healButton.skill.IsReady) StoryUI.Log(Text.Repaired);
     }
 
-    // 【止める 3】幻猪の突進：カードを押す → 敵を押す（指を置いた所へ突っ込む）。2026-11-15
+    // 【止める 3】幻猪の突進：ボタンを押したまますべらせて狙い、離す（押して離すだけでも、近い敵へ突っ込む）。2026-12-26 新しい操作に合わせた
     //   ①の猪から奪って、ホームで装備している時だけ。装備していなければ何もしない（次に装備して来た時に教える）
     IEnumerator BoarLesson()
     {
@@ -390,12 +390,12 @@ public class Chapter0Tutorial : MonoBehaviour
 
         float lessonStart = Time.unscaledTime;
         Focus(true);
-        TutorialGate.Guide(ui: button);   // 案内の間は、このカードと画面のタップだけ
+        TutorialGate.Guide(ui: button);   // 案内の間は、このボタンだけ
         TutorialSpotlight spot = TutorialSpotlight.On(card, Darkness);
         UIHighlight frame = UIHighlight.On(card);
         while (button != null && button.skill != null)
         {
-            TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Tap, withArrow: true);
+            TutorialPointer selectPointer = TutorialPointer.OnUI(card, TutorialPointer.Mode.Hold, withArrow: true);
             HintHandle select = StoryUI.ShowHintOnUI(Text.Select, card, avoidPointer: true);
             while (button != null && !SkillSelectionController.IsSelected(button)) yield return null;
             select.Dismiss();
@@ -403,29 +403,11 @@ public class Chapter0Tutorial : MonoBehaviour
             if (spot != null) { spot.Off(); spot = null; }
             if (button == null) break;
 
-            // 選んだら、指が敵を押す（敵が倒れたら、次に近い敵へ。居なければ画面の上の方）
-            TutorialPointer aimPointer = null;
-            HintHandle aim = null;
-            EnemyController shown = null;
-            bool first = true;
-            while (button != null && SkillSelectionController.IsSelected(button))
-            {
-                EnemyController now = shown != null && shown.GetCurrentHP() > 0f ? shown : NearestEnemyOnScreen();
-                if (first || now != shown)
-                {
-                    first = false;
-                    shown = now;
-                    if (aimPointer != null) aimPointer.Off();
-                    if (aim != null) aim.Dismiss();
-                    aimPointer = shown != null
-                        ? TutorialPointer.OnWorld(shown.transform, TutorialPointer.Mode.Tap)
-                        : TutorialPointer.AtViewport(new Vector2(0.5f, 0.7f), TutorialPointer.Mode.Tap);
-                    aim = StoryUI.ShowHint(Text.Aim, shown != null ? shown.transform : null, new Vector2(0.5f, 0.78f));
-                }
-                yield return null;
-            }
-            if (aim != null) aim.Dismiss();
-            if (aimPointer != null) aimPointer.Off();
+            // 押している間は、狙っている敵のそばに「敵を狙う」
+            EnemyController shown = NearestEnemyOnScreen();
+            HintHandle aim = StoryUI.ShowHint(Text.Aim, shown != null ? shown.transform : null, new Vector2(0.5f, 0.78f));
+            while (button != null && SkillSelectionController.IsSelected(button)) yield return null;
+            aim.Dismiss();
 
             // 使えた（クールタイムに入った）なら終わり。取り消した時は、もう一度
             if (button == null || button.skill == null || !button.skill.IsReady) break;

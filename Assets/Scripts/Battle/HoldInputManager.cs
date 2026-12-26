@@ -49,7 +49,11 @@ public class HoldInputManager : MonoBehaviour
     public event System.Action OnHoldStart;
     public event System.Action OnHoldEnd;
 
-    bool pressStartedOnUI;
+    // ★ 2026-12-26 指を 1 本ずつ見る：片手でスキルのボタンを押したまま、もう片方の手で長押しできるように。
+    //   UI の上で押し始めた指は、離すまで長押しにしない（スキルのボタンから戦場へすべらせても、武器は動かない）
+    readonly System.Collections.Generic.HashSet<int> uiFingers = new System.Collections.Generic.HashSet<int>();
+    static readonly System.Collections.Generic.List<RaycastResult> hits = new System.Collections.Generic.List<RaycastResult>();
+    const int Mouse = -1;
 
     void Awake()
     {
@@ -63,22 +67,22 @@ public class HoldInputManager : MonoBehaviour
 
     void Update()
     {
-        bool began, ended;
-        ReadPointer(out bool pressed, out began, out ended);
-
-        if (began)
+        bool holding = false;
+        IsPressed = false;
+        if (Input.touchCount > 0)
         {
-            pressStartedOnUI = ignorePressStartedOnUI && IsPointerOverUI();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (pressStartedOnUI && logHold) LogBlockingUI();
-#endif
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                bool ended = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled;
+                holding |= Finger(t.fingerId, t.position, t.phase == TouchPhase.Began, ended);
+            }
         }
-        if (ended)
-            pressStartedOnUI = false;
-
-        IsPressed = pressed;
-
-        bool holding = pressed && !pressStartedOnUI && !IsPointerOverUI();
+        else
+        {
+            if (!Input.GetMouseButton(0)) uiFingers.Clear();
+            if (Input.GetMouseButton(0)) holding = Finger(Mouse, Input.mousePosition, Input.GetMouseButtonDown(0), false);
+        }
 
         if (holding && !IsHolding) OnHoldStart?.Invoke();
         if (!holding && IsHolding) OnHoldEnd?.Invoke();
@@ -90,51 +94,29 @@ public class HoldInputManager : MonoBehaviour
         HoldDuration = holding ? HoldDuration + Time.deltaTime : 0f;
     }
 
-    // タッチ（スマホ）とマウス（エディタ）の両方を同じ形で読む
-    static void ReadPointer(out bool pressed, out bool began, out bool ended)
+    // この指が、長押しの指か
+    bool Finger(int id, Vector2 position, bool began, bool ended)
     {
-        if (Input.touchCount > 0)
+        if (began) uiFingers.Remove(id);
+        if (began && ignorePressStartedOnUI && OverUI(position))
         {
-            TouchPhase phase = Input.GetTouch(0).phase;
-            began = phase == TouchPhase.Began;
-            ended = phase == TouchPhase.Ended || phase == TouchPhase.Canceled;
-            pressed = !ended;
-            return;
-        }
-
-        began = Input.GetMouseButtonDown(0);
-        ended = Input.GetMouseButtonUp(0);
-        pressed = Input.GetMouseButton(0);
-    }
-
+            uiFingers.Add(id);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-    // ★ 確認用：UIの上で押し始めたため長押しにならなかった時、どのUIが受け取ったかを Console に出す
-    static readonly System.Collections.Generic.List<RaycastResult> raycastResults =
-        new System.Collections.Generic.List<RaycastResult>();
-
-    static void LogBlockingUI()
-    {
-        EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null) return;
-        Vector2 position = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
-        PointerEventData data = new PointerEventData(eventSystem) { position = position };
-        raycastResults.Clear();
-        eventSystem.RaycastAll(data, raycastResults);
-        if (raycastResults.Count == 0) return;
-        GameObject hit = raycastResults[0].gameObject;
-        string path = hit.name;
-        for (Transform t = hit.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
-        Debug.Log($"[長押し] UIの上で押したので長押しにしない：{path}", hit);
-    }
+            // ★ 確認用：どの UI が受け取ったか
+            if (logHold) Debug.Log($"[長押し] UIの上で押したので長押しにしない：{hits[0].gameObject.name}", hits[0].gameObject);
 #endif
+        }
+        if (ended) { uiFingers.Remove(id); return false; }
+        IsPressed = true;
+        return !uiFingers.Contains(id) && !OverUI(position);
+    }
 
-    static bool IsPointerOverUI()
+    static bool OverUI(Vector2 position)
     {
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null) return false;
-
-        if (Input.touchCount > 0)
-            return eventSystem.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
-        return eventSystem.IsPointerOverGameObject();
+        hits.Clear();
+        eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = position }, hits);
+        return hits.Count > 0;
     }
 }

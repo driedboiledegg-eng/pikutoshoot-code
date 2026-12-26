@@ -4,23 +4,13 @@ using UnityEngine.EventSystems;
 using TMPro;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// 戦闘中のスキルボタン
-//
-// 【前の問題】
-//  白い四角に残り秒数が出るだけで、何のスキルか分からず、
-//  使えるのか使えないのかも一目で分からなかった。
-//
-// 【直した点】
-//  ・ホーム画面のカードと同じ作りにして、アイコン・名前・
-//    レア度の色・消費MPを出す
-//  ・クールタイム中は時計回りに暗くなり、残り秒数を大きく出す
-//  ・MPが足りない時も暗くして「MP不足」と出す
-//  ・使えるようになった瞬間に縁が光る
+// ★ 戦闘中のスキルのボタン（2026-12-26 作り直し。docs/UI_USABILITY_STUDY.md §7）
+//   ・押したまま少しすべらせて狙い、離すと使う（中身は SkillSelectionController）。押して離すだけなら、いちばん近い敵へ
+//   ・触る物なので丸い。木のふち・中にスキルの絵・下に使う MP
+//   ・使えない時：待ち時間は暗い扇と残りの秒数、MP が足りない時は暗くして MP の数字を赤く。使えるようになった瞬間に輪が広がる
+//   ・使えない間に長押しすると、詳しい説明（離すと消える）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-public class SkillButtonUI : MonoBehaviour,
-    IPointerDownHandler,
-    IPointerUpHandler,
-    IDragHandler
+public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
 {
     [Header("=== スキル設定 ===")]
     public SkillBase skill;
@@ -28,32 +18,11 @@ public class SkillButtonUI : MonoBehaviour,
     [Header("=== UI設定（コードで作るので未設定でよい）===")]
     public TextMeshProUGUI cooldownText;
     public Image cooldownOverlay;
-    Image clockFace, clockHand;   // ★ 2026-11-14 時計：半透明の面（発動中は青・CT は黒）＋一周する扇（cooldownOverlay）＋針
 
-    [Header("=== タップキャンセルの設定 ===")]
-    [Tooltip("タップ系スキルで、この距離以上離れた場所で\n" +
-             "指を離すとキャンセルになる（ピクセル単位）")]
-    public float tapCancelDistance = 100f;
+    // 列の中の並び順（装備した順。SkillHandLayout）
+    [HideInInspector] public int order;
 
-    static readonly Color CardColor = new Color(0.13f, 0.12f, 0.19f, 0.96f);
-
-    // ドラッグ系スキルかどうか
-    private DragSkillBase dragSkill;
-
-    // タップ系スキルの状態管理
-    private bool isTapPressing = false;
-    private Vector2 tapStartPos, tapLastPos;
-    // ★ 2026-10-31 長押しで詳しい説明（指を離すと消える）。タップは選ぶだけ（説明は下の専用エリアに短く）
-    private float tapStartTime;
-    private bool longPressed;
-    const float LongPressSeconds = 0.4f;
-
-    // ★ 今このスキルが使えるか（選択できるか）
-    //
-    //   Updateで計算した値を覚えておくと、
-    //   まだ一度もUpdateが走っていない瞬間に押された時、
-    //   「使えない」扱いになって何も起きなくなる。
-    //   その場で計し直す。
+    // 今このスキルが使えるか（その場で計り直す）
     public bool IsUsable => CanUseNow();
 
     public bool CanUseNow()
@@ -61,451 +30,202 @@ public class SkillButtonUI : MonoBehaviour,
         if (skill == null) return false;
         if (skill.CooldownRatio > 0f) return false;
         if (skill.PressAgainNow) return true;   // ★ 2026-11-16 王の玉座：座っている間にもう一度押すと立ち上がる（MP は要らない）
-
-        PlayerController p = FindPlayer();
-        if (skill.mpCost > 0 && p != null && p.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost))
-            return false;
-
-        return true;
+        if (skill.EffectLeft > 0f && !skill.CanRecastNow) return false;
+        return !LackMP;
     }
 
-    // ★ 列の中の並び順（装備した順。SkillHandLayout）
-    [HideInInspector] public int order;
-
-    // コードで作る部品
-    bool built;
-    Image selectionFrame;
-    bool isSelected;
-    Image background;
-    Image frame;
-    Image iconGlow;
-    Image iconImage;
-    Image mpPill;
-    TextMeshProUGUI nameText;
-    TextMeshProUGUI mpText;
-    TextMeshProUGUI stateText;
-    TextMeshProUGUI stockText;   // ★ 2026-11-14 ストック（ため回数）が 2 以上の時、窓の左上に「×2」
-    Color accent = Color.gray;
-    Color pillColor = Color.white;   // 消費の札の色（MP＝青／HP＝赤）
-
-    bool wasReady;
-    float readyFlash;
-
-    void Start()
+    bool LackMP
     {
-        dragSkill = skill as DragSkillBase;
+        get
+        {
+            PlayerController p = PlayerController.Current;
+            return skill.mpCost > 0 && p != null && p.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost);
+        }
     }
 
-    // ★ 2026-11-21 効き目の見分け：このスキルの当たりが入ったら、札の縁が一瞬光る
+    static readonly Color IconOff = new Color(0.34f, 0.36f, 0.38f, 1f);
+    static readonly Color CostMp = new Color(0.24f, 0.5f, 0.92f), CostHp = new Color(0.78f, 0.22f, 0.18f), CostOff = new Color(0.3f, 0.14f, 0.14f);
+
+    bool built, wasReady = true, hpCost, selected;
+    Image icon, ring, costTag;
+    TextMeshProUGUI costText, stockText;
+    float readyFlash, refuse;
+    int shownCost = -1;
+
     void OnEnable() { HitFeedback.SkillFlash += OnSkillHit; }
-    void OnDisable() { HitFeedback.SkillFlash -= OnSkillHit; }
+    void OnDisable() { HitFeedback.SkillFlash -= OnSkillHit; pointer = None; }
+    // ★ 2026-11-21 効き目の見分け：このスキルの当たりが入ったら、ふちが一瞬光る
     void OnSkillHit(SkillBase s) { if (s != null && s == skill) CardFlash.Play((RectTransform)transform); }
 
-    void Update()
+    // ━━━ 見た目 ━━━
+    // 木のふちの丸とスキルの絵（装備の画面の並びの見本も同じ物を使う）
+    public static Image Face(RectTransform root, SkillData data)
     {
-        CheckLongPress();
-        if (skill == null) return;
-
-        if (dragSkill == null) dragSkill = skill as DragSkillBase;
-
-        BuildCard();
-        UpdateCooldownUI();
+        Image disc = BattleSkin.Picture(root, BattleSkin.WoodDisc, "Disc");
+        UITheme.Stretch(disc.rectTransform);
+        Image window = BattleSkin.Picture(disc.transform, BattleSkin.WhiteDisc, "Window");
+        window.rectTransform.anchorMin = new Vector2(0.09f, 0.09f); window.rectTransform.anchorMax = new Vector2(0.91f, 0.91f);
+        window.rectTransform.offsetMin = window.rectTransform.offsetMax = Vector2.zero;
+        window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        Image img = BattleSkin.Picture(window.transform, data != null ? data.iconSprite : null, "Icon");
+        img.preserveAspect = true;
+        img.enabled = img.sprite != null;
+        UITheme.Stretch(img.rectTransform, 2f, 6f, 2f, 0f);
+        return img;
     }
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // カードの見た目を1回だけ組み立てる
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    void BuildCard()
+    void Build()
     {
-        if (built) return;
         built = true;
-
         RectTransform root = (RectTransform)transform;
+        for (int i = root.childCount - 1; i >= 0; i--) root.GetChild(i).gameObject.SetActive(false);   // プレハブに元から入っていた中身は使わない
+        LayoutElement le = GetComponent<LayoutElement>();
+        if (le != null) le.enabled = false;
 
-        // プレハブに元から入っていた中身は使わない
-        for (int i = root.childCount - 1; i >= 0; i--)
-            root.GetChild(i).gameObject.SetActive(false);
+        // 指を受ける所（見た目より少し広い）
+        Image hit = GetComponent<Image>();
+        if (hit == null) hit = gameObject.AddComponent<Image>();
+        hit.sprite = null; hit.color = Color.clear; hit.raycastTarget = true;
+        hit.raycastPadding = Vector4.one * -6f;
 
-        SkillData data = skill != null ? skill.skillData : null;
-        int rarity = data != null ? Mathf.Clamp(data.rarity, 0, 4) : 0;
-        accent = RarityFrames.ColorOf(rarity);
+        ring = BattleSkin.Picture(root, Pix.OrbitRing(51, 0), "Ring");
+        ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        ring.rectTransform.sizeDelta = Vector2.one * 51f * BattleSkin.Dot;
 
-        // カード本体（ここで指を受ける。見た目は枠の絵に任せるので透明）
-        background = GetComponent<Image>();
-        if (background == null) background = gameObject.AddComponent<Image>();
-        background.sprite = null;
-        background.color = new Color(0f, 0f, 0f, 0f);
-        background.raycastTarget = true;
-
-        // ★ 選んでいる間の光（白っぽい縁が脈打つ。2026-10-22：レア度の光と分けるため、枠の後ろの柔らかい光＋縁）
-        selectionFrame = NewImage(root, GeneratedSprites.RadialGlow, new Color(1f, 0.95f, 0.8f, 0.8f));
-        Stretch(selectionFrame.rectTransform, -34f, -30f, -34f, -38f);
-        selectionFrame.gameObject.SetActive(false);
-
-        // ★ レア度の枠（2026-11-26 コードで描く。ふちの色＝レアリティ、中は暗い面。札いっぱいに広げる）
-        RarityFrames.Layout layout = RarityFrames.LayoutFor(rarity);
-        frame = NewImage(root, null, Color.white);
-        RectTransform frameRect = frame.rectTransform;
-        Stretch(frameRect, 0f, 0f, 0f, 0f);
-        RarityFrames.Card(frame, rarity);
-
-        // アイコンの後光（窓の中）
-        iconGlow = NewImage(frameRect, GeneratedSprites.RadialGlow,
-            new Color(accent.r, accent.g, accent.b, 0.28f));
-        RarityFrames.AnchorTo(iconGlow.rectTransform, layout.window);
-
-        // アイコン（窓の中）
-        iconImage = NewImage(frameRect, data != null ? data.iconSprite : null, Color.white);
-        iconImage.preserveAspect = true;
-        iconImage.enabled = data != null && data.iconSprite != null;
-        RarityFrames.AnchorTo(iconImage.rectTransform, layout.window, 6f);
-
-        // スキル名（下の帯に明るい字で）
-        nameText = NewText(frameRect, skill != null ? skill.skillName : "", 24f,
-            UITheme.Text, TextAlignmentOptions.Center);
-        nameText.textWrappingMode = TextWrappingModes.NoWrap;
-        nameText.enableAutoSizing = true;
-        nameText.fontSizeMin = 12f;
-        nameText.fontSizeMax = UITheme.Readable(24f);
-        RarityFrames.AnchorTo(nameText.rectTransform, layout.name, 3f);
-
-        // ★ 2026-11-14 時計の UI：半透明の面（発動中は青・クールタイムは黒）の上を、扇が時計回りに一周するまで埋まっていく。針も回る
-        clockFace = NewImage(frameRect, GeneratedSprites.Circle, new Color(0f, 0f, 0f, 0.6f));
-        RarityFrames.AnchorTo(clockFace.rectTransform, layout.window, 4f);
-        clockFace.gameObject.SetActive(false);
-        cooldownOverlay = NewImage(frameRect, GeneratedSprites.Circle, new Color(1f, 1f, 1f, 0.22f));
+        icon = Face(root, skill.skillData);
+        Transform window = icon.transform.parent;
+        cooldownOverlay = BattleSkin.Picture(window, BattleSkin.WhiteDisc, "Cooldown");
         cooldownOverlay.type = Image.Type.Filled;
         cooldownOverlay.fillMethod = Image.FillMethod.Radial360;
         cooldownOverlay.fillOrigin = (int)Image.Origin360.Top;
-        cooldownOverlay.fillClockwise = true;
-        cooldownOverlay.fillAmount = 0f;
-        RarityFrames.AnchorTo(cooldownOverlay.rectTransform, layout.window, 4f);
-        cooldownOverlay.gameObject.SetActive(false);
-        clockHand = NewImage(cooldownOverlay.transform, null, new Color(1f, 1f, 1f, 0.9f));   // 窓の真ん中から上へ伸びる針（扇の子にして真ん中に合わせる）
-        clockHand.rectTransform.anchorMin = clockHand.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        clockHand.rectTransform.pivot = new Vector2(0.5f, 0f);
-        clockHand.rectTransform.anchoredPosition = Vector2.zero;
+        UITheme.Stretch(cooldownOverlay.rectTransform);
 
-        // 残り秒数（窓の中）
-        cooldownText = NewText(frameRect, "", 46f, Color.white, TextAlignmentOptions.Center);
-        cooldownText.textWrappingMode = TextWrappingModes.NoWrap;
-        cooldownText.enableAutoSizing = true;      // 山に重なって小さくなっても収まるように
-        cooldownText.fontSizeMin = 14f;
-        cooldownText.fontSizeMax = 46f;
-        RarityFrames.AnchorTo(cooldownText.rectTransform, layout.window);
-        cooldownText.gameObject.SetActive(false);
+        cooldownText = NewText(root, 64f, Color.white, TextAlignmentOptions.Center);
+        UITheme.Stretch(cooldownText.rectTransform, 0f, 10f, 0f, 0f);
 
-        // 「MP不足」などの状態（窓の下のほう）
-        stateText = NewText(frameRect, "", 20f, new Color(1f, 0.5f, 0.5f), TextAlignmentOptions.Bottom);
-        stateText.textWrappingMode = TextWrappingModes.NoWrap;
-        RarityFrames.AnchorTo(stateText.rectTransform, layout.window, 4f);
-        stateText.gameObject.SetActive(false);
+        hpCost = skill.hpCostRatio > 0f;
+        costTag = BattleSkin.Picture(root, BattleSkin.CostTag, "Cost");
+        RectTransform cr = costTag.rectTransform;
+        cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0f);
+        cr.sizeDelta = new Vector2(76f, 40f);
+        cr.anchoredPosition = new Vector2(0f, 20f);
+        costText = NewText(cr, 32f, BattleSkin.Text, TextAlignmentOptions.Center);
+        UITheme.Stretch(costText.rectTransform);
+        if (hpCost) costText.text = Mathf.RoundToInt(skill.hpCostRatio * 100f) + "%";
+        costTag.gameObject.SetActive(hpCost || skill.mpCost > 0);
 
-        // ★ 2026-11-14 ストックの数（窓の左上「×2」。ストックが 2 以上貯まるスキルだけ）
-        stockText = NewText(frameRect, "", 22f, new Color(1f, 0.95f, 0.75f), TextAlignmentOptions.TopLeft);
-        stockText.textWrappingMode = TextWrappingModes.NoWrap;
-        stockText.fontStyle = FontStyles.Bold;
-        stockText.outlineWidth = 0.25f;
-        RarityFrames.AnchorTo(stockText.rectTransform, layout.window, 5f);
-        stockText.gameObject.SetActive(false);
-
-        // 消費の札（右上：MPは青、HPを使うスキルは赤で「HP15%」）
-        bool hpCost = skill != null && skill.hpCostRatio > 0f;
-        pillColor = hpCost ? HomeKit.HpCol : HomeKit.MpCol;
-        mpPill = NewImage(root, null, pillColor);
-        Pix.Apply(mpPill, Pix.Shape.Solid, pillColor);
-        PixFit.Add(mpPill);
-        RectTransform mpRect = mpPill.rectTransform;
-        mpRect.anchorMin = mpRect.anchorMax = new Vector2(1f, 1f);
-        mpRect.pivot = new Vector2(1f, 1f);
-        // 大きさはカードに合わせる（山で小さくなった時も）
-        mpRect.anchorMin = new Vector2(0.56f, 0.84f);
-        mpRect.anchorMax = new Vector2(1.03f, 0.99f);
-        mpRect.offsetMin = mpRect.offsetMax = Vector2.zero;
-
-        mpText = NewText(mpRect, "", 19f, UITheme.Readable(Color.white, pillColor), TextAlignmentOptions.Center);
-        mpText.textWrappingMode = TextWrappingModes.NoWrap;
-        mpText.enableAutoSizing = true;
-        mpText.fontSizeMin = 8f;
-        mpText.fontSizeMax = UITheme.Readable(19f);
-        Stretch(mpText.rectTransform, 5f, 1f, 5f, 1f);
-
-        int cost = skill != null ? skill.mpCost : 0;
-        mpText.text = hpCost ? $"HP{Mathf.RoundToInt(skill.hpCostRatio * 100f)}%" : $"MP {cost}";
-        mpPill.gameObject.SetActive(cost > 0 || hpCost);
-
-        // ★ SSR・UR の枠の光
-        CardShine.Attach(frameRect, rarity);
+        // ストック（2 以上貯まるスキルだけ）
+        stockText = NewText(root, 40f, new Color(1f, 0.93f, 0.66f), TextAlignmentOptions.TopRight);
+        UITheme.Stretch(stockText.rectTransform, 0f, 0f, 2f, 0f);
+        wasReady = CanUseNow();
     }
 
-    // ★ 選択状態の見た目
-    public void SetSelected(bool value)
+    static TextMeshProUGUI NewText(Transform parent, float size, Color color, TextAlignmentOptions align)
     {
-        isSelected = value;
-
-        if (selectionFrame != null)
-            selectionFrame.gameObject.SetActive(value);
-
-        transform.localScale = Vector3.one * (value ? 1.06f : 1f);
+        TextMeshProUGUI t = UITheme.NewTextExact(parent, "", size, color, align, "Text");
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.raycastTarget = false;
+        TextOutline.Set(t, 0.28f, BattleSkin.Ink);
+        return t;
     }
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 使える／使えないを見た目に出す
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    void UpdateCooldownUI()
+    public void SetSelected(bool value) => selected = value;
+
+    void Update()
     {
-        float ratio = skill.CooldownRatio;
-        bool onCooldown = ratio > 0f;
+        if (skill == null) return;
+        if (!built) Build();
+        CheckLongPress();
 
-        // MPが足りているか
-        PlayerController player = FindPlayer();
-        bool lackMP = skill.mpCost > 0 && player != null
-            && player.CurrentMP < PlayerSkillCaster.CostNow(skill.mpCost);
+        float dt = Time.unscaledDeltaTime, cd = skill.CooldownRatio, effect = skill.EffectLeft;
+        bool usable = CanUseNow(), waiting = cd > 0f, working = !waiting && effect > 0f, lack = !hpCost && LackMP;
 
-        bool usable = !onCooldown && !lackMP;
+        // 待ち時間：残りの分だけ暗い扇と秒数。効き目の間：青い扇
+        cooldownOverlay.enabled = waiting || working;
+        cooldownOverlay.fillClockwise = false;
+        cooldownOverlay.fillAmount = waiting ? cd : 1f - skill.EffectProgress;
+        cooldownOverlay.color = waiting ? new Color(0.03f, 0.05f, 0.06f, 0.72f) : new Color(0.3f, 0.62f, 1f, 0.42f);
+        string sec = waiting ? Mathf.CeilToInt(cd * skill.cooldown).ToString() : "";
+        if (cooldownText.text != sec) cooldownText.text = sec;
 
-        // ★ 2026-11-14 時計：発動中（効き目が続いている間）は半透明の青、クールタイムは半透明の黒。扇が一周するまで埋まり、針が回る
-        float effectLeft = skill.EffectLeft;
-        bool showEffect = !onCooldown && effectLeft > 0f;
-        bool showClock = onCooldown || showEffect;
-        float progress = onCooldown ? 1f - ratio : skill.EffectProgress;
-        if (clockFace != null)
+        icon.color = Color.Lerp(icon.color, usable || working ? Color.white : IconOff, 1f - Mathf.Exp(-14f * dt));
+        if (!hpCost)
         {
-            clockFace.gameObject.SetActive(showClock);
-            clockFace.color = onCooldown ? new Color(0f, 0f, 0f, 0.6f) : new Color(0.25f, 0.55f, 1f, 0.45f);
+            int cost = PlayerSkillCaster.CostNow(skill.mpCost);
+            if (cost != shownCost) { shownCost = cost; costText.text = cost.ToString(); }
         }
-        if (cooldownOverlay != null)
-        {
-            cooldownOverlay.gameObject.SetActive(showClock);
-            cooldownOverlay.fillAmount = progress;
-            cooldownOverlay.color = onCooldown ? new Color(1f, 1f, 1f, 0.18f) : new Color(0.7f, 0.85f, 1f, 0.35f);
-        }
-        if (clockHand != null && cooldownOverlay != null)
-        {
-            if (showClock)
-            {
-                float r = Mathf.Min(cooldownOverlay.rectTransform.rect.width, cooldownOverlay.rectTransform.rect.height) * 0.42f;
-                clockHand.rectTransform.sizeDelta = new Vector2(3f, Mathf.Max(8f, r));
-                clockHand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -360f * progress);
-                clockHand.color = onCooldown ? new Color(1f, 1f, 1f, 0.8f) : new Color(1f, 1f, 1f, 0.95f);
-            }
-        }
-        if (cooldownText != null) cooldownText.gameObject.SetActive(false);   // 数字はやめて時計で見せる
-        bool pressAgain = showEffect && skill.PressAgainNow;   // ★ 2026-11-16 王の玉座：座っている間も押せる（立ち上がる）
-        if (pressAgain) { usable = true; lackMP = false; }
-        else if (showEffect && !skill.CanRecastNow) usable = false;   // 効き目の間は使えない（祈りの灯など重ねてよい物は押せる）
+        costTag.color = hpCost ? CostHp : lack ? CostOff : CostMp;
+        costText.color = lack ? new Color(1f, 0.45f, 0.36f) : (Color)BattleSkin.Text;
 
-        if (stateText != null)
-        {
-            bool showState = !onCooldown && lackMP;
-            stateText.gameObject.SetActive(showState);
-            if (showState) stateText.text = "MP不足";
-        }
+        int max = skill.TotalMaxStocks;
+        stockText.enabled = max >= 2;
+        if (max >= 2) { string st = "×" + skill.TotalStocks; if (stockText.text != st) stockText.text = st; }
 
-        // ★ 2026-11-14 ストック：貯まる上限が 2 以上なら「×（今の数）」。0 の時は薄く
-        if (stockText != null)
-        {
-            int max = skill.TotalMaxStocks;
-            stockText.gameObject.SetActive(max >= 2);
-            if (max >= 2)
-            {
-                int now = skill.TotalStocks;
-                stockText.text = "×" + now;
-                stockText.alpha = now > 0 ? 1f : 0.45f;
-            }
-        }
-
-        // 使えない時はカード全体をくすませる（枠も灰色に寄せる）
-        float dim = usable ? 1f : 0.45f;
-        if (iconImage != null)
-            iconImage.color = new Color(dim, dim, dim, 1f);
-        if (nameText != null)
-            nameText.color = new Color(UITheme.Text.r, UITheme.Text.g, UITheme.Text.b, usable ? 1f : 0.55f);
-        if (iconGlow != null)
-            iconGlow.color = new Color(accent.r, accent.g, accent.b,
-                usable ? 0.3f : 0.08f);
-        if (mpPill != null)
-            mpPill.color = lackMP ? Color.Lerp(pillColor, UITheme.Disabled, 0.75f) : pillColor;
-
-        // 使えるようになった瞬間に、枠がぱっと明るくなる
+        // 使えるようになった瞬間：輪が広がって消える。狙っている間：こはくの輪
         if (usable && !wasReady) readyFlash = 1f;
         wasReady = usable;
+        readyFlash = Mathf.Max(0f, readyFlash - dt * 1.8f);
+        refuse = Mathf.Max(0f, refuse - dt * 4f);
+        ring.enabled = selected || readyFlash > 0f;
+        ring.color = selected ? new Color(1f, 0.82f, 0.4f, 1f) : new Color(1f, 0.95f, 0.78f, readyFlash);
+        ring.rectTransform.localScale = Vector3.one * (selected ? 1f : 1.35f - 0.35f * readyFlash);
 
-        if (readyFlash > 0f)
-            readyFlash = Mathf.Max(0f, readyFlash - Time.deltaTime * 2.2f);
-
-        if (frame != null)
-        {
-            // ふちの色＝レアリティ。使えない間は暗く、使えるようになった瞬間に白く光る
-            float g = usable ? 1f : 0.42f;
-            Color baseColor = new Color(accent.r * g, accent.g * g, accent.b * g, 1f);
-            frame.color = Color.Lerp(baseColor, Color.white, readyFlash * 0.6f);
-            frame.rectTransform.localScale = Vector3.one * (1f + readyFlash * 0.04f);
-        }
-
-        // 選択中：後ろの白っぽい光がゆっくり脈打つ
-        if (isSelected && selectionFrame != null)
-        {
-            float pulse = (Mathf.Sin(Time.unscaledTime * 6f) + 1f) * 0.5f;
-            selectionFrame.color = new Color(1f, 0.95f, 0.8f, Mathf.Lerp(0.45f, 0.95f, pulse));
-        }
+        float size = selected ? 1.06f : pointer != None ? 0.95f : 1f + 0.08f * readyFlash;
+        transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, size, 1f - Mathf.Exp(-22f * dt));
+        transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(refuse * 18f) * 6f * refuse);   // 使えない時に押すと、小さく首を振る
     }
 
-    PlayerController cachedPlayer;
+    // ━━━ 指 ━━━
+    const int None = int.MinValue;
+    const float LongPressSeconds = 0.35f;
+    int pointer = None;
+    bool aiming, full;
+    float pressTime;
 
-    PlayerController FindPlayer()
+    SkillSelectionController Controller()
     {
-        if (cachedPlayer != null) return cachedPlayer;
-        cachedPlayer = FindObjectOfType<PlayerController>();
-        return cachedPlayer;
+        Canvas c = GetComponentInParent<Canvas>();
+        return SkillSelectionController.Ensure(c != null ? c.rootCanvas : FindObjectOfType<Canvas>());
+    }
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (skill == null || pointer != None) return;
+        if (!TutorialGate.AllowsUI(transform)) return;   // ★ チュートリアルの案内中は、案内しているボタンだけ
+        SkillSelectionController c = Controller();
+        if (c == null) return;
+        aiming = CanUseNow();
+        if (aiming && !c.BeginAim(this, e.position)) return;   // ほかの指で狙っている・止まっている
+        pointer = e.pointerId;
+        pressTime = Time.unscaledTime;
+        full = false;
+        if (!aiming) refuse = 1f;
+        Haptics.Light();
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (e.pointerId == pointer && aiming) SkillSelectionController.Instance?.MoveAim(this, e.position);
+    }
+
+    public void OnPointerUp(PointerEventData e)
+    {
+        if (e.pointerId != pointer) return;
+        pointer = None;
+        SkillSelectionController c = SkillSelectionController.Instance;
+        if (c == null) return;
+        if (aiming) c.EndAim(this, e.position);
+        else if (full) c.HideFull();
     }
 
     void CheckLongPress()
     {
-        if (!isTapPressing || longPressed || skill == null) return;
-        if (Time.unscaledTime - tapStartTime < LongPressSeconds) return;
-        if (Vector2.Distance(tapStartPos, tapLastPos) > tapCancelDistance) return;
-        longPressed = true;
-        Canvas oc = GetComponentInParent<Canvas>();
-        SkillSelectionController sc = SkillSelectionController.Ensure(oc != null ? oc : FindObjectOfType<Canvas>());
-        if (sc != null) sc.ShowFull(this);
+        if (pointer == None || aiming || full || Time.unscaledTime - pressTime < LongPressSeconds) return;
+        full = true;
+        Controller()?.ShowFull(this);
         Haptics.Light();
     }
 
-    // ===== 押した瞬間 =====
-    //
-    // ★ ここでは発動しない。カードは「選ぶ」だけ。
-    //   発動はカード以外の場所を触った時に行う。
-    public void OnPointerDown(PointerEventData eventData)
-    {
-        if (skill == null) return;
-        if (!TutorialGate.AllowsUI(transform)) { isTapPressing = false; return; }   // ★ チュートリアルの案内中は、案内しているカードだけ
-
-        isTapPressing = true;
-        tapStartPos = tapLastPos = eventData.position;
-        tapStartTime = Time.unscaledTime;
-        longPressed = false;
-
-        if (!SkillSelectionController.IsSelected(this))
-            transform.localScale = Vector3.one * 0.94f;
-    }
-
-    // ===== ドラッグ中 =====
-    public void OnDrag(PointerEventData eventData)
-    {
-        tapLastPos = eventData.position;
-        // ★ 横に滑らせると、カードの列を送る（2026-10-22。多い時は端に重ねてある）
-        SkillHandLayout hand = GetComponentInParent<SkillHandLayout>();
-        if (hand != null)
-        {
-            Canvas c = GetComponentInParent<Canvas>();
-            float scale = c != null ? c.rootCanvas.scaleFactor : 1f;
-            hand.ScrollBy(eventData.delta.x / Mathf.Max(0.01f, scale));
-        }
-        // 指を大きく動かしたら、選ぶのはやめる（OnPointerUp で距離を見ている）
-    }
-
-    // ===== 離した瞬間 =====
-    public void OnPointerUp(PointerEventData eventData)
-    {
-        if (skill == null) return;
-        if (!isTapPressing) return;
-        isTapPressing = false;
-        if (longPressed)
-        {
-            // 長押しの後は選び直さない。詳しい板だけ消す
-            longPressed = false;
-            transform.localScale = Vector3.one * (SkillSelectionController.IsSelected(this) ? 1.06f : 1f);
-            Canvas oc = GetComponentInParent<Canvas>();
-            SkillSelectionController sc = SkillSelectionController.Ensure(oc != null ? oc : FindObjectOfType<Canvas>());
-            if (sc != null) sc.HideFull();
-            return;
-        }
-
-        transform.localScale =
-            Vector3.one * (SkillSelectionController.IsSelected(this) ? 1.06f : 1f);
-
-        float distance = Vector2.Distance(tapStartPos, eventData.position);
-        if (distance > tapCancelDistance)
-        {
-            Debug.Log("[スキル] 指が動きすぎたのでやめた：" + distance);
-            return;
-        }
-
-        Canvas owner = GetComponentInParent<Canvas>();
-        if (owner == null) owner = FindObjectOfType<Canvas>();
-
-        SkillSelectionController controller =
-            SkillSelectionController.Ensure(owner);
-
-        if (controller != null)
-        {
-            controller.Toggle(this);
-        }
-        else
-        {
-            // 選択の仕組みが用意できなかった時の保険。
-            // 何も起きないよりはその場で発動させる。
-            Debug.LogWarning("スキル選択の仕組みを用意できなかったので、"
-                + "その場で発動します：" + skill.skillName);
-            skill.TryActivate();
-        }
-    }
-
-    // ★ プレハブのButtonのOnClickから呼ばれる古い入口。
-    //
-    //   ここでも選択を切り替えていたため、
-    //   1回のタップで
-    //     指を離す（OnPointerUp）→ 選択
-    //     クリック扱い（OnClick）  → 解除
-    //   と瞬時に打ち消し合っていた。
-    //   指を離した時に処理するので、ここでは何もしない。
-    //   （プレハブから参照されているので関数自体は残す）
-    public void OnSkillButtonPressed()
-    {
-    }
-
-    // ─── UI部品 ───
-    static void SetAnchors(RectTransform rt,
-        float minX, float minY, float maxX, float maxY)
-    {
-        rt.anchorMin = new Vector2(minX, minY);
-        rt.anchorMax = new Vector2(maxX, maxY);
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
-    }
-
-    static void Stretch(RectTransform rt,
-        float left, float bottom, float right, float top)
-    {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(left, bottom);
-        rt.offsetMax = new Vector2(-right, -top);
-    }
-
-    static Image NewImage(Transform parent, Sprite sprite, Color color)
-    {
-        GameObject obj = new GameObject("Image", typeof(RectTransform));
-        obj.transform.SetParent(parent, false);
-        Image img = obj.AddComponent<Image>();
-        img.sprite = sprite;
-        img.color = color;
-        img.raycastTarget = false;
-        return img;
-    }
-
-    static TextMeshProUGUI NewText(Transform parent, string text, float size,
-        Color color, TextAlignmentOptions align)
-    {
-        GameObject obj = new GameObject("Text", typeof(RectTransform));
-        obj.transform.SetParent(parent, false);
-        TextMeshProUGUI tmp = obj.AddComponent<TextMeshProUGUI>();
-        if (GameFonts.Japanese != null) tmp.font = GameFonts.Japanese;
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.color = color;
-        tmp.alignment = align;
-        tmp.raycastTarget = false;
-        return tmp;
-    }
+    // プレハブの Button の OnClick から呼ばれる古い入口（何もしない。参照されているので残す）
+    public void OnSkillButtonPressed() { }
 }

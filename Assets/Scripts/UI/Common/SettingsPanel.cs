@@ -7,7 +7,7 @@ using TMPro;
 // ★ 設定画面（ホームの上の帯の「設定」ボタンから開く。コードで組み立て）
 //
 //   2026-11-26 作り直し：上の段で 3 枚を切り替える（遊び／読み物／データ）。戦闘のポーズからも開く
-//   遊び：BGM・効果音の音量／フレームレート（30・60）／画面の揺れ・振動・長押しの攻撃範囲／感度／自動スキルの印／人間視点
+//   遊び：BGM・効果音の音量／フレームレート（30・60）／画面の揺れ・振動・長押しの攻撃範囲／感度／自動スキルの印／利き手／人間視点
 //   読み物：遊び方・クレジット・利用規約・プライバシー
 //   データ：「データを削除」（確認してから、セーブデータを消してタイトルからやり直す。GameDataReset）・版の番号
 // 変えた値はその場で反映・保存する（GameSettings）。
@@ -27,6 +27,7 @@ public class SettingsPanel : MonoBehaviour
         public const string ReleaseGuide = "長押しの攻撃範囲";
         public const string DragSensitivity = "ドラッグの感度";
         public const string AutoSkillIcon = "自動スキルの印";
+        public const string Hand = "利き手";
         public const string On = "オン";
         public const string Off = "オフ";
         public const string HumanView = "人間視点";
@@ -48,7 +49,7 @@ public class SettingsPanel : MonoBehaviour
     public static int OrderBoost => instance != null && instance.boosted ? TutorialOrderBoost : 0;
     bool boosted;
     const float PanelWidth = 880f;
-    const float PanelHeight = 1420f;   // 2026-11-26：枚に分けたので低くした（遊びの 9 行が入る高さ）。前は 1780
+    const float PanelHeight = 1550f;   // 遊びの 10 行が入る高さ
     const float RowHeight = 128f;
     const float SePreviewInterval = 0.15f;
 
@@ -163,6 +164,8 @@ public class SettingsPanel : MonoBehaviour
         y += RowHeight;
         AddChoiceRow(pr, Text.AutoSkillIcon, y, GameSettings.AutoSkillIconNames, () => GameSettings.AutoSkillIcon,
             v => GameSettings.AutoSkillIcon = v, out autoIconButtons);
+        y += RowHeight;
+        AddChoiceRow(pr, Text.Hand, y, GameSettings.HandNames, () => GameSettings.LeftHand ? 1 : 0, v => GameSettings.LeftHand = v == 1, out Button[] _);
         // 人間視点：エンディングを見た後だけ出す（見え方の切り替えはまだ無く、スイッチだけ）
         if (StoryProgress.EndingSeen)
         {

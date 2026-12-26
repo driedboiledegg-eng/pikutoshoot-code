@@ -13,7 +13,7 @@ public class OffscreenArrows : MonoBehaviour
 {
     const int MaxArrows = 10;
     const float Reach = 0.6f;          // 画面の外のこの先（画面の大きさの割合）まで
-    const float SideMargin = 0.045f, TopMargin = 0.12f, BottomGap = 0.025f;
+    const float SideMargin = 0.045f, TopMargin = 0.075f, BottomGap = 0.025f;
     static readonly Color Normal = new Color(1f, 0.38f, 0.32f);
     static readonly Color Big = new Color(1f, 0.78f, 0.25f);
 

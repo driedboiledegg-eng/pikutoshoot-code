@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 戦闘中の勝利条件の札（2026-10-30）
-//   「生き残れ」「破壊せよ」の Wave だけ、画面の上の真ん中に小さな札を出す（殲滅の Wave は今までどおり出さない）
+//   「生き残れ」「破壊せよ」の Wave だけ、画面の左上に小さな札を出す（殲滅の Wave は今までどおり出さない）
 //   ・Wave の演出（黒い帯）が終わる頃に、上から降りてくる
 //   ・生き残れ：残りの時間「0:42」。残り10秒で赤くなって脈打つ
 //   ・破壊せよ：「火薬の樽 1 / 3」。1つ壊すたびに、ぽんと跳ねる
@@ -34,10 +34,11 @@ public class WaveGoalHUD : MonoBehaviour
         if (plate == null) return;
         float want = BossHealthHUD.Visible ? BossHealthHUD.ShownHeight + 6f : 0f;
         bossShift = Mathf.MoveTowards(bossShift, want, Time.unscaledDeltaTime * 600f);
-        if (routine == null && !completing) plate.anchoredPosition = new Vector2(0f, homeY - bossShift);
+        if (routine == null && !completing) plate.anchoredPosition = new Vector2(PlateX, homeY - bossShift);
     }
     bool completing;
 
+    const float PlateX = 16f;
     const float DelayAfterBanner = 1.9f;
 
     public static void Show(StageScrollManager s)
@@ -88,7 +89,7 @@ public class WaveGoalHUD : MonoBehaviour
         CanvasScaler sc = go.AddComponent<CanvasScaler>();
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         sc.referenceResolution = new Vector2(1080f, 1920f);
-        sc.matchWidthOrHeight = 0.5f;
+        sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 戦闘の画面と同じ広げ方（右上のボタンと並べるため）
         instance = go.AddComponent<WaveGoalHUD>();
         instance.Build(canvas);
     }
@@ -105,14 +106,13 @@ public class WaveGoalHUD : MonoBehaviour
         safeTop = (Screen.height - Screen.safeArea.yMax) / scale;
 
         // 札：暗い木の板（右上の一時停止ボタンと重ならない幅）
-        Image back = UITheme.NewPanel(root, new Color(UITheme.Fill.r, UITheme.Fill.g, UITheme.Fill.b, 0.88f), "GoalPlate");
-        Pix.Apply(back, Pix.Shape.Flat, back.color);
+        //   ★ 2026-12-26 左上（敵の板と同じ所・同じ鉄の枠）
+        Image back = BattleSkin.Picture(root, BattleSkin.Board(154, 21, true), "GoalPlate");
         plate = back.rectTransform;
-        plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 1f);
-        plate.pivot = new Vector2(0.5f, 1f);
-        plate.sizeDelta = new Vector2(560f, 92f);
+        plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0f, 1f);
+        plate.sizeDelta = new Vector2(616f, 84f);
         homeY = -safeTop - BattleHUDLayout.Row2Top;   // ★ 2026-10-31 いちばん上はプレイヤーのHP・MP
-        plate.anchoredPosition = new Vector2(0f, homeY);
+        plate.anchoredPosition = new Vector2(PlateX, homeY);
 
         // 左の小さな朱の判子（守・破）
         Image s = UITheme.NewPanel(plate, new Color(0.9f, 0.18f, 0.12f, 0.95f), "Seal");
@@ -121,10 +121,10 @@ public class WaveGoalHUD : MonoBehaviour
         else Pix.Apply(s, Pix.Shape.Flat, s.color);
         RectTransform sr = s.rectTransform;
         sr.anchorMin = sr.anchorMax = new Vector2(0f, 0.5f);
-        sr.anchoredPosition = new Vector2(52f, 0f);
-        sr.sizeDelta = new Vector2(64f, 64f);
+        sr.anchoredPosition = new Vector2(48f, 0f);
+        sr.sizeDelta = new Vector2(56f, 56f);
         if (ink != null) sr.localRotation = Quaternion.Euler(0f, 0f, -8f);   // ドットの板は傾けない
-        seal = UITheme.NewText(sr, "破", 40f, ink != null ? new Color(0.95f, 0.16f, 0.1f) : UITheme.LightText, TextAlignmentOptions.Center, "SealText");
+        seal = UITheme.NewText(sr, "破", 36f, ink != null ? new Color(0.95f, 0.16f, 0.1f) : UITheme.LightText, TextAlignmentOptions.Center, "SealText");
         seal.fontStyle = FontStyles.Bold;
         UITheme.Stretch(seal.rectTransform);
 
@@ -186,11 +186,11 @@ public class WaveGoalHUD : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(t / 0.35f);
-            plate.anchoredPosition = new Vector2(0f, Mathf.Lerp(homeY + 140f, homeY, EaseOutBack(k)));
+            plate.anchoredPosition = new Vector2(PlateX, Mathf.Lerp(homeY + 140f, homeY, EaseOutBack(k)));
             group.alpha = k;
             yield return null;
         }
-        plate.anchoredPosition = new Vector2(0f, homeY);
+        plate.anchoredPosition = new Vector2(PlateX, homeY);
         group.alpha = 1f;
         routine = null;
     }
@@ -199,7 +199,7 @@ public class WaveGoalHUD : MonoBehaviour
     {
         Refresh();
         group.alpha = 1f;
-        plate.anchoredPosition = new Vector2(0f, homeY);
+        plate.anchoredPosition = new Vector2(PlateX, homeY);
         stamp.gameObject.SetActive(true);
         RectTransform dr = stamp.rectTransform;
         float t = 0f;
@@ -219,7 +219,7 @@ public class WaveGoalHUD : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(t / 0.35f);
-            plate.anchoredPosition = new Vector2(0f, Mathf.Lerp(homeY, homeY + 160f, k * k));
+            plate.anchoredPosition = new Vector2(PlateX, Mathf.Lerp(homeY, homeY + 160f, k * k));
             group.alpha = 1f - k;
             yield return null;
         }

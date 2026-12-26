@@ -590,10 +590,10 @@ public static class StageCinematics
 
     // ─── 部品 ───
     // Waveの帯の上の辺（画面の高さの割合）。2026-10-31 下の帯はやめた（下の専用エリアと重なるため）
-    //   ★ 2026-12-08 自機の高さに合わせる（帯の真ん中に自機）。自機が見つからない時は CameraAutoZoom の自機の高さ（0.40）
+    //   ★ 2026-12-08 自機の高さに合わせる（帯の真ん中に自機）。自機が見つからない時は CameraAutoZoom の自機の高さ
     static float BandTopFor(RectTransform root, float bandH)
     {
-        float playerY = 0.40f;
+        float playerY = 0.335f;
         Camera cam = Camera.main;
         PlayerController pc = PlayerController.Current;
         if (cam != null && pc != null) playerY = cam.WorldToViewportPoint(pc.transform.position).y;
