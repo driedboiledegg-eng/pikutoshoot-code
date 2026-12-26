@@ -17,8 +17,10 @@ public abstract class BallFigure : CodeFigure
     protected delegate Rgb Skin(double a, double b, double c, double tone);
     protected static Rgb Pick(Rgb[] ramp, double v) => ramp[(int)Clamp(Math.Floor(v), 0, ramp.Length - 1)];
 
+    protected virtual double Size => 1;           // 体の大きさ（位置と太さをまとめて伸ばす）
     protected void Ball(P at, double ra, double rb, double rc, double pitch, double turn, Skin skin)
     {
+        double size = Size; at = new P(at.x * size, at.y * size, at.z * size); ra *= size; rb *= size; rc *= size;
         double cy = Math.Cos(Yaw), sy = Math.Sin(Yaw), cp = Math.Cos(pitch), sp = Math.Sin(pitch), ct = Math.Cos(turn), st = Math.Sin(turn);
         // 玉の 3 つの軸（f, h, z）
         double af = cp * ct, ah = sp, az = cp * st, bf = -sp * ct, bh = cp, bz = -sp * st, cf = -st, cz = ct;

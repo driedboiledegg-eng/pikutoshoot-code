@@ -93,6 +93,8 @@ public class CodeFigureView : MonoBehaviour
             case "蛙": f = new FrogFigure(); break;
             case "狐": f = new FoxFigure(); break;
             case "野うさぎ": f = new HareFigure(); break;
+            case "鴉": f = new CrowFigure(); break;
+            case "猪": f = new BoarFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -117,7 +119,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, hoppedAt = -10f;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, hoppedAt = -10f;
     bool aiming, hopping;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed; float restFoot;
@@ -317,7 +319,14 @@ public class CodeFigureView : MonoBehaviour
 
         // 武器を持たない動物：ひっかく・かみつく、突進、ほおをふくらませる
         input.bite = parts.AttackProgress;
-        if (enemy.ChargingNow != input.rush) { input.rush = enemy.ChargingNow; rushAt = clock; }
+        // 幻猪の突進はスキルが体を動かすので、速さで見分ける（当たって跳ね返る時は駆けない）
+        bool rush = enemy.ChargingNow || (figure is BoarFigure && speed > (input.rush ? 4f : 5f));
+        if (rush != input.rush) { input.rush = rush; rushAt = clock; }
+        input.charge = parts.PoseNow == EnemyPartsVisual.SkillPose.Charge && !rush ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        bool caw = parts.PoseNow == EnemyPartsVisual.SkillPose.Caw, cawed = caw && parts.PoseReleased;   // 鴉：黒羽の群れ
+        if (cawed && input.caw > 0) cawedAt = clock;
+        input.caw = caw && !cawed ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.sinceCaw = clock - cawedAt;
         input.sinceRush = clock - rushAt;
         bool puff = parts.PoseNow == EnemyPartsVisual.SkillPose.Bubble, spat = puff && parts.PoseReleased;
         if (spat && input.puff > 0) puffedAt = clock;
@@ -356,10 +365,11 @@ public class CodeFigureView : MonoBehaviour
         Vector3 off = parts.actActive ? parts.actRootOffset : Vector3.zero;
         // 化かし・脱兎の跳びは描く側で跳ぶので、前の絵の上下は写さない（影まで浮いてしまう）
         float foot = b.min.y;
-        if (input.trick > 0 || input.sinceTrick < 0.6 || hopping) foot = enemy.transform.position.y + restFoot; else restFoot = foot - enemy.transform.position.y;
+        if (figure.Flies) { float y = foot - enemy.transform.position.y; restFoot = placed ? Mathf.Lerp(restFoot, y, Time.deltaTime) : y; foot = enemy.transform.position.y + restFoot; }
+        else if (input.trick > 0 || input.sinceTrick < 0.6 || hopping) foot = enemy.transform.position.y + restFoot; else restFoot = foot - enemy.transform.position.y;
         Vector3 at = new Vector3(enemy.transform.position.x + off.x, foot + off.y, enemy.transform.position.z);
         // 進んだ長さの分だけ足を動かす（足がすべらない）
-        if (placed && input.walking) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
+        if (placed && (input.walking || input.rush)) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
         shown = at; placed = true;
         transform.position = shown + Vector3.up * jump;
         grow = lantern != null ? Mathf.Abs(enemy.transform.lossyScale.y) : 1f;

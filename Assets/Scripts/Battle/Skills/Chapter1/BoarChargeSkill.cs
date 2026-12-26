@@ -378,7 +378,7 @@ public class BoarChargeSkill : DragSkillBase
         if (enemy == null) yield break;
         Vector2 dir = target != null ? ((Vector2)(target.position - enemy.transform.position)).normalized : Vector2.down;
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.down;
-        SpriteRenderer band = SkillFx.Make("BoarWarn_Auto", SkillFx.Glow, enemy.transform.position, 1f, Warn, "Shadow", 3);
+        SpriteRenderer band = SkillFx.Make("BoarWarn_Auto", SkillFx.Square, enemy.transform.position, 1f, Warn, "Shadow", 3);
         band.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         float bandNative = band.sprite != null ? band.sprite.bounds.size.x : 1f;
         SpriteRenderer ring = target != null
@@ -398,7 +398,7 @@ public class BoarChargeSkill : DragSkillBase
             float L = len * grow;
             band.transform.position = enemy.transform.position + (Vector3)(dir * L * 0.5f) + (bandWobble > 0f ? (Vector3)(Random.insideUnitCircle * 0.06f) : Vector3.zero);
             band.transform.localScale = new Vector3(Mathf.Max(0.01f, L) / bandNative, 0.55f / bandNative, 1f);
-            band.color = SkillFx.A(Warn, Warn.a * blink);
+            band.color = SkillFx.A(Warn, Warn.a * blink * 0.55f);   // ★ 2026-12-26 共通の光の絵がほぼ透明で、帯が見えていなかった
             if (ring != null)
             {
                 if (target != null) ring.transform.position = target.position + Vector3.down * 0.3f;

@@ -58,6 +58,8 @@ public abstract class CodeFigure
         public bool entering; public double enter;      // ボスの登場の芝居の最中か・始まってからの秒
         public double puff, sincePuff;                  // ほおをふくらませるスキル：ふくらみ（0〜1）・吐いてからの秒
         public double trick, sinceTrick;                // 化かし：構えの進み（0〜1）・発動してからの秒
+        public double caw, sinceCaw;                    // 黒羽の群れ：鳴く構えの進み（0〜1）・放ってからの秒
+        public double charge;                           // 幻猪の突進：地面をかく構えの進み（0〜1）
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
@@ -116,6 +118,7 @@ public abstract class CodeFigure
     // ─── 作り込みの重さ（docs/WORLD_DECISIONS.md「脅威度ごとの作り込み」）───
     public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない
     public virtual double TurnYaw => 1.45;    // 振り向く途中の向き（π/2 で真正面）
+    public virtual bool Flies => false;       // 宙に浮いている（影の位置を、前の絵の羽ばたきで揺らさない）
     public virtual bool Symmetric => false;   // 左右が同じ体（武器を持たない動物）
     protected abstract double Stride { get; } // 1 歩の長さ（ドット）
 

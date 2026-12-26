@@ -103,7 +103,7 @@ public class CrowPeck : MonoBehaviour
         if (prefab != null)
         {
             // 敵の鴉の組み上げた姿（EnemyPartsVisual が羽ばたかせる）。大きさは size に合わせて縮める
-            body = EnemyVisualClone.Create(prefab, transform.position, transform);
+            body = CodeFigureView.Preview != 0 ? SmallCrow.Create(transform) : EnemyVisualClone.Create(prefab, transform.position, transform);   // ★ 2026-12-26 コードで描く鴉と同じ姿
             bodyScale = Vector3.one * (size * 1.5f);
             body.transform.localScale = bodyScale;
             StartCoroutine(LayerBody());
