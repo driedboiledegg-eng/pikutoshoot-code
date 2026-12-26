@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //   「最後に戦った場所で立ち止まっている所」。目の流れ：景色の中の魔王と回る武器 → 次に行く面 →「出発」→ 準備の 3 つ
 //   ・背景：最後に倒した面の景色（StageScenery）。絵の無い面は、その前でいちばん近い、絵のある面。戦闘と同じカメラの見え方
 //   ・次に行く面：章と大陸・番号と名前・12 個の印（済み＝金、ボス＝赤、今＝囲み）
-//   ・「出発」＝灯りの板。次のステージの詳細へ直行。横の「マップ」は、戻れる面ができてから（1 章 1 面の後）
+//   ・「出発」＝灯りの板。次のステージの詳細へ直行。横の「マップ」は、戻れる面が 2 つできてから（1 章 2 面の後）
 //   ・準備：装備・店・図鑑（戦闘のスキルと同じ丸い木のボタン）。開いた物だけ出す。場所は決まっていて、開いた時に現れる
 //   ・印は「することがある」の赤い丸だけ。HP・MP・攻撃力は装備の画面
 //   ・上の段（財布・歯車）は HomeWallet。帰った時：持ち帰った物の帯 → 財布と「装備」へ飛ぶ（HomeHaulShow）
@@ -158,6 +158,7 @@ public class HomeMenuView : MonoBehaviour
         Button b = face.gameObject.AddComponent<Button>();
         b.targetGraphic = face;
         b.onClick.AddListener(() => Sound.Play(Sound.UiTap, 0.6f));
+        b.onClick.AddListener(() => HomeGuide.NotePressed(b));
         b.onClick.AddListener(onClick);
         ButtonPress.Add(face.gameObject, 0.96f);
         return b;
@@ -300,6 +301,9 @@ public class HomeMenuView : MonoBehaviour
 
     void OpenEquip()
     {
+        // ★ 2026-12-26 付け替えの案内の間は、すすめる物を選んだ状態で開く
+        if (HomeGuide.Wanted != null) { EquipSheets.GoEquip(HomeGuide.Wanted); return; }
+        if (HomeGuide.WantsSlot) EquipSheets.Kind = 0;
         EquipmentPanelUI equip = Equip();
         if (equip != null) equip.OpenPanel();
     }
@@ -374,7 +378,7 @@ public class HomeMenuView : MonoBehaviour
 
         // 開いた物だけ出す。初めて出る時は、ふくらんで現れる
         bool shop = HomeSceneManager.IsTabOpen(HomeTab.Shop), codex = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia);
-        Reveal(OpenMapButton, StoryProgress.TutorialDone && AnyCleared());
+        Reveal(OpenMapButton, StoryProgress.TutorialDone && MapOpen());
         Reveal(ShopButton, shop);
         Reveal(CodexButton, codex);
 
@@ -395,17 +399,30 @@ public class HomeMenuView : MonoBehaviour
         string flag = "home_shown_" + b.name;
         if (StoryProgress.HasFlag(flag)) return;
         StoryProgress.SetFlag(flag);
+        HomeGuide.NoteAppeared(b);   // 押すまで光る（重なった時は次の帰りに）
         UiFx.Pop(b.transform, 0.3f, 0.4f, 0.5f);
     }
 
-    // 戻れる面があるか（0 章は数えない）
-    bool AnyCleared()
+    public static ContinentData Chapter1
     {
+        get
+        {
+            HomeMenuView v = FindObjectOfType<HomeMenuView>(true);
+            StageSelectManager s = v != null ? v.Select() : null;
+            return s != null && s.continents != null ? s.continents.Find(c => c != null && c.continentNumber == 1 && c.stages != null) : null;
+        }
+    }
+
+    // マップ：戻れる面が 2 つできてから（0 章は数えない。★ 2026-12-26 1 面の後は装備の案内だけにする）。もう出ていたセーブは出したまま
+    bool MapOpen()
+    {
+        if (StoryProgress.HasFlag("home_shown_" + OpenMapButton.name)) return true;
+        int n = 0;
         StageSelectManager select = Select();
         if (select == null || select.continents == null) return false;
         foreach (ContinentData c in select.continents)
-            if (c != null && c.stages != null && c.stages.Exists(s => s != null && StageProgress.IsCleared(s))) return true;
-        return false;
+            if (c != null && c.stages != null) n += c.stages.FindAll(s => s != null && StageProgress.IsCleared(s)).Count;
+        return n >= 2;
     }
 
     // 章の中の面の印

@@ -263,8 +263,27 @@ public class BuildScreen : MonoBehaviour
     {
         if (o == null) return;
         if (HomeKinds.EquippedOf(o)) { baseItem = o; focused = null; basePicked = true; }
-        else focused = o;
+        else
+        {
+            focused = o;
+            if (o is InventoryItem w && SlotsFull() && !basePicked) baseItem = SwapPartner(w) ?? baseItem;
+        }
         Refresh();
+    }
+
+    // ★ 2026-12-26 入れ替える相手：同じ役（攻め／守り）で、近い・遠いも同じ物を先に。その中で、替えるといちばん強くなる物
+    static InventoryItem SwapPartner(InventoryItem w)
+    {
+        List<InventoryItem> all = InventoryManager.Instance.WeaponInventory.FindAll(x => x != null && x.weaponData != null);
+        InventoryItem best = null;
+        float top = float.MinValue;
+        foreach (InventoryItem e in all)
+        {
+            if (!e.isEquipped || HomeKinds.IsGuard(e) != HomeKinds.IsGuard(w)) continue;
+            float gain = SwapGain(all, w, e) + (HomeKinds.IsMelee(e) == HomeKinds.IsMelee(w) ? 100000f : 0f);
+            if (gain > top) { top = gain; best = e; }
+        }
+        return best;
     }
 
     public void ShowKind(int t) { if (t != tab) SetTab(t); }   // 案内（FeatureGuide）が種類を合わせる
@@ -1515,7 +1534,7 @@ public class BuildScreen : MonoBehaviour
         }
         inv.ApplyEquipmentToSlots();
         if (SaveManager.Instance != null) SaveManager.Instance.Save();
-        if (!was) { baseItem = o; focused = null; }
+        if (!was) { baseItem = o; focused = null; HomeGuide.NoteEquipped(); }
         else if (baseItem == o) baseItem = null;
         return true;
     }

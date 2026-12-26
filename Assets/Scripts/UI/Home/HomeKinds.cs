@@ -322,6 +322,7 @@ public static class HomeKinds
         return lv != null ? lv.defensePower : 0f;
     }
 
+    public static bool IsMelee(InventoryItem w) => w != null && w.weaponData != null && w.weaponData.moveType == WeaponMoveType.Melee;
     public static bool IsGuard(InventoryItem w) => w != null && w.weaponData != null && w.weaponData.weaponType == WeaponType.Defense;
 
     // スキルの理論火力（今の攻撃力で）

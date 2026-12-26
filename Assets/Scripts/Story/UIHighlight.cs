@@ -15,13 +15,24 @@ public class UIHighlight : MonoBehaviour
     RectTransform[] corners;
     Image fill, glow;
     float time;
+    bool round;
 
-    public static UIHighlight On(RectTransform target)
+    // round：丸いボタン（ホーム・スキル）。外側に、灯りの色の輪
+    public static UIHighlight On(RectTransform target, bool round = false)
     {
         if (target == null) return null;
         RectTransform root = UITheme.NewRect("UIHighlight", StoryUI.Ensure().Root);
         UIHighlight h = root.gameObject.AddComponent<UIHighlight>();
         h.target = target;
+        if (round)
+        {
+            h.round = true;
+            h.fill = BattleSkin.Picture(root, HomeSkin.Glow, "Ring");
+            h.fill.rectTransform.sizeDelta = HomeSkin.Glow.rect.size * HomeSkin.Dot;
+            h.Place();
+            h.LateUpdate();
+            return h;
+        }
 
         // ★ 2026-12-07 中は塗らず、太い金の枠だけ（前は中まで黄色く塗って、ボタンの文字が読めなかった）
         h.fill = UITheme.NewPanel(root, FrameColor, "Frame");
@@ -61,17 +72,21 @@ public class UIHighlight : MonoBehaviour
 
     void LateUpdate()
     {
-        if (target == null || !target.gameObject.activeInHierarchy)
+        // ★ 2026-12-26 部品が見えている時だけ光る（ほかの画面の下・画面の外・一覧の窓の外では消す）
+        bool seen = UISeen.Visible(target);
+        fill.enabled = seen;
+        if (glow != null) glow.enabled = seen && corners == null;
+        if (corners != null) foreach (RectTransform c in corners) c.gameObject.SetActive(seen);
+        if (!seen)
         {
-            fill.enabled = false; glow.enabled = false;
             if (target == null) Destroy(gameObject);
             return;
         }
-        fill.enabled = true; glow.enabled = corners == null;
         time += Time.unscaledDeltaTime;
         Place();
 
         float pulse = 0.5f + 0.5f * Mathf.Sin(time * 5f);
+        if (round) { fill.color = new Color(1f, 1f, 1f, 0.7f + 0.3f * pulse); return; }
         if (corners != null)
         {
             // 角が外へ少し開いたり閉じたりして、そこを押せと示す

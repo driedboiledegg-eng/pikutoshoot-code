@@ -32,7 +32,7 @@ public class FeatureGuide : MonoBehaviour
     {
         // ほかの案内・演出が終わるのを待つ
         yield return new WaitForSecondsRealtime(0.6f);
-        while (StageSelectManager.EffectsPlaying || FindObjectOfType<HomeIntro>() != null
+        while (StageSelectManager.EffectsPlaying
                || FindObjectOfType<Chapter2HomeTutorial>() != null || FindObjectOfType<HomeTutorial>() != null)
             yield return null;
 
@@ -81,16 +81,11 @@ public class FeatureGuide : MonoBehaviour
             home.RefreshLocks();
             switch (f)
             {
-                // ★ 2026-12-07 図鑑・ショップ・強化も、知らせとボタンの光だけ（押させない）
+                // ★ 2026-12-26 図鑑・店・記録は、ホームにボタンが現れて光る（HomeGuide）ので、知らせは出さない
                 case FeatureUnlock.Feature.Encyclopedia:
-                    yield return Glow("EncyclopediaButton", "図鑑：開放");
-                    break;
                 case FeatureUnlock.Feature.Shop:
-                    yield return Glow("ShopButton", "ショップ：開放");
-                    break;
                 case FeatureUnlock.Feature.Achievement:
-                    yield return Glow("EncyclopediaButton", "記録：開放");   // ★ 2026-11-26 実績は図鑑のしおり「記録」になった
-                    break;
+                    continue;
                 case FeatureUnlock.Feature.DeathShop:
                     yield return Glow("ShopButton", "亡者の市：開放");
                     break;
@@ -132,9 +127,11 @@ public class FeatureGuide : MonoBehaviour
     // ━━━ 実績・限界突破：知らせと、タブの光だけ（押させない。入力も止めない）━━━
     IEnumerator Glow(string button, string notice)
     {
-        StoryUI.Notice(notice);
+        // ★ 2026-12-26 ボタンが見えるまで待つ（ほかの画面を開いている間に知らせて、見えない所が光らないように）
         RectTransform nav = HomeUI.NavButton(button);
-        UIHighlight frame = nav != null ? UIHighlight.On(nav) : null;
+        while (!UISeen.Visible(nav)) { yield return new WaitForSecondsRealtime(0.2f); nav = HomeUI.NavButton(button); }
+        StoryUI.Notice(notice);
+        UIHighlight frame = HomeGuide.Current == null ? UIHighlight.On(nav, nav.GetComponentInParent<HomeMenuView>() != null) : null;   // 光るのは 1 つだけ
         yield return new WaitForSecondsRealtime(2.6f);
         if (frame != null) frame.Off();
     }

@@ -61,6 +61,7 @@ public class HintHandle : MonoBehaviour
             alpha *= 1f - Mathf.Clamp01(dismissTime / 0.2f);
             if (dismissTime >= 0.2f) Destroy(gameObject);
         }
+        if (uiTarget != null && !UISeen.Visible(uiTarget)) alpha = 0f;   // ★ 2026-12-26 指す部品が隠れている間は出さない
         group.alpha = alpha;
     }
 

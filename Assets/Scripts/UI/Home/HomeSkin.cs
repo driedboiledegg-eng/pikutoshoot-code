@@ -31,6 +31,20 @@ public static class HomeSkin
     public static Sprite Round => BattleSkin.Of("home_round", () => BattlePaint.Ring(51, 3.6f, BattlePaint.Wood, false, true, 6));
     public static Sprite SmallRound => BattleSkin.Of("home_round_s", () => BattlePaint.Ring(29, 2.6f, BattlePaint.Wood, false, false, 3));
 
+    // ホームの案内：丸いボタンの外側の光の輪
+    public static Sprite Glow => BattleSkin.Of("home_glow", () =>
+    {
+        const int r = 37;
+        BattlePaint a = new BattlePaint(r * 2 + 1, r * 2 + 1);
+        for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++)
+        {
+            float d = Mathf.Sqrt(x * x + y * y) - 26f;
+            if (d >= 0f && d < 3f) a.P(x + r, y + r, C(255, 214, 120));
+            else if (d >= 3f && d < 10f) a.P(x + r, y + r, C(255, 190, 80, 150 - (int)((d - 3f) / 7f * 6f) * 24));
+        }
+        return a;
+    });
+
     // 面の印：ひし形（r＝半分の幅。中は白で描いて Image の色で染める）と、今いる所の囲み
     public static Sprite Pip(int r) => BattleSkin.Of("home_pip" + r, () => Diamond(r + 1, d => d <= r ? C(255, 255, 255) : C(9, 13, 14)));
     public static Sprite PipFrame => BattleSkin.Of("home_pipframe", () => Diamond(7, d => d == 6 ? C(255, 236, 190) : d == 7 || d == 5 ? C(9, 13, 14) : default));

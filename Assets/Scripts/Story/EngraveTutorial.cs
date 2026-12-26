@@ -40,7 +40,7 @@ public class EngraveTutorial : MonoBehaviour
     IEnumerator Start()
     {
         yield return new WaitForSecondsRealtime(0.6f);
-        while (StageSelectManager.EffectsPlaying || FindObjectOfType<HomeIntro>() != null
+        while (StageSelectManager.EffectsPlaying
                || FindObjectOfType<Chapter2HomeTutorial>() != null || FindObjectOfType<HomeTutorial>() != null
                || FindObjectOfType<FeatureGuide>() != null)
             yield return null;

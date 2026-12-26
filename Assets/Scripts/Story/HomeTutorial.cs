@@ -206,7 +206,8 @@ public class HomeTutorial : MonoBehaviour
                     pointer = TutorialPointer.OnUI(current, TutorialPointer.Mode.Tap);
                 }
             }
-            t += Time.unscaledDeltaTime;
+            // ★ 2026-12-26 隠れている間は光も指も出ないので、待つ時間もゆっくり数える
+            t += Time.unscaledDeltaTime * (UISeen.Visible(current) ? 1f : 0.2f);
             yield return null;
         }
         if (hint != null) hint.Dismiss();

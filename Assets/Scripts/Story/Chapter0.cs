@@ -94,8 +94,7 @@ public static class Chapter0
         StageData stage = NextStage();
         if (stage == null)
         {
-            // 0章を終えていれば、初めてホームに来た時の案内（1回だけ）
-            HomeIntro.StartIfNeeded();
+            HomeGuide.StartIfNeeded();              // ★ 2026-12-26 ホームを使う案内（出発・装備の付け替え・枠・新しいボタン）
             Chapter2HomeTutorial.StartIfNeeded();   // ★ 2026-10-29 2章：葉守りの短剣を手に入れた後、魔法の守りの説明（1回だけ）
             FeatureGuide.StartIfNeeded();           // ★ 2026-10-29 機能が開いた時の案内・初めて負けた時・苦戦の助け
             EngraveTutorial.StartIfNeeded();        // ★ 2026-11-01 2章：刻印の説明（FeatureGuide の後に出る）

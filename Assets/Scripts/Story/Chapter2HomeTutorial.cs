@@ -36,7 +36,7 @@ public class Chapter2HomeTutorial : MonoBehaviour
     {
         // ほかの演出・案内が終わるのを待つ
         yield return new WaitForSecondsRealtime(0.5f);
-        while (StageSelectManager.EffectsPlaying || FindObjectOfType<HomeIntro>() != null) yield return null;
+        while (StageSelectManager.EffectsPlaying) yield return null;
 
         StoryUI.Ensure();
         WeaponData w = Resources.Load<WeaponData>(WeaponPath);

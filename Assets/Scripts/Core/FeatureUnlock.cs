@@ -2,9 +2,9 @@ using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ ホームの機能を、進み具合に合わせて開く（2026-10-29）
-//     図鑑        ：1章1ステージ（砂浜）をクリア
+//     図鑑        ：1章4ステージ（村の大門）をクリア（2026-12-26 1 → 4）
 //     強化        ：1章3ステージ（けもの道）をクリア（2026-11-15 「初めて負けた時」は外した）
-//     ショップ    ：1章4ステージ（村の大門）をクリア
+//     ショップ    ：1章6ステージ（市の立つ広場）をクリア（2026-12-26 4 → 6）
 //     亡者の市    ：1章12ステージ（獣のねぐら）をクリア（＝1章クリア。2026-11-17。知らせだけ）
 //                   前の決まり（初めて負けた時に開く）でもう開いていたセーブは、開いたまま（open_DeathShop の印が残っている）
 //     初めて負けた時：亡者の市は開かない・メダルも渡さない。武器の枠のレベルアップを案内する（FeatureGuide）。
@@ -27,9 +27,9 @@ public static class FeatureUnlock
     {
         switch (f)
         {
-            case Feature.Encyclopedia: return 0;
+            case Feature.Encyclopedia: return 3;   // ★ 2026-12-26 0 → 3（記録と一緒に。1 面の後は装備の付け替えだけ）
             case Feature.Strengthen: return 2;
-            case Feature.Shop: return 3;
+            case Feature.Shop: return 5;           // ★ 2026-12-26 3 → 5（市の立つ広場の後）
             case Feature.Achievement: return 3;
             default: return 11;
         }
@@ -61,7 +61,7 @@ public static class FeatureUnlock
 
     public static bool IsOpen(Feature f)
     {
-        if (StoryProgress.HasFlag("open_" + f)) return true;
+        if (StoryProgress.HasFlag("open_" + f) || Announced(f)) return true;   // Announced：前の決まりでもう開いていたセーブは、開いたまま
         StageData s = OpenStage(f);
         return s == null || StageProgress.IsCleared(s);   // 1章のデータが無い時は開いておく
     }

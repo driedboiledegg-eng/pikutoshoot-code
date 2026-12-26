@@ -25,6 +25,19 @@ public class TutorialPointer : MonoBehaviour
     public static TutorialPointer AtViewport(Vector2 viewportPos, Mode mode = Mode.Tap)
         => Create(null, null, viewportPos, mode, false);
 
+    // ★ 2026-12-26 ホームの案内：部品の下の端を、下から押す（ボタンの文字を隠さない）。round：丸いボタンは右下（下に名前があるので）
+    Vector2 spot = new Vector2(0.5f, 0.5f);
+    public static TutorialPointer Below(RectTransform target, bool round)
+    {
+        TutorialPointer p = Create(target, null, new Vector2(0.5f, 0.5f), Mode.Tap, false);
+        p.fromAbove = false;
+        p.spot = round ? new Vector2(0.9f, 0.28f) : new Vector2(0.5f, 0.06f);
+        p.ripple.color = Color.clear;
+        p.Place();
+        p.LateUpdate();
+        return p;
+    }
+
     // ★ 2026-12-26 押す → すべらせる → 離す（スキルの狙い）。slide：すべらせる向きと長さ（画面の点）
     System.Func<Vector2> slide;
     public static TutorialPointer Drag(RectTransform target, System.Func<Vector2> slide)
@@ -74,7 +87,7 @@ public class TutorialPointer : MonoBehaviour
     void LateUpdate()
     {
         if ((uiTarget == null && worldTarget == null && viewport == Vector2.zero)) { Off(); return; }
-        if (uiTarget != null && !uiTarget.gameObject.activeInHierarchy) { SetVisible(false); return; }
+        if (uiTarget != null && !UISeen.Visible(uiTarget)) { SetVisible(false); return; }
         SetVisible(true);
         time += Time.unscaledDeltaTime;
         Place();
@@ -146,7 +159,7 @@ public class TutorialPointer : MonoBehaviour
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
             Vector3[] c = new Vector3[4];
             uiTarget.GetWorldCorners(c);
-            screen = RectTransformUtility.WorldToScreenPoint(cam, (c[0] + c[2]) * 0.5f);
+            screen = RectTransformUtility.WorldToScreenPoint(cam, Vector3.Lerp(Vector3.Lerp(c[0], c[3], spot.x), Vector3.Lerp(c[1], c[2], spot.x), spot.y));
         }
         else if (worldTarget != null && Camera.main != null)
             screen = Camera.main.WorldToScreenPoint(worldTarget.position);
