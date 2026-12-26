@@ -138,12 +138,18 @@ public class NoCrossRopeSkill : DragSkillBase
 
     // ─── ため：境の陣が足元に組み上がる。敵は、縄の張られる所にも予告 ───
     BoundaryCircleFx circle;
+    // 陣を寝かせて置く足元（敵は体の絵の下のはし）
+    Vector3 Foot()
+    {
+        EnemyPartsVisual v = IsEnemyCast && CasterTransform != null ? CasterTransform.GetComponent<EnemyPartsVisual>() : null;
+        return v != null ? new Vector3(CasterPosition.x, v.BodyBounds.min.y + 0.1f, 0f) : CasterPosition + Vector3.down * 0.2f;
+    }
     RopeWarnFx warn;
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
-        SkillCastFx.Charge c = IsEnemyCast ? base.BeginChargeFx(duration) : null;
+        SkillCastFx.Charge c = null;   // 共通の「ため」の輪は正円で立って見えるので出さない（足元の陣が代わり）
         if (circle != null) circle.Close();
-        circle = BoundaryCircleFx.Spawn(CasterPosition + Vector3.down * (IsEnemyCast ? 0.35f : 0.1f), IsEnemyCast ? 4.2f : 2.7f, SkillFx.A(Tone, 0.95f), duration * 0.92f, CasterTransform);
+        circle = BoundaryCircleFx.Spawn(Foot(), IsEnemyCast ? 4.2f : 2.7f, SkillFx.A(Tone, 0.95f), duration * 0.92f, CasterTransform);
         if (IsEnemyCast)
         {
             EnemyLine(out lineA, out lineB); aimed = true;
@@ -166,7 +172,7 @@ public class NoCrossRopeSkill : DragSkillBase
         if (!aimed) { if (IsEnemyCast) EnemyLine(out lineA, out lineB); else { Vector3 m = CasterPosition + Vector3.up * 2.4f; Line(m, m, out lineA, out lineB); } }
         aimed = false;
         BoundaryCircleFx under = circle; circle = null;
-        if (under == null) under = BoundaryCircleFx.Spawn(CasterPosition + Vector3.down * 0.1f, 2.7f, SkillFx.A(Tone, 0.95f), 0.25f, CasterTransform);
+        if (under == null) under = BoundaryCircleFx.Spawn(Foot(), IsEnemyCast ? 4.2f : 2.7f, SkillFx.A(Tone, 0.95f), 0.25f, CasterTransform);
         under.Pulse();
         if (IsEnemyCast) StartCoroutine(EnemyRope(lineA, lineB, under));
         else
@@ -178,7 +184,7 @@ public class NoCrossRopeSkill : DragSkillBase
     }
 
     // ━━━ 共通：矢が 2 本飛んで杭になり、縄が走る ━━━
-    class Stage { public SpriteRenderer pa, pb; public MagicCircleFx ca, cb; public RopeLineFx rope; public BoundaryCircleFx under; }
+    class Stage { public SpriteRenderer pa, pb; public BoundaryCircleFx ca, cb; public RopeLineFx rope; public BoundaryCircleFx under; }
     readonly List<Stage> live = new List<Stage>();   // 張っている間の物（本体が先に消えたら片付ける）
     IEnumerator Stretch(Stage s, Vector3 a, Vector3 b, float circleTime)
     {
@@ -212,8 +218,8 @@ public class NoCrossRopeSkill : DragSkillBase
         }
         if (warn != null) { warn.Close(); warn = null; }
         Plant(s.pa, ga, c); Plant(s.pb, gb, c);
-        s.ca = MagicCircleFx.Spawn(ga, 1.5f, SkillFx.A(c, 0.85f), MagicCircleTextures.Style.Boundary, circleTime, null, "Shadow", 2, 0.2f, 0f, 0.3f);
-        s.cb = MagicCircleFx.Spawn(gb, 1.5f, SkillFx.A(c, 0.85f), MagicCircleTextures.Style.Boundary, circleTime, null, "Shadow", 2, 0.2f, 0f, 0.3f);
+        s.ca = BoundaryCircleFx.Small(ga, 1.6f, c, circleTime, 0.25f);
+        s.cb = BoundaryCircleFx.Small(gb, 1.6f, c, circleTime, 0.25f);
         CameraShake.Shake(0.07f, 0.12f); Sound.Play(Sound.Block, 0.7f); if (!IsEnemyCast) Haptics.Medium();
         for (float t = 0f; t < 0.08f; t += Time.deltaTime) yield return null;
         s.rope = RopeLineFx.Spawn(a, b, SkillFx.A(c, 1f), 0.24f);
@@ -235,7 +241,7 @@ public class NoCrossRopeSkill : DragSkillBase
     void Plant(SpriteRenderer p, Vector3 ground, Color c)
     {
         p.transform.position = ground; p.transform.rotation = Quaternion.identity;
-        SkillFx.Burst(ground, 0.2f, 1.5f, SkillFx.A(Color.white, 0.9f), 0.22f); SkillFx.Burst(ground, 0.4f, 1.6f, SkillFx.A(c, 0.8f), 0.35f, SkillFx.Glow);
+        SkillFx.Burst(ground, 0.4f, 1.6f, SkillFx.A(c, 0.8f), 0.35f, SkillFx.Glow);
         Pillar(ground, c, 2.6f, 0.4f);
         SkillParticles.Burst(ground, c, 12, 2.8f, 0.45f, 0.08f, 1.5f);
     }
@@ -248,8 +254,8 @@ public class NoCrossRopeSkill : DragSkillBase
     {
         Vector3 p = s.rope.At(u);
         s.rope.Knot(u); s.rope.Flash(0.6f * power);
-        SkillFx.Burst(p, 0.15f, 1f * power, SkillFx.A(Color.Lerp(c, Color.white, 0.6f), 0.95f), 0.2f);
-        MagicCircleFx.Spawn(p, 1.2f * power, SkillFx.A(c, 0.9f), MagicCircleTextures.Style.Boundary, 0.55f, null, "Effect", 3, 0.12f, 0f, 0.16f);
+        SkillFx.Burst(p, 0.15f, 1f * power, SkillFx.A(Color.Lerp(c, Color.white, 0.6f), 0.95f), 0.2f, SkillFx.Glow);
+        BoundaryCircleFx.Small(p + Vector3.down * PegDrop, 1.3f * power, c, 0.8f, 0.12f);   // 縄の真下の水面に
         SkillParticles.Burst(p, Color.Lerp(c, Color.white, 0.4f), 9, 3f, 0.35f, 0.07f, 1.5f);
     }
     IEnumerator Remove(Stage s, BoundaryCircleFx under)
@@ -314,7 +320,7 @@ public class NoCrossRopeSkill : DragSkillBase
             if (e == null) continue;
             Vector3 p = SkillEffects.PosOf(e);
             Pillar(p + Vector3.down * 0.3f, color, 3.4f, 0.5f);
-            MagicCircleFx.Spawn(p + Vector3.down * 0.2f, 1.8f, SkillFx.A(color, 0.95f), MagicCircleTextures.Style.Boundary, 0.8f, null, "Shadow", 2, 0.1f, 0f, 0.14f);
+            BoundaryCircleFx.Small(p + Vector3.down * 0.3f, 1.9f, color, 0.9f, 0.1f);
             SkillParticles.Burst(p, color, 16, 4f, 0.5f, 0.1f, 1f);
             SkillFx.Burst(p, 0.3f, 2f, SkillFx.A(Color.white, 0.95f), 0.25f);
             Vector3 n = Vector3.Cross(Vector3.forward, (b - a).normalized); if (Vector3.Dot(n, p - CasterPosition) < 0f) n = -n;

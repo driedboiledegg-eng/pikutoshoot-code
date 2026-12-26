@@ -18,7 +18,6 @@ public static class MagicCircleTextures
         EyeIris,// ★ 2026-12-10 虹彩だけ（中の層。ふちと筋と小さな文字）。回す（EyeCircleFx）
         Leaf,   // ★ 2026-12-11 回復（森の恵み）：外＝葉の冠（輪の間に葉が並ぶ）と文字、中＝蔓の波打つ輪、芯＝小さな輪と点（BloomCircleFx）
         LeafPlain, // ★ 2026-12-11 動物（鹿）用：文字の無い葉の冠
-        Boundary,  // ★ 2026-12-25 境（渡らずの縄）：外＝綯った縄の輪と文字、芯＝葉。杭と杭の間の縄は BoundaryCircleFx が描く
     }
     public enum Layer { Outer, Middle, Core }
 
@@ -64,12 +63,6 @@ public static class MagicCircleTextures
                 {
                     Glyphs(a, 18, R - 4.5f, 2.4f, 97);
                     Ticks(a, 24, R - 9f, R - 17f, 1.1f);   // まつ毛のような細い刻み
-                    break;
-                }
-                if (style == Style.Boundary)
-                {
-                    for (int i = 0; i < 40; i++) Line(a, Polar(R - 1f, i * 9f), Polar(R - 8f, i * 9f + 7f), 1f);   // 綯った目
-                    Glyphs(a, 20, R - 15f, 2f, 131);
                     break;
                 }
                 Glyphs(a, style == Style.Holy ? 16 : 20, R - 4.5f, 2.4f, (int)style * 31 + 7);
@@ -146,7 +139,6 @@ public static class MagicCircleTextures
                 Ring(a, c, 1.2f);
                 Ring(a, c * 0.55f, 1f);
                 Disc(a, 2.5f);
-                if (style == Style.Boundary) { for (int i = 0; i < 5; i++) LeafShape(a, Polar(c * 0.62f, 90f + i * 72f), 90f + i * 72f, c * 0.42f, c * 0.2f, 1f); break; }   // 5 枚の葉
                 if (style == Style.Eye) { Disc(a, c * 0.62f); Ring(a, c * 1.05f, 1f); break; }   // 瞳孔（塗りつぶし）
                 if (style == Style.Leaf || style == Style.LeafPlain) { Dots(a, 6, c * 0.75f, 1.5f, 90f); break; }   // 小さな輪と点（真ん中から芽が出る）
                 if (style == Style.Holy) { Polygram(a, 4, 1, c, 1f, 45f); }
