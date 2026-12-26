@@ -367,6 +367,7 @@ public class SkillSelectionController : MonoBehaviour
         autoShown = skill;
         if (field != null) field.gameObject.SetActive(true);
         EnterSlowMotion();
+        detailCard.HasToggle = true;
         try { ShowDetailFor(skill); }
         catch (System.Exception e) { Debug.LogError("自動スキルの詳細の表示で失敗：" + e); }
         ShowAutoToggle(true);
@@ -394,7 +395,7 @@ public class SkillSelectionController : MonoBehaviour
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            detailCard.Aside.Put(rt, 476f, 326f, 45f * BattleSkin.Dot, 13f * BattleSkin.Dot);   // MP・待ち時間の右
+            detailCard.Aside.Put(rt, 40f, 220f, 45f * BattleSkin.Dot, 13f * BattleSkin.Dot);   // 線のすぐ下の左
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null || autoShown.IsPassive) return;   // ★ 常時のスキルは切り替えない
@@ -456,6 +457,7 @@ public class SkillSelectionController : MonoBehaviour
         if (autoShown != null) CloseAutoDetail();
         ShowAutoToggle(false);
         EnterSlowMotion();
+        detailCard.HasToggle = false;
         try { ShowDetailFor(button.skill); }
         catch (System.Exception e) { Debug.LogError("スキル詳細の表示で失敗：" + e); }
     }

@@ -121,6 +121,9 @@ public class CodeFigureView : MonoBehaviour
         }
     }
 
+    // 敵の詳細に出す、立ち姿の 1 体
+    public CodeFigurePortrait NewPortrait() => new CodeFigurePortrait(figure, awake);
+
     public static void TryAttach(EnemyController e)
     {
         if (Preview == 0 || e == null || For(e) != null) return;

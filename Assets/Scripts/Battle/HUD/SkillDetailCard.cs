@@ -5,16 +5,17 @@ using TMPro;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ スキルの詳細（2026-12-25 枠なしへ作り直し。土台は BattleAside）
-//   大きな絵 → 名前 → レア度・Lv・MP・待ち時間 → 端から伸びる線（先に火力の数字）→ 効き目を「名前 … 値」で 1 行ずつ → 何が起きるか
-//   自機の上、スキルのボタンと反対の側に出る
+//   絵、その横に 名前 → レア度・Lv・MP・待ち時間 → 端から伸びる線（先に火力の数字）→ 効き目を「名前 … 値」で 1 行ずつ → 何が起きるか
+//   画面の下、スキルのボタンと反対の側に出る（ほかの UI は引っ込むので、盤面と自機は見えたまま）
 //   使う側：SkillSelectionController（中身を渡す）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SkillDetailCard : MonoBehaviour
 {
-    const float D = BattleSkin.Dot, Left = 40f, LineEnd = 528f, RowTop = 474f, RowStep = 36f;
+    const float D = BattleSkin.Dot, Left = 40f, LineEnd = 640f, RowTop = 298f, RowStep = 36f;
     const int Rows = 5;
 
     public BattleAside Aside { get; private set; }
+    public bool HasToggle;   // 線のすぐ下に「自動：入／切」が入る
     Image icon, line, tab;
     TextMeshProUGUI rarity, title, level, bigLabel, desc;
     BattleNumber big, mp, cooldown;
@@ -33,22 +34,22 @@ public class SkillDetailCard : MonoBehaviour
     {
         icon = BattleSkin.Picture(Aside.Figure, null, "Icon");
         icon.preserveAspect = true;
-        Aside.PutEdge(icon.rectTransform, 36f, 0f, 256f, 256f);
+        Aside.Put(icon.rectTransform, 24f, 0f, 204f, 204f);
 
-        title = Aside.Label(58f, Left, 262f, 560f, 70f, true);
-        rarity = Aside.Label(36f, Left, 332f, 64f, 40f, true);
-        level = Aside.Label(32f, 112f, 332f, 80f, 40f);
+        title = Aside.Label(62f, 252f, 44f, 390f, 76f, true);
+        rarity = Aside.Label(38f, 252f, 132f, 64f, 40f, true);
+        level = Aside.Label(32f, 322f, 132f, 70f, 40f);
         level.color = new Color32(224, 190, 116, 255);
-        Aside.Put(Picture(BattleSkin.DropIcon), 204f, 334f, 7 * D, 9 * D);
-        mp = Number(true, 240f, 332f, 80f, 40f);
-        Aside.Put(Picture(BattleSkin.GlassIcon), 332f, 336f, 7 * D, 8 * D);
-        cooldown = Number(true, 368f, 332f, 96f, 40f);
+        Aside.Put(Picture(BattleSkin.DropIcon), 402f, 134f, 7 * D, 9 * D);
+        mp = Number(true, 438f, 132f, 80f, 40f);
+        Aside.Put(Picture(BattleSkin.GlassIcon), 522f, 136f, 7 * D, 8 * D);
+        cooldown = Number(true, 558f, 132f, 96f, 40f);
 
         line = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Line");
-        Aside.PutEdge(line.rectTransform, 0f, 386f, LineEnd, 2 * D);
+        Aside.PutEdge(line.rectTransform, 0f, 210f, LineEnd, 2 * D);
         tab = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Tab");
-        Aside.PutEdge(tab.rectTransform, LineEnd - 236f, 394f, 236f, 60f);
-        bigLabel = Aside.Label(24f, 0f, 0f, 110f, 60f);
+        Aside.PutEdge(tab.rectTransform, LineEnd - 236f, 218f, 236f, 60f);
+        bigLabel = Aside.Label(26f, 0f, 0f, 110f, 60f);
         bigLabel.transform.SetParent(tab.transform, false);
         big = BattleNumber.Create(tab.rectTransform, false, 0.5f);
         Aside.Forget(bigLabel.rectTransform);
@@ -91,7 +92,7 @@ public class SkillDetailCard : MonoBehaviour
         bigLabel.text = hasBig ? bigName : "";
         big.Set(hasBig ? bigValue : "");
 
-        float top = hasBig ? RowTop : RowTop - 60f, y = top;
+        float top = hasBig || HasToggle ? RowTop : RowTop - 56f, y = top;
         int n = Mathf.Min(Rows, rows.Count);
         for (int i = 0; i < Rows; i++)
         {
@@ -111,12 +112,6 @@ public class SkillDetailCard : MonoBehaviour
         y += 12f;
         Aside.Put(desc.rectTransform, Left, y, 560f, 116f);
 
-        RectTransform parent = Aside.Root.parent as RectTransform;
-        float tall = y + 130f, bottom = 700f;
-        Camera cam = Camera.main;
-        if (cam != null && PlayerController.Current != null)   // 自機のすぐ上
-            bottom = BattleAside.HeightOf(parent, cam.WorldToScreenPoint(PlayerController.Current.transform.position + Vector3.up * 0.9f).y);
-        bottom = Mathf.Min(bottom, parent.rect.height - tall - 200f);
-        Aside.Open(GameSettings.LeftHand, bottom, tall, 190f, 0.72f);
+        Aside.Open(GameSettings.LeftHand, 64f, y + 130f, 190f, 0.72f);
     }
 }

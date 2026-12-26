@@ -38,7 +38,7 @@ BossController、EnemyController、EnemyDeathEffect、EnemyMeleeWeapon、EnemyNa
 ### Battle/HUD
 戦闘中の画面の表示（HP・MPのバー、ボスのHPの枠、バフ・デバフの印、ダメージの数字、Wave、スキル・敵を選んでいる間のカメラと右側の姿）
 
-BattleHUDArt、BattleAside、BossHealthHUD、BossPhaseTextUI、DamageText、EnemyHPBar、FocusPanel、GoldTextUI、HPBarUI、SelectionFocus、StatusIcons、WaveBannerFollow、WaveTextUI
+BattleHUDArt、BattleAside、BattleHudFade、BossHealthHUD、BossPhaseTextUI、DamageText、EnemyHPBar、FocusPanel、GoldTextUI、HPBarUI、SelectionFocus、StatusIcons、WaveBannerFollow、WaveTextUI
 
 ### Battle/Player
 プレイヤー（コア）とアクセサリの効果

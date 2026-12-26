@@ -8,10 +8,11 @@ using System.Collections.Generic;
 // ★ 敵のタップ詳細（docs/STORY_IMPL.md §5-2）
 //
 // 敵を短くタップすると、スキル選択と同じスローモーションになり、詳細が出る。
-// ★ 2026-12-25 作り直し（開発者「仕切られた表示ではなく、画面を邪魔せず、キャラクターとその情報が自然と表示される感じ」）。枠・板・窓は無い。
-//   押した敵と反対の端から暗さが溶けて広がり（BattleAside）、敵の大きな姿（盤面の絵をそのまま写す。動く）の腰のあたりから下に、
-//   脅威・名前 → 端から伸びる HP の線（先に数字）→ 武器・スキル（絵・名前・秒）→ 敵の言葉、を直接のせる。
-//   敵以外の場所を押すと閉じる（説明の文も × の印も出さない）
+// ★ 2026-12-25 作り直し（開発者「仕切られた表示ではなく、キャラクターとその情報が自然と表示される感じ」「敵の詳細は盤面ではなく敵を見たい。画面を多く占めてよい」）
+//   画面いっぱいに暗さをかぶせ（盤面はうっすら。ほかの UI は引っ込む）、奥に専用のイラスト、手前に戦闘のドットの姿を重ねる。イラストの無い敵は、ドットの姿だけを真ん中に大きく。
+//   姿は HP の線を地面にして立つ。線の上に脅威・名前、下に武器・スキル・敵の言葉。枠・板・窓・× の印は無い
+//   ・イラスト：Assets/Resources/BossArt/<敵の名前>.png を置くと出る
+//   ・盤面が隠れるので、見ている間は時間をほぼ止める。どこを押しても閉じる
 //   ・押してすぐ離した時だけ（長押しは軌道拡大なので区別する）。UIの上は除く
 //   ・同じ敵をもう一度タップ、または敵以外の場所をタップで閉じる。敵が倒れたら自動で閉じる
 //   ・スキルカードを選んだら閉じる（同時に1つだけ）。ポーズ・リザルト中も閉じる
@@ -25,7 +26,7 @@ public class EnemyTapDetail : MonoBehaviour
     const float TapMaxMove = 30f;         // 指がこれ以上動いたらタップではない（ピクセル）
     const float PickRadius = 1.1f;   // 2026-11-02 0.6→1.1（地上物に隠れた敵も押しやすく）        // タップした位置からこの距離までの敵を選ぶ（ユニット）
     const float TapPadding = 0.3f;        // 敵の体の絵より、この分だけ広くタップを受け付ける（ユニット）
-    const float SlowScale = 0.25f;        // スキル選択と同じ速さ
+    const float SlowScale = 0.05f;        // 盤面が隠れるので、ほぼ止める
 
     EnemyController target;
 
@@ -71,7 +72,8 @@ public class EnemyTapDetail : MonoBehaviour
             instance = null;
         }
         if (marker != null) Destroy(marker.gameObject);
-        if (aside != null) Destroy(aside.gameObject);
+        if (root != null) Destroy(root.gameObject);
+        portrait?.Dispose();
     }
 
     // ━━━ 入力：短いタップだけを拾う ━━━
@@ -100,6 +102,7 @@ public class EnemyTapDetail : MonoBehaviour
 
     void LateUpdate()
     {
+        Animate();
         if (marker == null) return;
         marker.enabled = target != null;
         if (target == null) return;
@@ -275,17 +278,22 @@ public class EnemyTapDetail : MonoBehaviour
         target = enemy;
         BossHealthHUD.Highlight(enemy);   // ★ 脅威B以上は上の板も光らせる
         SlowMotion.Request(this, SlowScale);
-        aside.gameObject.SetActive(true);   // 先に表示する（非表示のまま中身を作ると、文字の準備ができていない）
+        root.gameObject.SetActive(true);   // 先に表示する（非表示のまま中身を作ると、文字の準備ができていない）
+        root.SetAsLastSibling();
+        closing = false; changed = Time.unscaledTime;
+        BattleHudFade.Set(root, true);
         BuildContent();
         BuildMirror();
         Refresh();
+        Animate();
     }
 
     void Close()
     {
-        if (target == null && (aside == null || !aside.gameObject.activeSelf)) return;
+        if (target == null && (root == null || !root.gameObject.activeSelf)) return;
         target = null;
-        aside.Close();
+        closing = true; changed = Time.unscaledTime;
+        BattleHudFade.Set(root, false);
         BossHealthHUD.Highlight(null);
         SlowMotion.Release(this);
     }
@@ -300,8 +308,11 @@ public class EnemyTapDetail : MonoBehaviour
             ? target.encyclopedia.displayName : id;
 
         Color accent = p != null ? FocusPanel.ThreatColor(p.enemyClass) : FocusPanel.ThreatColor(EnemyClass.D);
-        classText.text = p != null ? $"<size=70%><color=#C6D0C8>脅威</color></size> {p.enemyClass}" : "";
+        classText.text = p != null ? p.enemyClass.ToString() : "";
         classText.color = Color.Lerp(accent, Color.white, 0.22f);
+        // 「脅威」は、大きな文字のすぐ左
+        classLabel.enabled = p != null;
+        Put(classLabel.rectTransform, End - Mathf.Min(classText.GetPreferredValues(classText.text, 9999f, 9999f).x, 300f) - 176f, -184f, 160f, 50f);
         string shownName = StoryText.GetDisplayName(p, fallback, kills);
         if (string.IsNullOrEmpty(shownName)) shownName = p != null && !string.IsNullOrEmpty(p.jobName) ? p.jobName : "？？？";
         // 名前に脅威が入っている時は、札と二重にしない
@@ -338,17 +349,10 @@ public class EnemyTapDetail : MonoBehaviour
                 if (slot != null && slot.skillData != null && !RetiredContent.IsRetired(slot.skillData))
                     list.Add((slot.skillData.iconSprite, slot.skillData.skillName, slot, 0f));
 
-        float step = Mathf.Min(RowStep, 5f * RowStep / Mathf.Max(1, list.Count)), y = RowTop;
+        float step = Mathf.Min(RowStep, 4f * RowStep / Mathf.Max(1, list.Count)), y = RowTop;
         foreach ((Sprite icon, string name, EnemySkillSlot slot, float cycle) in list) { AddAbility(icon, name, slot, cycle, y, step); y += step; }
-        if (hasLines) { aside.Put(linesText.rectTransform, Left, y + 8f, 400f, 112f); y += 124f; }
-
-        // 押した敵と反対の端に、自分の HP の板のすぐ上から出す
-        RectTransform parent = aside.Root.parent as RectTransform;
-        Camera cam = Camera.main;
-        bool right = cam != null && cam.WorldToViewportPoint(target.transform.position).x < 0.42f;
-        float edge = Mathf.Max(SelectionFocus.LaneTopScreenY(), HPBarUI.PanelTopScreenY);
-        aside.Open(right, edge > 0f ? BattleAside.HeightOf(parent, edge) + 14f : 420f, y + 24f, 330f, 0.2f);
-        hpFill.fillOrigin = right ? 1 : 0;   // HP は、画面の端に向かって減る
+        if (hasLines) { Put(linesText.rectTransform, Left, y + 4f, End - Left, 100f); y += 110f; }
+        line = Mathf.Clamp(y + 96f, 440f, 860f);
     }
 
     // 武器：奪うと手に入る武器の見た目で出す（敵用のデータ名は見せない）
@@ -360,18 +364,20 @@ public class EnemyTapDetail : MonoBehaviour
         return (icon, shown.weaponName, null, cycle);
     }
 
-    const float Left = 40f, LineTop = 566f, LineEnd = 384f, RowTop = 668f, RowStep = 88f;
+    // 並び（1080 幅の単位）。line＝HP の線の高さ（下から）。ほかの y は、線から下へ
+    const float Left = 56f, End = 1024f, RowTop = 100f, RowStep = 146f;
+    float line = 560f;   // 中身の量で決める
 
-    // 武器・スキル 1 つ：絵、名前、その下に秒。残りの待ち時間は絵の上の暗い扇。もうすぐ使う→黄、構えた→赤の下線
+    // 武器・スキル 1 つ：絵、名前、右の端に秒。スキルは敵が使った時の事を 1 行。残りの待ち時間は絵の上の暗い扇。もうすぐ使う→黄、構えた→赤の下線
     void AddAbility(Sprite icon, string name, EnemySkillSlot slot, float cycle, float y, float step)
     {
         Ability a = new Ability { slot = slot };
-        float size = Mathf.Min(72f, step - 12f);
+        float size = Mathf.Min(120f, step - 16f), x = Left + 144f;
         Image Art(string n)
         {
-            Image i = BattleSkin.Picture(aside.Info, icon, n);
+            Image i = BattleSkin.Picture(info, icon, n);
             i.preserveAspect = true; i.enabled = icon != null;
-            aside.Put(i.rectTransform, Left, y, size, size);
+            Put(i.rectTransform, Left, y, size, size);
             return i;
         }
         a.icon = Art("Icon");
@@ -380,18 +386,33 @@ public class EnemyTapDetail : MonoBehaviour
         a.shade.type = Image.Type.Filled;
         a.shade.fillMethod = Image.FillMethod.Radial360; a.shade.fillOrigin = (int)Image.Origin360.Top;
         a.shade.fillClockwise = false; a.shade.fillAmount = 0f;
-        a.ring = BattleSkin.Picture(aside.Info, BattleSkin.White, "Under");
+        a.ring = BattleSkin.Picture(info, BattleSkin.White, "Under");
         a.ring.color = RingNormal;
+        Put(a.ring.rectTransform, Left, y + size + 2f, size, D);
 
-        TextMeshProUGUI n = aside.Label(29f, Left + 88f, y, 270f, 36f);
+        string use = slot != null ? WhenEnemyUses(slot.skillData.description) : "";
+        TextMeshProUGUI n = Label(42f, x, y + (use == "" ? size * 0.5f - 27f : 0f), 600f, 54f);
         n.text = name;
-        a.time = BattleNumber.Create(aside.Info, true, 0f, "Time");
+        TextMeshProUGUI d = Label(29f, x, y + 52f, 660f, size - 46f, false, true);
+        d.text = use; d.color = BattleSkin.TextDim;
+        a.time = BattleNumber.Create(info, false, 1f, "Time");
         a.time.Set(slot == null ? $"{cycle:0.0}" : "");
         a.time.Tint = BattleSkin.TextDim;
-        a.parts = new[] { a.icon.gameObject, a.shade.gameObject, a.ring.gameObject, n.gameObject, a.time.gameObject };
-        aside.Put(a.ring.rectTransform, Left, y + size + 2f, size, D);
-        aside.Put(a.time.Rect, Left + 88f, y + 36f, 120f, 32f);
+        Put(a.time.Rect, End - 160f, y + size * 0.5f - 28f, 160f, 56f);
+        a.parts = new[] { a.icon.gameObject, a.shade.gameObject, a.ring.gameObject, n.gameObject, d.gameObject, a.time.gameObject };
         abilities.Add(a);
+    }
+
+    // スキルの説明の「敵が使うと、…」の所
+    static string WhenEnemyUses(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        text = StoryText.ItemText(text);
+        int i = text.IndexOf("敵が使うと");
+        if (i < 0) return "";
+        text = text.Substring(i + 5).TrimStart('、', '：', ' ', '\n');
+        i = text.IndexOfAny(new[] { '。', '\n' });
+        return i > 0 ? text.Substring(0, i) : text;
     }
 
     // ━━━ 敵の姿（盤面の絵を、そのまま UI に写す。部品で動く敵も、今の形で動く）━━━
@@ -399,16 +420,46 @@ public class EnemyTapDetail : MonoBehaviour
     readonly List<MirrorPart> mirror = new List<MirrorPart>();
     Vector3 mirrorCenter;
     float mirrorScale;
+    CodeFigurePortrait portrait;
+    Image figure;   // 立ち姿
 
     void BuildMirror()
     {
         foreach (MirrorPart m in mirror) if (m.dst != null) Destroy(m.dst.gameObject);
         mirror.Clear();
+        portrait?.Dispose(); portrait = null;
+
+        // 奥：専用のイラスト。線の少し下まで立たせ、足元は暗さに溶かす
+        string id = EncyclopediaDatabase.GetEnemyId(target.gameObject);
+        Texture2D picture = Resources.Load<Texture2D>("BossArt/" + id.Normalize());
+        art.enabled = picture != null; art.texture = picture;
+        float room = root.rect.height - line - 130f;   // 上は時計や切り欠きの分を空ける
+        if (picture != null)
+        {
+            float k = Mathf.Min((room + 60f) / picture.height, 1240f / picture.width);
+            art.rectTransform.sizeDelta = new Vector2(picture.width, picture.height) * k;
+        }
+        CodeFigureView drawn = CodeFigureView.For(target);
+        figure.enabled = drawn != null;
+        // イラストのある敵は左の手前（足元は線の上）、無い敵は真ん中に大きく（名前の上）
+        bool alone = picture == null;
+        float maxH = alone ? Mathf.Min(900f, room - 330f) : 620f, maxW = alone ? 860f : 460f;
+        standAt = alone ? new Vector2(540f, line + 270f) : new Vector2(290f, line);
+        glow.rectTransform.anchoredPosition = new Vector2(standAt.x, standAt.y - 60f);
+        glow.rectTransform.sizeDelta = alone ? new Vector2(1240f, 1100f) : new Vector2(760f, 860f);
+        Color threat = FocusPanel.ThreatColor(target.profile != null ? target.profile.enemyClass : EnemyClass.D);
+        glow.color = alone ? new Color(Mathf.Lerp(0.2f, threat.r, 0.35f), Mathf.Lerp(0.42f, threat.g, 0.35f), Mathf.Lerp(0.44f, threat.b, 0.35f), 0.5f) : new Color(0.03f, 0.055f, 0.067f, 1f);
+        veil.rectTransform.anchoredPosition = new Vector2(0f, line - 60f);
+        if (drawn != null)
+        {
+            // コードで描く敵：戦いとは別の立ち姿。1 ドットをきっかり整数の大きさにそろえる
+            portrait = drawn.NewPortrait();
+            float dot = Mathf.Clamp(Mathf.Floor(Mathf.Min(maxH / portrait.Body.height, maxW / portrait.Body.width)), 2f, 12f);
+            PlaceFigure(dot);
+            return;
+        }
         List<SpriteRenderer> src = new List<SpriteRenderer>();
-        // ★ 2026-12-26 コードで描く敵は、その絵だけを写す（隠してある前の姿は出さない）
-        CodeFigureView code = CodeFigureView.For(target);
-        if (code != null) src.Add(code.Picture);
-        else foreach (SpriteRenderer sr in target.GetComponentsInChildren<SpriteRenderer>(true))
+        foreach (SpriteRenderer sr in target.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.GetComponentInParent<Canvas>() != null || sr.forceRenderingOff) continue;
             string layer = sr.sortingLayerName;
@@ -428,13 +479,9 @@ public class EnemyTapDetail : MonoBehaviour
             if (!sr.enabled || sr.sprite == null || sr.sortingLayerName != "Enemy" || sr.name.StartsWith("HeldWeapon")) continue;
             if (!any) { body = sr.bounds; any = true; } else body.Encapsulate(sr.bounds);
         }
-        if (code != null) body = code.PictureBounds;
         mirrorCenter = body.center - target.transform.position;
-        // 大きく見せる。小さい敵は 8 倍まで。コードで描く敵は、1 ドットをきっかり整数の大きさにそろえる
-        mirrorScale = Mathf.Min(FigureSize / Mathf.Max(body.size.y, 0.3f), 420f / Mathf.Max(body.size.x, 0.3f), 6f * 48f);
-        if (code != null) { float ppu = code.Picture.sprite.pixelsPerUnit; mirrorScale = Mathf.Max(1f, Mathf.Floor(mirrorScale / ppu)) * ppu; }
-        // 足元の高さをそろえる（姿の下の方は、暗さに溶けて文字がのる）
-        aside.PutEdge(figureRoot, 210f, 300f + FigureFeet - body.size.y * mirrorScale * 0.5f, 0f, 0f);
+        mirrorScale = Mathf.Min(maxH / Mathf.Max(body.size.y, 0.3f), maxW / Mathf.Max(body.size.x, 0.3f), 12f * 48f);
+        figureRoot.anchoredPosition = new Vector2(figureRoot.anchoredPosition.x, body.size.y * mirrorScale * 0.5f);
         foreach (SpriteRenderer sr in src)
         {
             Image img = UITheme.NewPanel(figureRoot, Color.white, "Part");
@@ -444,9 +491,22 @@ public class EnemyTapDetail : MonoBehaviour
         UpdateMirror();
     }
 
+    // 足元を線にそろえ、体の真ん中を置き場所にそろえる。右（名前とイラスト）を向く
+    void PlaceFigure(float dot)
+    {
+        figure.sprite = portrait.Sprite;
+        RectTransform r = figure.rectTransform;
+        r.pivot = new Vector2(CodeFigure.CenterX / (float)CodeFigure.W, (CodeFigure.H - CodeFigure.GroundY) / (float)CodeFigure.H);
+        r.sizeDelta = new Vector2(CodeFigure.W, CodeFigure.H) * dot;
+        r.localScale = new Vector3(-1f, 1f, 1f);
+        RectInt b = portrait.Body;
+        r.anchoredPosition = new Vector2((b.x + b.width * 0.5f - CodeFigure.CenterX) * dot, Mathf.Max(0, CodeFigure.H - CodeFigure.GroundY - b.y) * dot);
+    }
+
     void UpdateMirror()
     {
         if (target == null) return;
+        if (portrait != null) { portrait.Tick(Time.unscaledDeltaTime); return; }
         Vector3 center = target.transform.position + mirrorCenter;
         foreach (MirrorPart m in mirror)
         {
@@ -510,52 +570,142 @@ public class EnemyTapDetail : MonoBehaviour
         }
     }
 
-    // ━━━ 組み立て（土台は BattleAside。スキルの詳細と同じ並び）━━━
-    const float D = BattleSkin.Dot, FigureSize = 520f, FigureFeet = 590f;
+    // ━━━ 開く・閉じる動き：奥のイラストは右から、手前の姿は左から、文字は遅れて ━━━
+    void Animate()
+    {
+        if (root == null || !root.gameObject.activeSelf) return;
+        float t = Time.unscaledTime - changed;
+        if (closing)
+        {
+            group.alpha = 1f - Mathf.Clamp01(t / 0.16f);
+            if (t >= 0.16f) { closing = false; root.gameObject.SetActive(false); }
+            return;
+        }
+        float K(float from, float len) { float k = 1f - Mathf.Clamp01((t - from) / len); return 1f - k * k * k; }
+        float a = K(0f, 0.2f), back = K(0.04f, 0.5f), front = K(0.08f, 0.34f), text = K(0.2f, 0.26f);
+        group.alpha = a;
+        // 着いた後も、イラストだけごくゆっくり動く（奥行き）
+        art.rectTransform.anchoredPosition = new Vector2(ArtX + 140f * (1f - back) + 10f * Mathf.Sin(t * 0.35f), line - 60f);
+        art.color = new Color(0.86f, 0.9f, 0.92f, back);
+        stand.anchoredPosition = new Vector2(Mathf.Round(standAt.x - 220f * (1f - front)), standAt.y);
+        infoGroup.alpha = text;
+        info.anchoredPosition = new Vector2(0f, Mathf.Round(line - 28f * (1f - text)));
+        hpBar.localScale = new Vector3(front, 1f, 1f);
+    }
 
-    BattleAside aside;
-    RectTransform figureRoot;
-    Image hpFill;
-    TextMeshProUGUI classText, nameText, linesText;
+    // ━━━ 組み立て ━━━
+    const float D = BattleSkin.Dot, ArtX = 690f;
+
+    RectTransform root, stand, figureRoot, info, hpBar;
+    CanvasGroup group, infoGroup;
+    RawImage art;
+    Image hpFill, glow, veil;
+    Vector2 standAt;
+    TextMeshProUGUI classText, classLabel, nameText, linesText;
     BattleNumber hpText;
     StatusIconRow statusRow;
+    float changed;
+    bool closing;
+
+    // 線から下へ y（負の値は線の上）
+    void Put(RectTransform r, float x, float y, float w, float h)
+    {
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, h);
+    }
+
+    TextMeshProUGUI Label(float size, float x, float y, float w, float h, bool heavy = false, bool wrap = false, TextAlignmentOptions align = TextAlignmentOptions.Left)
+    {
+        TextMeshProUGUI t = UITheme.NewTextExact(info, "", size, BattleSkin.Text, wrap ? TextAlignmentOptions.TopLeft : align, "Text");
+        t.richText = true; t.raycastTarget = false;
+        t.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+        t.enableAutoSizing = true; t.fontSizeMin = size * 0.6f; t.fontSizeMax = size;
+        if (heavy) GameFonts.UseHeavy(t);
+        TextOutline.Set(t, 0.24f, BattleSkin.Ink);
+        Put(t.rectTransform, x, y, w, h);
+        return t;
+    }
+
+    // 画面の下の真ん中から、1080 幅で数える入れ物
+    RectTransform Column(string name)
+    {
+        RectTransform r = UITheme.NewRect(name, root);
+        r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f); r.pivot = new Vector2(0.5f, 0f);
+        r.sizeDelta = new Vector2(1080f, 0f); r.anchoredPosition = Vector2.zero;
+        return r;
+    }
+
+    static RectTransform At(RectTransform r) { r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = new Vector2(0.5f, 0f); return r; }
 
     void Build()
     {
-        aside = BattleAside.Create(StoryUI.Ensure().Root, "EnemyTapDetail");
-        aside.TextRight = LineEnd;
-        // 姿は HP の線の上だけ（線が地面。飛んだり足が下りたりしても、下の文字にかからない）
-        RectTransform ground = UITheme.NewRect("Ground", aside.Figure);
-        aside.PutEdge(ground, 0f, -300f, BattleAside.Width, LineTop + 300f);
-        ground.gameObject.AddComponent<RectMask2D>();
-        figureRoot = UITheme.NewRect("Mirror", ground);
+        root = UITheme.NewRect("EnemyTapDetail", StoryUI.Ensure().Root);
+        UITheme.Stretch(root);
+        group = root.gameObject.AddComponent<CanvasGroup>();
 
-        classText = aside.Label(48f, Left, 436f, 130f, 54f, true);
-        nameText = aside.Label(60f, Left, 486f, 350f, 72f, true);
+        // 盤面にかぶせる暗さ。どこを押しても閉じる
+        Image shade = BattleSkin.Picture(root, BattleAside.Dither(270, 585, (u, v) => Mathf.Lerp(0.98f, 0.86f, BattleAside.Smooth((v - 0.25f) / 0.4f))), "Shade");
+        UITheme.Stretch(shade.rectTransform);
+        Button close = shade.gameObject.AddComponent<Button>();
+        close.transition = Selectable.Transition.None;
+        close.onClick.AddListener(Close);
 
-        // HP：画面の端から伸びる線と、その先の数字
-        RectInt line = new RectInt(0, 0, Mathf.RoundToInt(LineEnd / D) + 2, 7);
-        Image back = BattleSkin.Picture(aside.Info, BattleSkin.White, "HPBack");
-        back.color = new Color(0.02f, 0.03f, 0.04f, 0.75f);
-        aside.PutEdge(back.rectTransform, 0f, LineTop, LineEnd, 5 * D);
-        hpFill = BattleSkin.Picture(aside.Info, BattleSkin.Bar(BattleSkin.Red, line), "HP");
+        // 奥：専用のイラスト
+        RectTransform far = Column("Far");
+        art = UITheme.NewRect("Art", far).gameObject.AddComponent<RawImage>();
+        At(art.rectTransform);
+
+        // イラストの下と、名前の後ろを暗さに溶かす
+        veil = BattleSkin.Picture(root, BattleAside.Dither(270, 160, (u, v) => 0.97f * (1f - BattleAside.Smooth((v - 0.12f) / 0.88f))), "Veil");
+        veil.rectTransform.anchorMin = Vector2.zero; veil.rectTransform.anchorMax = new Vector2(1f, 0f); veil.rectTransform.pivot = new Vector2(0.5f, 0f);
+        veil.rectTransform.sizeDelta = new Vector2(0f, 640f);
+
+        // 手前：戦闘のドットの姿
+        RectTransform near = Column("Near");
+        // 姿の後ろ：イラストと混ざらないための暗がり（イラストの無い敵は、姿を浮かせる淡い光）
+        glow = BattleSkin.Picture(near, BattleAside.Dither(200, 200, (u, v) => 1f - BattleAside.Smooth(Mathf.Sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.42f) * (v - 0.42f)) * 2.35f), true), "Glow");
+        At(glow.rectTransform);
+        stand = At(UITheme.NewRect("Stand", near)); stand.sizeDelta = Vector2.zero;
+        figure = Figure(stand);
+        figureRoot = At(UITheme.NewRect("Mirror", stand)); figureRoot.sizeDelta = Vector2.zero; figureRoot.anchoredPosition = Vector2.zero;
+
+        info = Column("Info"); info.pivot = new Vector2(0.5f, 1f); info.sizeDelta = new Vector2(1080f, 0f);
+        infoGroup = info.gameObject.AddComponent<CanvasGroup>();
+
+        // 線の上：脅威、名前（右の端にそろえる）
+        classText = Label(92f, 520f, -224f, End - 520f, 100f, true, false, TextAlignmentOptions.Right);
+        classLabel = Label(36f, 0f, 0f, 160f, 50f, false, false, TextAlignmentOptions.Right);
+        classLabel.text = "脅威"; classLabel.color = new Color32(198, 208, 200, 255);
+        nameText = Label(82f, 460f, -124f, End - 460f, 104f, true, false, TextAlignmentOptions.Right);
+
+        // HP：画面の左の端から伸びる線と、その先の数字
+        hpBar = UITheme.NewRect("HP", info);
+        Put(hpBar, -400f, 0f, 400f + End, 6 * D);   // 横に広い画面でも端まで届く
+        Image back = BattleSkin.Picture(hpBar, BattleSkin.White, "Back");
+        back.color = new Color(0.02f, 0.03f, 0.04f, 0.85f);
+        UITheme.Stretch(back.rectTransform);
+        Image lead = BattleSkin.Picture(hpBar, BattleSkin.White, "Lead");
+        lead.color = BattleSkin.Red[1];
+        Put(lead.rectTransform, 0f, 0f, 400f, 6 * D);
+        hpFill = BattleSkin.Picture(hpBar, BattleSkin.Bar(BattleSkin.Red, new RectInt(0, 0, Mathf.RoundToInt(End / D) + 2, 8)), "Fill");
         hpFill.type = Image.Type.Filled; hpFill.fillMethod = Image.FillMethod.Horizontal;
-        aside.PutEdge(hpFill.rectTransform, 0f, LineTop, LineEnd, 5 * D);
-        Image tab = BattleSkin.Picture(aside.Info, BattleSkin.White, "HPTab");
+        Put(hpFill.rectTransform, 400f, 0f, End, 6 * D);
+        Image tab = BattleSkin.Picture(info, BattleSkin.White, "HPTab");
         tab.color = BattleSkin.Red[1];
-        aside.PutEdge(tab.rectTransform, LineEnd - 236f, LineTop + 5 * D, 236f, 44f);
-        hpText = BattleNumber.Create(aside.Info, true, 0.5f);
-        aside.PutEdge(hpText.Rect, LineEnd - 236f, LineTop + 5 * D, 236f, 44f);
+        Put(tab.rectTransform, End - 248f, 6 * D, 248f, 48f);
+        hpText = BattleNumber.Create(info, true, 0.5f);
+        Put(hpText.Rect, End - 248f, 6 * D, 248f, 48f);
 
         // 状態（バフ・デバフの印）
-        statusRow = StatusIconRow.Create(aside.Info, 44f, 6f, true, () => target != null ? target.gameObject : null);
-        aside.Put(statusRow.Rect, 176f, 442f, 230f, 44f);
+        statusRow = StatusIconRow.Create(info, 48f, 6f, true, () => target != null ? target.gameObject : null);
+        Put(statusRow.Rect, Left, 6 * D + 8f, 640f, 48f);
 
         // その敵の言葉
-        linesText = aside.Label(27f, Left, 0f, 400f, 112f, false, true);
+        linesText = Label(32f, Left, 0f, End - Left, 100f, false, true);
         linesText.color = new Color32(206, 200, 184, 255);
 
-        foreach (Graphic g in aside.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+        foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = g == shade;
+        root.gameObject.SetActive(false);
 
         // 選んだ敵の足元の印（脅威の色の輪）
         GameObject markerObj = new GameObject("EnemyTapMarker");
@@ -565,6 +715,14 @@ public class EnemyTapDetail : MonoBehaviour
         RenderLayers.Set(marker, "Effect");
         marker.sortingOrder = 5;
         marker.enabled = false;
+    }
+
+    static Image Figure(RectTransform parent)
+    {
+        Image i = BattleSkin.Picture(parent, null, "Figure");
+        i.rectTransform.anchorMin = i.rectTransform.anchorMax = Vector2.zero;
+        i.raycastTarget = false;
+        return i;
     }
 
     // 印の輪（白。色は使う側で付ける）。直径1ユニット

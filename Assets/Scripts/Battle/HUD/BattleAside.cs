@@ -7,7 +7,7 @@ using TMPro;
 // ★ 戦闘の詳細の土台（2026-12-25。開発者「仕切られた表示が出てくるのではなく、画面を邪魔せず、キャラクターとその情報が自然と表示される」）
 //   枠も板も無い。画面の横の端から暗さが溶けるように広がり、その上に大きな姿・線・文字を直接のせる。
 //   反対の端は戦闘がそのまま見える。右の端に出す時は、姿と線（PutEdge）は左右を入れ替え、文字（Put）は並びを変えずに右へ寄せる
-//   使う側：EnemyTapDetail（敵）、SkillDetailCard（スキル）
+//   使う側：SkillDetailCard（スキル）。敵の詳細（EnemyTapDetail）は画面いっぱいで、暗さの描き方（Dither）だけ同じ
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class BattleAside : MonoBehaviour
 {
@@ -36,6 +36,7 @@ public class BattleAside : MonoBehaviour
         BattleAside a = rt.gameObject.AddComponent<BattleAside>();
         a.Root = rt;
         a.group = rt.gameObject.AddComponent<CanvasGroup>();
+        BattleHudFade.Keep(a.group);
         a.shade = BattleSkin.Picture(rt, null, "Shade");
         a.Figure = Layer(rt, "Figure");
         a.veil = BattleSkin.Picture(rt, null, "Veil");   // 姿の下の方を暗さに溶かす（上に文字がのる）
@@ -90,7 +91,7 @@ public class BattleAside : MonoBehaviour
         Root.sizeDelta = new Vector2(Width, tall);
         Root.anchoredPosition = new Vector2(0f, bottom);
         const float Over = 80f;   // 暗さは、中身より上下に少し広い
-        shade.sprite = Shade(tall + Over * 2f, 0.3f, 0.16f, hold);
+        shade.sprite = Shade(tall + Over * 2f, 0.26f, 0.05f, hold);
         BattleSkin.TopLeft(shade.rectTransform, 0f, -Over, Width, tall + Over * 2f);
         veil.sprite = Shade(veilHeight, 0.5f, 0.35f, hold);
         BattleSkin.TopLeft(veil.rectTransform, 0f, veilTop, Width, veilHeight);
@@ -105,6 +106,7 @@ public class BattleAside : MonoBehaviour
         closing = false;
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
+        BattleHudFade.Set(this, true);
         if (!same) changed = Time.unscaledTime;
         Animate();
     }
@@ -113,6 +115,7 @@ public class BattleAside : MonoBehaviour
     {
         if (closing || !gameObject.activeSelf) return;
         closing = true; changed = Time.unscaledTime;
+        BattleHudFade.Set(this, false);
     }
 
     void Update() => Animate();
@@ -151,22 +154,28 @@ public class BattleAside : MonoBehaviour
         int w = Mathf.RoundToInt(Width / BattleSkin.Dot), h = Mathf.CeilToInt(tall / BattleSkin.Dot / 8f) * 8;   // 近い高さは使い回す
         (int, int, int) key = (h, Mathf.RoundToInt(top * 100f), Mathf.RoundToInt(hold * 100f));
         if (shades.TryGetValue(key, out Sprite s) && s != null) return s;
-        const float Steps = 12f, Deep = 0.9f;
+        return shades[key] = Dither(w, h, (u, v) => 0.9f * Smooth(v / bottom) * Smooth((1f - v) / top) * (1f - Smooth((u - hold) / (1f - hold))));
+    }
+
+    public static float Smooth(float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+
+    // 濃さの決まり（u＝左から、v＝下から。0〜1）を、段と点の混ぜた暗さの絵にする
+    public static Sprite Dither(int w, int h, System.Func<float, float, float> depth, bool white = false)
+    {
+        const float Steps = 12f;
         Color32[] px = new Color32[w * h];
         for (int y = 0; y < h; y++)
         {
-            float v = (y + 0.5f) / h, up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v / bottom)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - v) / top));
             for (int x = 0; x < w; x++)
             {
-                float u = (x + 0.5f) / w, a = Deep * up * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - hold) / (1f - hold))));
-                a = Mathf.Floor(a * Steps + (Bayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f) / Steps;
-                px[y * w + x] = new Color32(7, 14, 17, (byte)(a * 255f));
+                float a = Mathf.Floor(Mathf.Clamp01(depth((x + 0.5f) / w, (y + 0.5f) / h)) * Steps + (Bayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f) / Steps;
+                px[y * w + x] = new Color32((byte)(white ? 255 : 7), (byte)(white ? 255 : 14), (byte)(white ? 255 : 17), (byte)(Mathf.Clamp01(a) * 255f));
             }
         }
         Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "AsideShade", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
         tex.SetPixels32(px); tex.Apply();
-        s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+        Sprite s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
         s.hideFlags = HideFlags.DontSave;
-        return shades[key] = s;
+        return s;
     }
 }

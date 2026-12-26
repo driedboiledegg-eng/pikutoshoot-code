@@ -30,8 +30,24 @@ public class PixelArtImportPostprocessor : AssetPostprocessor
     // ★ UIの素材（2026-10-22、スキルカードの枠など）。コードから Resources.Load で読む
     const string UIPath = "Assets/Resources/UI/";
 
+    // ★ 敵の詳細の奥に出す専用のイラスト（2026-12-25、EnemyTapDetail）。ドット絵ではないので、なめらかに出す
+    const string BossArtPath = "Assets/Resources/BossArt/";
+
     void OnPreprocessTexture()
     {
+        if (assetPath.StartsWith(BossArtPath))
+        {
+            TextureImporter art = (TextureImporter)assetImporter;
+            art.textureType = TextureImporterType.Default;
+            art.npotScale = TextureImporterNPOTScale.None;   // 縦横の比を変えない
+            art.filterMode = FilterMode.Bilinear;
+            art.textureCompression = TextureImporterCompression.CompressedHQ;
+            art.mipmapEnabled = false;
+            art.alphaIsTransparency = true;
+            art.wrapMode = TextureWrapMode.Clamp;
+            art.maxTextureSize = 2048;
+            return;
+        }
         if (assetPath.StartsWith(UIPath))
         {
             TextureImporter ui = (TextureImporter)assetImporter;
