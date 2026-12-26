@@ -156,8 +156,8 @@ def obj(n,w_,x,y0,f=0,sat=.40,k=.66,bury=5):               # 舟・流木：色�
                 if a[...,3][:,i].any():
                     yy=int(y-h+cut[i])+1;im[px(yy,x-w_/2+i,1)]*=.72;im[px(yy+1,x-w_/2+i,2)]*=1.07
         m=np.zeros((HH,W),bool);q=np.ones((HH,W,3))*0;paste(q,np.dstack([np.ones_like(a[...,:3])*255,a[...,3]]),x+OX-w_/2,y-h);solid[q[...,0]>0]=True
-def big(box,w_,x,y0,k,feet,bury=4):                                   # 見せ場の物（開発者が生成した絵 shore）。feet＝影の (x, 足元からの y, 横, 縦)。すそは砂に埋める
-    a,_,_=props.pic('shore',box,w_);a=a.copy();a[...,:3]=np.clip(a[...,:3]*np.asarray(k),0,255);h=a.shape[0];cu=np.arange(w_)
+def big(box,w_,x,y0,k,feet,bury=4,cut=.5):                                   # 見せ場の物（開発者が生成した絵 shore）。feet＝影の (x, 足元からの y, 横, 縦)。すそは砂に埋める
+    a,_,_=props.pic('shore',box,w_,0,cut);a=a.copy();a[...,:3]=np.clip(a[...,:3]*np.asarray(k),0,255);h=a.shape[0];cu=np.arange(w_)
     bot=np.array([np.max(np.where(a[:,i,3]>0)[0],initial=0) for i in cu]);low=np.array([bot[max(0,i-9):i+10].max() for i in cu]);cut=bot-bury*(.2+1.1*N(41,7,JH,2,x*.1,cu+.5,np.zeros(w_)+.2))*(bot>=low-6);a[...,3]=np.where(np.arange(h)[:,None]>cut[None,:],0,a[...,3])
     for y in wrap(y0):
         if not -5<y<HH+h:continue
@@ -165,9 +165,9 @@ def big(box,w_,x,y0,k,feet,bury=4):                                   # 見せ�
         paste(im,a,x+OX-w_/2,y-h);m=np.zeros((HH,W,3));paste(m,np.dstack([np.full(a.shape[:2]+(3,),255.),a[...,3]]),x+OX-w_/2,y-h);solid[m[...,0]>0]=True
         for i in cu[::1]:                                      # すそに砂が盛り上がる
             if a[:,i,3].any() and bot[i]>=low[i]-6 and 0<=y<HH:yy=int(y-h+cut[i])+1;im[px(yy,x-w_/2+i,1)]*=.74;im[px(yy+1,x-w_/2+i,2)]*=1.07
-MORN=(1.04,1.0,.94)
-big((0,0,.5,.5),126,162,566,MORN,((-30,-16,40,9),(14,-26,44,9),(44,-38,22,7)));big((.5,0,1,.5),112,166,884,MORN,((-34,-8,16,4),(0,-7,46,5),(38,-8,18,5)),3)
-big((0,.5,.5,1),84,150,1230,MORN,((-14,-7,34,7),(18,-6,28,7)));big((.5,.5,1,1),56,86,1010,MORN,((-14,-5,15,5),(14,-5,18,5)),3)
+MORN=(1.01,1.02,.91)
+big((0,0,.5,.59),126,162,566,MORN,((-30,-16,40,9),(14,-26,44,9),(44,-38,22,7)));big((.5,0,1,.59),112,166,884,MORN,((-34,-8,16,4),(0,-7,46,5),(38,-8,18,5)),3,0)                 # 網は、目の向こうの砂が透ける（cut=0）
+big((0,.59,.5,1),84,150,1230,MORN,((-14,-7,34,7),(18,-6,28,7)));big((.5,.59,1,1),56,86,1010,MORN,((-14,-5,15,5),(14,-5,18,5)),3)
 obj('drift',34,84,1330,1,.22,.60,3);obj('drift',38,86,770,0,.22,.60,3)
 def foot(x,y0,an,n):                                       # 走って逃げた足跡：舟から丘へ
     for y in wrap(y0):
