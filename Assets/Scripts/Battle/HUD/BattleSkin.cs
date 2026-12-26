@@ -82,20 +82,6 @@ public static class BattleSkin
     public static Sprite FoePlate => Cached("foe", () => { BattlePaint a = BattlePaint.Slim(FoeW, FoeH, true, 2); a.Well(FoeWell.x, FoeWell.y, FoeWell.width, FoeWell.height, BattlePaint.Char); a.Well(134, 5, 16, 13, BattlePaint.Char); return Make(a, "battle_foe"); });
     // ただの板（w×h ドット）。大きい物は丸太の枠と縄、小さい物は細い枠。iron＝敵・戦いの条件（焼けた赤い木）
     public static Sprite Board(int w, int h, bool iron = false) => Cached("board" + w + "_" + h + iron, () => Make(h >= 50 ? BattlePaint.Frame(w, h, iron, w + h) : BattlePaint.Slim(w, h, iron, w + h), "battle_board"));
-    // スキルの詳細の板（説明の上に仕切り）
-    public const int SkillW = 260, SkillH = 112;
-    public static Sprite SkillPlate => Cached("skillplate", () => { BattlePaint a = BattlePaint.Frame(SkillW, SkillH, false, 9); a.Groove(68, 246, 37); a.Groove(13, 247, 85); return Make(a, "battle_skill"); });
-    // 敵の詳細の板（姿の窓・HP の溝・持ち物の上に仕切り）
-    public const int EnemyW = 260, EnemyH = 104, EnemyTalkH = 125;
-    public static readonly RectInt EnemyWindow = new RectInt(12, 12, 80, 80), EnemyWell = new RectInt(98, 43, 149, 11);
-    public static Sprite EnemyPlate(bool talk) => Cached("enemyplate" + talk, () =>
-    {
-        BattlePaint a = BattlePaint.Frame(EnemyW, talk ? EnemyTalkH : EnemyH, true, 5);
-        a.Window(EnemyWindow.x, EnemyWindow.y, EnemyWindow.width, EnemyWindow.height, BattlePaint.Char, 4);
-        a.Well(EnemyWell.x, EnemyWell.y, EnemyWell.width, EnemyWell.height, BattlePaint.Char);
-        if (talk) a.Groove(13, 247, 95);
-        return Make(a, "battle_enemy");
-    });
     // 四角い枠の上に重ねる光るふち（色は Image で付ける）
     public static Sprite Rim(int w, int h) => Cached("rim" + w + "_" + h, () => { Art a = new Art(w, h); a.R(1, 0, w - 2, 2, C(255, 255, 255)); a.R(1, h - 2, w - 2, 2, C(255, 255, 255)); a.R(0, 1, 2, h - 2, C(255, 255, 255)); a.R(w - 2, 1, 2, h - 2, C(255, 255, 255)); return a.Make("battle_rim"); });
     // 上の小さなボタン（w×21 ドットの丸い札）。on＝ふつうと違う設定の時（明るい縄の色のふち）

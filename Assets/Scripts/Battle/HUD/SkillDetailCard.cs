@@ -4,111 +4,119 @@ using UnityEngine.UI;
 using TMPro;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ スキルの詳細の板（2026-12-26 作り直し）
-//   左：ボタンと同じ木の輪に大きな絵、その下に火力の数字。右：名前・レア度・Lv・MP・待ち時間、効き目を「名前 … 値」で 1 行ずつ。
-//   いちばん下：何が起きるか。敵の詳細（EnemyTapDetail）と同じ骨組み
+// ★ スキルの詳細（2026-12-25 枠なしへ作り直し。土台は BattleAside）
+//   大きな絵 → 名前 → レア度・Lv・MP・待ち時間 → 端から伸びる線（先に火力の数字）→ 効き目を「名前 … 値」で 1 行ずつ → 何が起きるか
+//   自機の上、スキルのボタンと反対の側に出る
 //   使う側：SkillSelectionController（中身を渡す）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SkillDetailCard : MonoBehaviour
 {
-    const float D = BattleSkin.Dot;
-    const int Rows = 5, RowTop = 40, RowStep = 9;
-    static readonly Color32 LabelColor = new Color32(150, 160, 148, 255);
+    const float D = BattleSkin.Dot, Left = 40f, LineEnd = 528f, RowTop = 474f, RowStep = 36f;
+    const int Rows = 5;
 
-    Image icon, rarityTag;
+    public BattleAside Aside { get; private set; }
+    Image icon, line, tab;
     TextMeshProUGUI rarity, title, level, bigLabel, desc;
     BattleNumber big, mp, cooldown;
     readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[Rows], values = new TextMeshProUGUI[Rows];
-    RectTransform root;
 
-    public static SkillDetailCard Create(FocusPanel panel)
+    public static SkillDetailCard Create(Transform parent)
     {
-        SkillDetailCard c = panel.gameObject.AddComponent<SkillDetailCard>();
-        c.root = panel.Rect;
-        c.root.anchorMin = c.root.anchorMax = Vector2.zero;
-        c.root.sizeDelta = new Vector2(BattleSkin.SkillW * D, BattleSkin.SkillH * D);
-        SlantGraphic old = panel.GetComponent<SlantGraphic>();
-        if (old != null) old.enabled = false;
+        BattleAside a = BattleAside.Create(parent, "SkillDetail");
+        SkillDetailCard c = a.gameObject.AddComponent<SkillDetailCard>();
+        c.Aside = a;
         c.Build();
         return c;
     }
 
     void Build()
     {
-        UITheme.Stretch(BattleSkin.Picture(root, BattleSkin.SkillPlate, "Board").rectTransform);
+        icon = BattleSkin.Picture(Aside.Figure, null, "Icon");
+        icon.preserveAspect = true;
+        Aside.PutEdge(icon.rectTransform, 36f, 0f, 256f, 256f);
 
-        RectTransform face = UITheme.NewRect("Face", root);
-        BattleSkin.TopLeft(face, 13 * D, 11 * D, 47 * D, 47 * D);
-        icon = SkillButtonUI.Face(face, null);
-        bigLabel = Label(22f, TextAlignmentOptions.Center, 9, 59, 55, 8);
-        big = BattleNumber.Create(root, false, 0.5f, "Big");
-        BattleSkin.TopLeft(big.Rect, 9 * D, 68 * D, 55 * D, 14 * D);
-
-        title = Label(52f, TextAlignmentOptions.Left, 68, 10, 178, 16);
-        GameFonts.UseHeavy(title);
-        rarityTag = BattleSkin.Picture(root, BattleSkin.Tag(18, 10), "Rarity");
-        BattleSkin.TopLeft(rarityTag.rectTransform, 68 * D, 26 * D, 18 * D, 10 * D);
-        rarity = Label(26f, TextAlignmentOptions.Center, 68, 26, 18, 10);
-        GameFonts.UseHeavy(rarity);
-        level = Label(30f, TextAlignmentOptions.Left, 90, 26, 24, 10);
+        title = Aside.Label(58f, Left, 262f, 560f, 70f, true);
+        rarity = Aside.Label(36f, Left, 332f, 64f, 40f, true);
+        level = Aside.Label(32f, 112f, 332f, 80f, 40f);
         level.color = new Color32(224, 190, 116, 255);
-        BattleSkin.TopLeft(BattleSkin.Picture(root, BattleSkin.DropIcon, "Drop").rectTransform, 116 * D, 26 * D, 7 * D, 9 * D);
-        mp = Number(125, 18);
-        BattleSkin.TopLeft(BattleSkin.Picture(root, BattleSkin.GlassIcon, "Glass").rectTransform, 144 * D, 27 * D, 7 * D, 8 * D);
-        cooldown = Number(153, 24);
+        Aside.Put(Picture(BattleSkin.DropIcon), 204f, 334f, 7 * D, 9 * D);
+        mp = Number(true, 240f, 332f, 80f, 40f);
+        Aside.Put(Picture(BattleSkin.GlassIcon), 332f, 336f, 7 * D, 8 * D);
+        cooldown = Number(true, 368f, 332f, 96f, 40f);
+
+        line = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Line");
+        Aside.PutEdge(line.rectTransform, 0f, 386f, LineEnd, 2 * D);
+        tab = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Tab");
+        Aside.PutEdge(tab.rectTransform, LineEnd - 236f, 394f, 236f, 60f);
+        bigLabel = Aside.Label(24f, 0f, 0f, 110f, 60f);
+        bigLabel.transform.SetParent(tab.transform, false);
+        big = BattleNumber.Create(tab.rectTransform, false, 0.5f);
+        Aside.Forget(bigLabel.rectTransform);
+        BattleSkin.TopLeft(bigLabel.rectTransform, 12f, 0f, 110f, 60f);
+        BattleSkin.TopLeft(big.Rect, 120f, 2f, 104f, 56f);
 
         for (int i = 0; i < Rows; i++)
         {
-            labels[i] = Label(24f, TextAlignmentOptions.Left, 68, RowTop + i * RowStep, 40, RowStep);
-            labels[i].color = LabelColor;
-            values[i] = Label(26f, TextAlignmentOptions.Left, 108, RowTop + i * RowStep, 139, RowStep);
-            labels[i].enableAutoSizing = values[i].enableAutoSizing = true;
-            labels[i].fontSizeMin = values[i].fontSizeMin = 16f;
-            labels[i].fontSizeMax = 24f; values[i].fontSizeMax = 26f;
+            labels[i] = Aside.Label(24f, Left, RowTop + i * RowStep, 132f, RowStep);
+            labels[i].color = new Color32(172, 188, 180, 255);
+            values[i] = Aside.Label(27f, 180f, RowTop + i * RowStep, 460f, RowStep);
         }
-        desc = Label(26f, TextAlignmentOptions.Left, 14, 87, 232, 17);
-        desc.textWrappingMode = TextWrappingModes.Normal;
-        desc.enableAutoSizing = true; desc.fontSizeMin = 18f; desc.fontSizeMax = 26f;
-        desc.lineSpacing = -8f;
-        foreach (Graphic g in root.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+        desc = Aside.Label(27f, Left, 0f, 600f, 120f, false, true);
     }
 
-    BattleNumber Number(int x, int w)
+    RectTransform Picture(Sprite s) => BattleSkin.Picture(Aside.Info, s, "Mark").rectTransform;
+    BattleNumber Number(bool small, float x, float y, float w, float h)
     {
-        BattleNumber n = BattleNumber.Create(root, true, 0f);
-        BattleSkin.TopLeft(n.Rect, x * D, 26 * D, w * D, 10 * D);
+        BattleNumber n = BattleNumber.Create(Aside.Info, small, small ? 0f : 0.5f);
+        Aside.Put(n.Rect, x, y, w, h);
         return n;
     }
 
-    TextMeshProUGUI Label(float size, TextAlignmentOptions align, int x, int y, int w, int h)
-    {
-        TextMeshProUGUI t = UITheme.NewTextExact(root, "", size, BattleSkin.Text, align, "Text");
-        t.richText = true; t.textWrappingMode = TextWrappingModes.NoWrap;
-        TextOutline.Set(t, 0.2f, BattleSkin.Ink);
-        BattleSkin.TopLeft(t.rectTransform, x * D, y * D, w * D, h * D);
-        return t;
-    }
-
-    public void Show(SkillBase skill, SkillData data, Color accent, string rarityName, Color rarityText, string text,
+    public void Show(SkillBase skill, SkillData data, Color accent, string rarityName, string text,
         string bigName, string bigValue, Color bigColor, List<(string label, string value)> rows)
     {
         icon.sprite = data != null ? data.iconSprite : null;
         icon.enabled = icon.sprite != null;
         title.text = skill.skillName;
-        rarityTag.color = accent; rarity.text = rarityName; rarity.color = rarityText;
+        rarity.text = rarityName; rarity.color = Color.Lerp(accent, Color.white, 0.25f);
         level.text = $"Lv{skill.currentLevel}";
         mp.Set(skill.hpCostRatio > 0f ? Mathf.RoundToInt(skill.hpCostRatio * 100f) + "%" : PlayerSkillCaster.CostNow(skill.mpCost).ToString());
         cooldown.Set(skill.cooldown.ToString("0.#"));
-        bigLabel.text = bigName ?? "";
-        big.Tint = bigColor; big.Set(bigValue ?? "");
+
+        // 端から伸びる線はレア度の色。火力・回復のあるスキルだけ、線の先に数字が下がる
+        bool hasBig = !string.IsNullOrEmpty(bigValue);
+        line.color = accent;
+        tab.gameObject.SetActive(hasBig);
+        tab.color = new Color(bigColor.r * 0.5f, bigColor.g * 0.34f, bigColor.b * 0.34f, 0.95f);
+        bigLabel.text = hasBig ? bigName : "";
+        big.Set(hasBig ? bigValue : "");
+
+        float top = hasBig ? RowTop : RowTop - 60f, y = top;
+        int n = Mathf.Min(Rows, rows.Count);
         for (int i = 0; i < Rows; i++)
         {
-            bool on = i < rows.Count;
+            bool on = i < n, plain = on && string.IsNullOrEmpty(rows[i].label);   // 名前の無い行（特別な効果）は、左の端から
             labels[i].text = on ? rows[i].label : "";
             values[i].text = on ? rows[i].value : "";
-            // 名前の無い行（特別な効果）は、左の端から
-            BattleSkin.TopLeft(values[i].rectTransform, (on && string.IsNullOrEmpty(rows[i].label) ? 68 : 108) * D, (RowTop + i * RowStep) * D, (on && string.IsNullOrEmpty(rows[i].label) ? 179 : 139) * D, RowStep * D);
+            // 長い値は小さくせず、2 行にする
+            float wide = plain ? 560f : 420f;
+            bool two = on && values[i].GetPreferredValues(values[i].text, 9999f, 9999f).x * 27f / Mathf.Max(1f, values[i].fontSize) > wide * 1.15f;
+            values[i].textWrappingMode = two ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            values[i].lineSpacing = two ? -12f : 0f;
+            Aside.Put(labels[i].rectTransform, Left, y, 132f, RowStep);
+            Aside.Put(values[i].rectTransform, plain ? Left : 180f, y, wide, two ? RowStep * 1.8f : RowStep);
+            if (on) y += two ? RowStep * 1.8f : RowStep;
         }
         desc.text = text;
+        y += 12f;
+        Aside.Put(desc.rectTransform, Left, y, 560f, 116f);
+
+        RectTransform parent = Aside.Root.parent as RectTransform;
+        float tall = y + 130f, bottom = 700f;
+        Camera cam = Camera.main;
+        if (cam != null && PlayerController.Current != null)   // 自機のすぐ上
+            bottom = BattleAside.HeightOf(parent, cam.WorldToScreenPoint(PlayerController.Current.transform.position + Vector3.up * 0.9f).y);
+        bottom = Mathf.Min(bottom, parent.rect.height - tall - 200f);
+        Aside.Open(GameSettings.LeftHand, bottom, tall, 190f, 0.72f);
     }
 }

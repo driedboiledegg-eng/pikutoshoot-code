@@ -25,12 +25,10 @@ public class SkillSelectionController : MonoBehaviour
     // 自動スキルの詳細を開いている間、画面のどこかを押すと閉じるための透明な膜
     Image field;
 
-    // スキルの並びの上、左下の詳細の板
-    FocusPanel detailPanel;
+    // スキルの詳細（枠なし。BattleAside）
     RectTransform detailRoot;
     SkillDetailCard detailCard;
 
-    const float PanelHeight = BattleSkin.SkillH * BattleSkin.Dot;
     const string Red = "#FF5C4D";     // ダメージ・デバフ
     const string Green = "#7CE07A";   // 回復
 
@@ -108,12 +106,9 @@ public class SkillSelectionController : MonoBehaviour
                 g.raycastTarget = false;
         }
 
-        // ─── スキルの並びの上、左下の板（敵の詳細と同じ形）───
-        //   上：レア度・Lv・MP・CT → 大きな名前。まん中：大きな数字（ダメージ・回復）と、右に効果。下：説明とヒント
-        detailPanel = FocusPanel.Create(canvasRect, "SkillDetail", PanelHeight);
-        detailPanel.SetAccent(FocusPanel.SkillAccent);
-        detailRoot = detailPanel.Rect;
-        detailCard = SkillDetailCard.Create(detailPanel);   // ★ 2026-12-26 板と中身
+        // ─── スキルの詳細（敵の詳細と同じ土台）───
+        detailCard = SkillDetailCard.Create(canvasRect);
+        detailRoot = detailCard.Aside.Root;
 
         detailRoot.gameObject.SetActive(false);
         SetRaycastOff(detailRoot);
@@ -393,15 +388,13 @@ public class SkillSelectionController : MonoBehaviour
         if (!show) { if (autoToggle != null) autoToggle.gameObject.SetActive(false); return; }
         if (autoToggle == null)
         {
-            RectTransform rt = UITheme.NewRect("AutoToggle", detailRoot);
+            RectTransform rt = UITheme.NewRect("AutoToggle", detailCard.Aside.Info);
             autoToggleImage = rt.gameObject.AddComponent<Image>();
             rt.gameObject.AddComponent<PaperSkinned>();
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
-            rt.sizeDelta = new Vector2(66f, 13f) * BattleSkin.Dot;
-            rt.anchoredPosition = new Vector2(-13f, -23f) * BattleSkin.Dot;   // MP・待ち時間の右
+            detailCard.Aside.Put(rt, 476f, 326f, 45f * BattleSkin.Dot, 13f * BattleSkin.Dot);   // MP・待ち時間の右
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null || autoShown.IsPassive) return;   // ★ 常時のスキルは切り替えない
@@ -418,7 +411,7 @@ public class SkillSelectionController : MonoBehaviour
     {
         if (autoToggle == null || autoShown == null) return;
         bool off = autoShown.AutoOff, passive = autoShown.IsPassive;
-        autoToggleImage.sprite = BattleSkin.Tag(66, 13);
+        autoToggleImage.sprite = BattleSkin.Tag(45, 13);
         autoToggleImage.color = passive ? new Color32(70, 84, 82, 255) : off ? new Color32(104, 66, 54, 255) : new Color32(74, 124, 62, 255);
         autoToggleLabel.text = passive ? "常時" : off ? "自動：切" : "自動：入";
         autoToggleLabel.color = BattleSkin.Text;
@@ -469,7 +462,7 @@ public class SkillSelectionController : MonoBehaviour
 
     public void HideFull()
     {
-        if (detailRoot != null) detailRoot.gameObject.SetActive(false);
+        if (detailCard != null) detailCard.Aside.Close();
         if (autoShown == null) { SelectionFocus.Hide(); if (selected == null) RestoreTime(); }
     }
 
@@ -480,10 +473,6 @@ public class SkillSelectionController : MonoBehaviour
         int rarity = data != null ? data.rarity : 0;
         Color accent = ItemCardView.RarityColor(rarity);
 
-        bool wasOpen = detailRoot.gameObject.activeSelf;
-        detailPanel.Open();
-        if (wasOpen) detailPanel.Restart();   // 別のスキルに選び直した時も、名前をもう一度ドンと置く
-        detailPanel.PlaceAboveLane();
         FillStats(skill, data, accent, rarity);
     }
 
@@ -577,7 +566,7 @@ public class SkillSelectionController : MonoBehaviour
         if (cut >= 0 && cut < text.Length - 1) text = text.Substring(cut + 1);
         cut = text.IndexOf("敵が使うと");   // 戦っている間は、自分が使う時の事だけ
         if (cut > 0) text = text.Substring(0, cut);
-        detailCard.Show(skill, data, accent, ItemCardView.RarityLabel(rarity), Luminance(accent) > 0.62f ? new Color(0.14f, 0.1f, 0.03f) : Color.white,
+        detailCard.Show(skill, data, accent, ItemCardView.RarityLabel(rarity),
             text, bigLabel, big, bigColor, side);
     }
 
@@ -621,9 +610,6 @@ public class SkillSelectionController : MonoBehaviour
             default: return $"+{value:0.#}";
         }
     }
-
-    static float Luminance(Color c)
-        => c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // 画面の膜（自動スキルの詳細を、ほかの所を押して閉じる）
