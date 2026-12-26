@@ -2,7 +2,7 @@
 # ボスの本当の姿の仕上げ（2026-12-26 開発者「AI 感が強い。対策しておきたい」。docs/BOSS_ART_PROMPTS.md「AI らしさを減らす」）
 #   生成した絵を、どのボスも同じ手つきにそろえてゲームへ入れる：
 #     なだらかな塗り → 筆のかすれのある 5 段の面／影 → 左上の光 1 つから決めた大きな黒／暗い色 → ゲームの青緑／線 → 光の側で細く途切れ、影の側で太い
-#   使い方：python3 Tools/finish_boss_art.py <元の絵> <敵の名前> [--shadow 0〜1] [--face x,y] [--out 書き出す所]
+#   使い方：python3 Tools/finish_boss_art.py <元の絵> <敵の名前> [--flat] [--shadow 0〜1] [--face x,y] [--out 書き出す所]
 import argparse, os, unicodedata
 import numpy as np
 from PIL import Image
@@ -12,6 +12,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("src"); ap.add_argument("name")
 ap.add_argument("--shadow", type=float, default=1.0, help="大きな影の強さ")
 ap.add_argument("--face", default="0.43,0.2", help="顔の場所（左から, 上から。0〜1）。ここは影を浅く、線を残す")
+ap.add_argument("--flat", action="store_true", help="線と平らな色だけの絵（型で作った絵）。元の線と色を残し、影・色味・かすれだけを足す")
 ap.add_argument("--out")
 o = ap.parse_args()
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,6 +89,17 @@ c = np.clip(tone[..., None] * hue, 0, 1)
 wide = nd.grey_dilation(line, 3)
 w = np.clip(line * (.75 + .25 * face) * (.55 + .7 * smooth(-.9, .6, brush + dark * 2 + face * 2)) + wide * dark * .45, 0, 1)
 c = c * (1 - w[..., None]) + np.array([.030, .050, .055]) * w[..., None]
+
+if o.flat:
+    v = lum(a) / 255
+    t = a / np.maximum(lum(a), 8)[..., None]
+    grey2 = np.exp(-(np.abs(a.max(-1) - a.min(-1)) / 34) ** 2)[..., None]            # 灰色・黒だけ青緑へ。肌・葉・布は元の色
+    k2 = np.clip(v / .62, 0, 1)[..., None]
+    t = t * (1 - grey2 * .85) + (cool * (1 - k2) + np.array([1.03, 1.0, .93]) * k2) * grey2 * .85
+    fall = np.array([1.0, .66, .36])[np.digitize(dark + brush * .03 * (1 - face), [.22, .62])]   # 影は 2 段。境目は筆のかすれ
+    fall = nd.gaussian_filter(fall, .7)
+    v = np.clip(v * .90 * fall, .03, 1)
+    c = np.clip(v[..., None] * t, 0, 1)
 
 # ── 縁の細い光（左上だけ）と、紙のざらつき ──
 rim = np.clip(alpha - np.roll(alpha, (3, 3), (0, 1)), 0, 1) * smooth(.1, -.6, away)
