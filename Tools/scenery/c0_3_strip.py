@@ -129,10 +129,15 @@ def build(last):
         it.append((y,lambda x=x,y=y,n=3+i%4:tuft(x,y,n)))
     land.blades(im,gm,lt,pm,[(1,90000,lambda g,c:(g>.12)*g*(.25+.75*c)*.8,2,3),(2,26000,lambda g,c:(g>.4)*c*c*.7,4,5)],(78,84,56),(136,126,84))
     b0=im.copy()
-    for _,f in sorted(it,key=lambda q:q[0]):f()
+    ov=np.zeros(im.shape[:2],bool)                                    # 小屋の屋根：頭の上に来るので、敵・自機・武器より手前に出す（last_over.png）
+    for yy,f in sorted(it,key=lambda q:q[0]):
+        b1=im.copy();f();ch=np.abs(im-b1).sum(2)>.5;ov&=~ch
+        if last and yy==shore(254)-40:ch[int(yy-26)+M:]=False;ch[:,254+60:]=False;ov|=ch
+    build.over=np.dstack([np.clip(im,0,255)*ov[...,None],ov*255.])[M:M+H]
     pm&=np.abs(im-b0).sum(2)<1.;im=np.clip(im,0,255);A=np.where(pm,.3,1.);return np.dstack([im,A*255])[M:M+H]
 if __name__=='__main__':
-    f=build(True);g=build(False)
+    f=build(True);over=build.over;g=build(False)
+    Image.fromarray(np.round(over).astype('uint8')).save(OUT+'last_over.png')
     for a in(f,g):a[...,3]=np.round(a[...,3])
     for n,a in(('last',f),('strip',g)):Image.fromarray(np.round(a).astype('uint8')).save(OUT+n+'.png')
     ds=lambda a,b_:np.abs(a[-1,:,:3]-b_[0,:,:3]).mean();print('つなぎ目（下→上）',[round(float(ds(a,c)),1) for a,c in((f,g),(g,g))],'ふつうの隣の行',round(float(np.abs(np.diff(f[:60,:,:3],axis=0)).mean()),1))
@@ -141,7 +146,7 @@ if __name__=='__main__':
     def meta(p,src):
         if not os.path.exists(p+'.meta'):t=open(src).read().split('\n',2)[2];open(p+'.meta','w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+t)
     meta(OUT[:-1],SC+'Stage0.meta')
-    for n,q in(('layout.txt','layout.txt'),('last.png','first.png'),('strip.png','strip.png')):meta(OUT+n,SC+'Stage0/'+q+'.meta')
+    for n,q in(('last_over.png','first.png'),('layout.txt','layout.txt'),('last.png','first.png'),('strip.png','strip.png')):meta(OUT+n,SC+'Stage0/'+q+'.meta')
     O2=R+'ArtSource/work/c0_3/';os.makedirs(O2,exist_ok=True)
     v=Image.new('RGB',(W*2+20,H));v.paste(Image.fromarray(f[...,:3].astype('uint8')),(0,0));v.paste(Image.fromarray(g[...,:3].astype('uint8')),(W+20,0));v.save(O2+'strip.png')
     y=H-START-10*32;c=Image.fromarray(f[...,:3].astype('uint8')).crop((208,y,432,y+484)).resize((896,1936),0);c.save(O2+'start.png')

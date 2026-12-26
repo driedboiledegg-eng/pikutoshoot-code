@@ -150,7 +150,7 @@ def tree(x,Y,r,h,c,sd,cs=0,claw=False,n=24):                         # 木と茂
     T_.shade(im,x+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('tree',sd,r,h*HZ,c,cs,int(claw)),x,Y,dim);T_.foot(im,x,Y,r,q,1.)
 def snag(x,Y,r,h,sd):                                               # 途中で折れた幹
     q=np.random.RandomState(sd);x+=OX;T_.shade(im,x+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('snag',sd,r,h*HZ+8,0),x,Y);T_.foot(im,x,Y,r,q,1.)
-it=[]
+it=[];T_.OVER=np.zeros((HH,W),bool)                                 # 葉の屋根は strip_over.png にも書き出し、敵・自機・武器より手前に出す
 for x,y,an,L,r,sd,ms in LOGS:it.append((y+(min(0,math.sin(an)*L*GY*.5)),lambda Y,a=(x,y+min(0,math.sin(an)*L*GY*.5),y,math.atan2(math.sin(an)*GY,math.cos(an)),L*math.hypot(math.cos(an),math.sin(an)*GY),r,sd,ms):T_.log(im,a[0]+OX,Y-(a[1]-a[2]),a[3],a[4],a[5]*1.20,a[6],a[7],(1.09,1.08,1.))))
 for i,(x,y,r,h) in enumerate(CLAW):it.append((y,lambda Y,a=(x,r,h,i):tree(a[0],Y,a[1],a[2],46,700+a[3],-26 if a[0]<112 else 26,a[3]!=1)))
 for i,(x,y,r,h,c) in enumerate(BUSH):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],1300+a[4],n=11)))
@@ -161,7 +161,7 @@ for i in range(700):
     if ez(x,y)<-3 or(x<0 or x>224)and g.rand()<.75 or hole[int((y+M)/GY),x+OX] or isw[int((y+M)/GY),x+OX]:continue
     it.append((y,lambda Y,x=x,i=i:fern(x+OX,Y-ez(x,(Y-M)%H)*0-6,8+i%4,11+i%7,i)))
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
-out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png')
+out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
 open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 240 190 0.20\nfog 170 196 150 0.12\nnodepth\n')
 a=(out[...,:3]@L3)/255;print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'道の明るさ',a[:,280:360].mean().round(2),'森',a[:,150:215].mean().round(2))
 I=Image.fromarray(np.vstack([out,out])[...,:3].astype('uint8'));c=Image.new('RGB',(1420,970));c.paste(I.crop((0,0,W,H)).resize((400,960)),(0,0))
@@ -169,5 +169,5 @@ for i,y in enumerate((700,250)):c.paste(I.crop((OX,y,OX+224,y+430)).resize((500,
 c.save(R+'ArtSource/work/c1_3/view.png')
 if len(sys.argv)<2:
     SC=R+'Assets/Resources/Scenery/'
-    for p,q in((OUT[:-1]+'.meta','C1_Stage01.meta'),(OUT+'strip.png.meta','C1_Stage01/strip.png.meta'),(OUT+'layout.txt.meta','C1_Stage01/layout.txt.meta')):
+    for p,q in((OUT[:-1]+'.meta','C1_Stage01.meta'),(OUT+'strip.png.meta','C1_Stage01/strip.png.meta'),(OUT+'strip_over.png.meta','C1_Stage01/strip.png.meta'),(OUT+'layout.txt.meta','C1_Stage01/layout.txt.meta')):
         if not os.path.exists(p):open(p,'w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+open(SC+q).read().split('\n',2)[2])

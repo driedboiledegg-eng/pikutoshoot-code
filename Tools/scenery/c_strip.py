@@ -135,8 +135,13 @@ for a,b_,d in[((OX-40,OY+182),ps[0],6)]+[(a,b_,5) for a,b_ in zip(ps,ps[1:])]+[(
 # ── 透明度＝水の深さ（0.5＝岸の線）。石・杭のまわりにも波の線が出るよう、近さで底上げ
 dist=nd.distance_transform_edt(~np.vstack([foot]*3))[H:2*H];hw=np.maximum(np.where(sol,0,ht),-dist/62-.012)
 A=np.where(sol,1.,np.clip(.5+hw*.8,.02,.49));o=np.dstack([np.clip(full,0,255),A*255]);Image.fromarray(np.round(o).astype('uint8')).save(OUT+'strip.png')
+# 木の見張り台の、足場から上（頭の上に来る所）：敵・自機・武器より手前に出す（strip_over.png）
+i_=max((i for i,o_ in enumerate(IT) if o_[3]=='' and o_[4]!='b'),key=lambda i:IT[i][0].shape[0]);a,x,y=IT[i_][:3];ov=np.zeros((H,W,3));q=a.copy();q[int(a.shape[0]*.60):]=0;q[...,:3]=1;paste(ov,q,x-a.shape[1]/2,y-a.shape[0])
+for a2,x2,y2,k2,n2,f2 in IT[i_+1:]:
+    if k2=='':m=np.zeros((H,W,3));q=a2.copy();q[...,:3]=1;paste(m,q,x2-a2.shape[1]/2,y2-a2.shape[0]);ov[m[...,0]>.3]=0
+ov=ov[...,0]>.5;print('見張り台',a.shape,x,y,ov.sum());Image.fromarray(np.round(np.dstack([np.clip(full,0,255)*ov[...,None],ov*255.])).astype('uint8')).save(OUT+'strip_over.png')
 # ── 揺れる物
-lines=[f'strip {W} {H} {START}'];PAD=6;done=set()
+lines=[f'strip {W} {H} {START}','home 744'];PAD=6;done=set()
 for a,x,y,k,n,f in IT:
     if k=='':continue
     if k=='boat':   # 舟は縄ごと揺らす

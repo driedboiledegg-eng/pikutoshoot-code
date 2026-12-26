@@ -73,12 +73,17 @@ def _over(A,ax,ay,B,bx,by):
     for I,x,y in((A,ax,ay),(B,bx,by)):j,i=int(t-y),int(l-x);s=O[j:j+I.shape[0],i:i+I.shape[1]];m=I[...,3]>0;s[m]=I[m]
     return O,l,t
 def tree(sd,r,h,c,cs=0,claw=0):                                      # 見下ろすので、葉の屋根が幹の上半分を隠す
-    h=h*.66;T,x,y=trunk(sd,r,h,claw);C,cx,cy=crown(sd+5,c);t=y-np.arange(T.shape[0]);e=np.clip((t-(h*.20))/(h*.45),0,1)[:,None];k=T[...,3]>0;T[...,:3]*=(1-.52*e)[...,None];return _over(T,x,y,C,cx-cs,cy+h-c*.34)
+    h=h*.66;T,x,y=trunk(sd,r,h,claw);C,cx,cy=crown(sd+5,c);t=y-np.arange(T.shape[0]);e=np.clip((t-(h*.20))/(h*.45),0,1)[:,None];k=T[...,3]>0;T[...,:3]*=(1-.52*e)[...,None];O,l,t_=_over(T,x,y,C,cx-cs,cy+h-c*.34);K=C.copy();K[...,:3]=0;Z=T*0;CROWN[id(O)]=_over(Z,x,y,K,cx-cs,cy+h-c*.34)[0][...,3]>0;return O,l,t_
 def bush(sd,c):C,x,y=crown(sd,c,.66,low=.4);return C,x,y
+OVER=None;CROWN={}                                                    # OVER＝頭の上に来る所の印（敵・自機・武器より手前に出す。面のスクリプトが np.zeros を入れると付ける）
+def save_over(im,M,H,path):                                          # 印の所だけの絵を書き出す
+    from PIL import Image
+    o=np.dstack([np.clip(im,0,255),OVER*255.])[M:M+H];o[OVER[M:M+H]==0]=0;Image.fromarray(np.round(o).astype('uint8')).save(path)
 def put(im,S,x,Y,k=1.):
     A,ax,ay=S;H,W=im.shape[:2];x0,y0=int(x-ax),int(Y-ay);a,b,c,d=max(0,y0),min(H,y0+A.shape[0]),max(0,x0),min(W,x0+A.shape[1])
     if b<=a or d<=c:return
     s=A[a-y0:b-y0,c-x0:d-x0];m=s[...,3]>0;g=1. if SUN is None else SUN[a:b,c:d][m];im[a:b,c:d][m]=np.minimum(s[...,:3][m]*np.asarray(k)*g,255)
+    if OVER is not None:q=CROWN.get(id(A));OVER[a:b,c:d][m]=False if q is None else q[a-y0:b-y0,c-x0:d-x0][m]
 _C={}
 def get(kind,sd,r,h,c,cs=0,claw=0):
     k=(kind,sd%13,round(r),round(h/4)*4,round(c/3)*3,cs,claw)

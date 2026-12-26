@@ -1,6 +1,6 @@
 # 1 章 4 面「村の大門」の背景：幅 20×長さ 48 ユニット（640×1536）を 3 枚。どの順でも上下がつながる
 #   first.png＝森の外れ／strip.png＝柵の道（くり返す）／last.png＝大門の前（最後の波で着いて止まる。StageScrollManager）
-#   over.png ＝大門の横木と屋根だけ。敵より手前に出す（門の下をくぐって来るように見せる）
+#   それぞれの *_over.png ＝頭の上に来る所だけ（門の横木と屋根・木の葉）。敵・自機・武器より手前に出す（門の下をくぐって来るように見せる）
 #   描き方は 3 面（c1_3_strip.py）と同じ。つなぎ目のまわり（EDGE）だけは 3 枚とも同じ物を同じ所に置く
 #   使い方：python3 c1_4_strip.py first|strip|last [出力フォルダー]（無ければ Assets/Resources/Scenery/C1_Stage04/）。3 つ同時に動かしてよい
 import os,sys,math,uuid,numpy as np
@@ -165,7 +165,7 @@ def dab(x,y,c):
     if 0<=y<HH and 0<=x<W:im[int(y),int(x)]=np.minimum(c*T_.SUN[int(y),int(x)],255)
 def stake(x,Y,r,h,sd,tilt=0.,cut=True):                             # 先をとがらせた丸太を 1 本立てる
     q=np.random.RandomState(sd);x+=OX;y0,y1,x0,x1=int(Y-h-2),int(Y+r*.6)+1,int(x-r-abs(tilt)*h-2),int(x+r+abs(tilt)*h+3);Y_,X_=np.mgrid[y0:y1,x0:x1]+.5;t=Y-Y_;tip=np.clip((h-t)/(r*2.7),0,1) if cut else np.where(t<h,1.,0.);u=(X_-x-tilt*t)/np.maximum(r*(.94+.06*np.sin(t*.2+sd))*np.maximum(tip,.16),.5);m=(np.abs(u)<1)&(t<h)&(t>-r*.5*np.sqrt(np.clip(1-u*u,0,1)))
-    L=.56+(q.rand()-.5)*.10-.26*u-.24*np.clip(np.abs(u)-.55,0,1)+T_.bark(u,t,r,sd,3)*.75-.16*np.exp(-np.maximum(t,0)/(r*.9));w=(t>h-r*2.7) if cut else (t<-9);L=np.where(w,.80-.30*(u>.1)+T_.SHN[Y_.astype(int)%256,X_.astype(int)%256]*.03,L);c=T_.ramp(WD,T_.tone(L));ok=m&(Y_>=0)&(Y_<HH)&(X_>=0)&(X_<W);a,b=Y_[ok].astype(int),X_[ok].astype(int);im[a,b]=np.minimum(c[ok]*T_.SUN[a,b],255)
+    L=.56+(q.rand()-.5)*.10-.26*u-.24*np.clip(np.abs(u)-.55,0,1)+T_.bark(u,t,r,sd,3)*.75-.16*np.exp(-np.maximum(t,0)/(r*.9));w=(t>h-r*2.7) if cut else (t<-9);L=np.where(w,.80-.30*(u>.1)+T_.SHN[Y_.astype(int)%256,X_.astype(int)%256]*.03,L);c=T_.ramp(WD,T_.tone(L));ok=m&(Y_>=0)&(Y_<HH)&(X_>=0)&(X_<W);a,b=Y_[ok].astype(int),X_[ok].astype(int);im[a,b]=np.minimum(c[ok]*T_.SUN[a,b],255);T_.OVER[a,b]=False
 def beam(x0,y0,x1,y1,r,sd,lt=.04):                                           # 横木
     A=np.zeros((int(abs(y1-y0)+r*4)+6,int(abs(x1-x0)+r*4)+6,4));ox,oy=min(x0,x1)-r*2-2,min(y0,y1)-r*2-2;T_._tube(A,[(x0-ox,y0-oy),((x0+x1)/2-ox,(y0+y1)/2-oy+.6),(x1-ox,y1-oy)],r,r*.92,np.random.RandomState(sd),lt);T_.put(im,(A,0,0),ox+OX,oy)
 def rope(x,y,w,n=4):                                                  # 縄の巻き
@@ -206,7 +206,7 @@ def pile(x,Y,sd):                                                     # 薪の�
         for i in range(n):
             cx,cy=20+row*5.4+i*10.8,52-row*8.6;T_._tube(A,[(cx+18,cy-13),(cx+9,cy-6.5),(cx,cy)],5.2,5.2,q,(q.rand()-.5)*.1);Y_,X_=np.mgrid[0:64,0:84]+.5;d=np.hypot(X_-cx,Y_-cy)/5.;m=d<1;A[m]=np.c_[T_.ramp(WD,(.80-.10*(np.sin(d*9)>.4)-.2*(d>.82))[m]),np.full(m.sum(),255.)]
     T_.put(im,(A,38,56),x+OX,Y+3);T_.foot(im,x+OX-10,Y+4,8,q,1.)
-it=[]
+it=[];T_.OVER=np.zeros((HH,W),bool)                                 # 頭の上に来る所（門の横木と屋根・鐘の屋根・木の葉）
 def add(y,f):it.append((y,f))
 SPOT=[]
 def side(sd,lo,hi):                                                   # 道のわき：短い柵の切れ端・逆茂木
@@ -232,7 +232,6 @@ if LAST:
                     for k in range(lip):dab(px+OX,y0+dy+int(y1-y0+j)+k,WD[1]*.9)
                 for k in range(int(y1-y0+j)):dab(x+w-1+OX,y0+(x-112)*sl+k,WD[1]*.9)
             x+=w;i+=1
-    OV={}
     def gate_(Y):                                                     # 仮の大門：地震で傾き、つっかえ棒と縄で支えている。絵が届いたら差し替える
         P=lambda x,y,z:(112+x,Y-y*.6-z*.8);im[int(Y-26):int(Y+16),OX+52:OX+176]*=(1-.30*np.clip(np.minimum(np.arange(42),41-np.arange(42))/14,0,1))[:,None,None]
         for sg in(-1,1):
@@ -246,13 +245,14 @@ if LAST:
             T_.foot(im,P(sg*64,0,0)[0]+OX,Y+3,8,np.random.RandomState(8+sg),1.)
         keep=im.copy();im[:]=-1.;p,q_=P(-86,-2,88),P(90,-2,83);beam(*p,*q_,6.4,381);planks(20,206,Y-107,Y-80,.022,9,(11,));p,q_=P(-92,9,113),P(94,9,108);beam(*p,*q_,2.6,383)
         for sg in(-1,1):p=P(sg*64+4,-4,82);rope(p[0],p[1],16,4)
-        m=(im>=0).all(2);ys,xs_=np.where(m);y0,y1,x0,x1=ys.min(),ys.max()+1,xs_.min(),xs_.max()+1
-        o_=np.dstack([np.clip(im,0,255),m*255.])[y0:y1,x0:x1];Image.fromarray(np.round(o_).astype('uint8')).save(OUT+'over.png');OV['at']=((x0+x1)/2,y1-M);im[:]=np.where(m[...,None],im,keep)
+        m=(im>=0).all(2);T_.OVER|=m;im[:]=np.where(m[...,None],im,keep)
     def bell_(x,Y):                                                   # 仮の鐘
         import c1_4_guides as G_,c_view;v=G_.bell(4);a=c_view.small(v);h0=int(v.oy/v.k);T_.shade(im,x+OX+5,Y+2,22,8,.62);beam(x-19,Y-8,x-16,Y-40,2.6,391);beam(x+22,Y-8,x+18,Y-40,2.6,392)
         for sg in(-1,1):stake(x+sg*20,Y,4,50,393+sg,-sg*.05,False)
-        beam(x-26,Y-45,x+26,Y-44,3.2,395);b=a.copy();b[:h0-41]=0;b[h0-10:]=0;b[:,:int(v.ox/v.k)-11]=0;b[:,int(v.ox/v.k)+12:]=0;b[...,:3]*=.95;T_.put(im,(b,v.ox/v.k,h0),x+OX,Y);planks(x-27,x+28,Y-61,Y-48,.0,12,(),2)
-        for sg in(-1,1):rope(x+sg*18,Y-46,9,2);T_.foot(im,x+sg*20+OX,Y+1,4,np.random.RandomState(5),1.)
+        b=a.copy();b[:h0-41]=0;b[h0-10:]=0;b[:,:int(v.ox/v.k)-11]=0;b[:,int(v.ox/v.k)+12:]=0;b[...,:3]*=.95;T_.put(im,(b,v.ox/v.k,h0),x+OX,Y);keep=im.copy();im[:]=-1.;beam(x-26,Y-45,x+26,Y-44,3.2,395);planks(x-27,x+28,Y-61,Y-48,.0,12,(),2)
+        for sg in(-1,1):rope(x+sg*18,Y-46,9,2)
+        m=(im>=0).all(2);T_.OVER|=m;im[:]=np.where(m[...,None],im,keep)
+        for sg in(-1,1):T_.foot(im,x+sg*20+OX,Y+1,4,np.random.RandomState(5),1.)
     add(GATE+2,gate_);add(GATE+56,lambda Y:bell_(25,Y));add(GATE+92,lambda Y:spikes(204,Y,-1,77));add(GATE+140,lambda Y:spikes(14,Y,1,78));add(GATE+44,lambda Y:pile(222,Y,9))
 for i,(x,y,r) in enumerate(STUMP):
     if not any(abs(x-a)<56 and abs(y-b)<44 for a,b in SPOT):add(y,lambda Y,a=(x,r,i):stump(a[0],Y,a[1],60+a[2]))
@@ -267,6 +267,6 @@ for i in range(700):
     it.append((y,lambda Y,x=x,i=i:fern(x+OX,Y-ez(x,(Y-M)%H)*0-6,8+i%4,11+i%7,i)))
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
 out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+KIND+'.png')
-if LAST:open(OUT_W+'over.txt','w').write('over over %.1f %.1f 0\n'%OV['at'])
+T_.save_over(im,M,H,OUT+KIND+'_over.png')
 if KIND=='strip':open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 244 206 0.14\nfog 190 204 170 0.08\nnodepth\n')
 a=(out[...,:3]@L3)/255;np.save(OUT_W+KIND+'_edge.npy',np.stack([out[0,:,:3],out[-1,:,:3]]));print(KIND,'つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'道の明るさ',a[:,280:360].mean().round(2),'わき',a[:,215:255].mean().round(2))

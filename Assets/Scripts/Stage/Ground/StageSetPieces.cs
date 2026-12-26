@@ -40,6 +40,7 @@ public class StageSetPieces : MonoBehaviour
             sr.sortingOrder = p.onFloor ? FloorOrder : 0;
             Material calm = BackgroundCalm.SetPieceMaterial();   // ★ 2026-12-21 置き物も背景として（docs/BACKGROUND_READABILITY_PLAN.md 案 A）
             if (calm != null) sr.sharedMaterial = calm;
+            if (!p.onFloor) pieces.PlaceOver(p, sr);
         }
 
         foreach (StageWeaponPickup w in stage.weaponPickups)
@@ -53,6 +54,31 @@ public class StageSetPieces : MonoBehaviour
             sr.sortingOrder = 1;
             sr.gameObject.AddComponent<WeaponPickup>().Init(w.weapon, sr);
         }
+    }
+
+    // ★ 2026-12-26 くぐれる門・アーチの、横木から上（絵の下からのドット数）。流れて自機の所へ来た時に、
+    //   自機・武器がその下を通って見えるよう、同じ絵の上の部分だけを武器より手前にもう 1 枚重ねる
+    static int LintelOf(string sprite)
+    {
+        if (sprite.StartsWith("c8_sand_border_gate")) return 64;
+        if (sprite.StartsWith("c10_roots_root_arch")) return 55;
+        if (sprite.StartsWith("c10_shrine_old_gate")) return 77;
+        if (sprite.StartsWith("c12_sky_island_stone_archway")) return 116;
+        return 0;
+    }
+
+    void PlaceOver(StageSetPiece p, SpriteRenderer body)
+    {
+        int cut = LintelOf(p.sprite.name);
+        Rect r = p.sprite.rect;
+        if (cut <= 0 || cut >= r.height) return;
+        Vector2 pivot = new Vector2(p.sprite.pivot.x / r.width, (p.sprite.pivot.y - cut) / (r.height - cut));
+        Sprite top = Sprite.Create(p.sprite.texture, new Rect(r.x, r.y + cut, r.width, r.height - cut), pivot, p.sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        SpriteRenderer sr = Place(p.sprite.name + "_over", top, body.transform.position, p.scale);
+        sr.flipX = p.flipX;
+        sr.sharedMaterial = body.sharedMaterial;
+        RenderLayers.Set(sr, StageScenery.OverLayer);
+        sr.sortingOrder = StageScenery.OverOrder;
     }
 
     SpriteRenderer Place(string name, Sprite sprite, Vector3 worldPos, float scale)

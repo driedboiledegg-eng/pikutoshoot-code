@@ -8,6 +8,8 @@ using UnityEngine;
 //     strip.png  … 上下がつながる 1 枚絵（木・石碑・杭・縄まで描いてある。透明度＝水の深さ）
 //     first.png  … あれば、始まりの 1 枚だけこれを使う（0 章 1 面の封印の紋様のように、くり返すと困る物。上下は strip とつながる）
 //     last.png   … あれば、最後の波で着く終わりの 1 枚（0 章 3 面の昔の岸）。StageScrollManager が、始まりの高さまで早送りして止める
+//     strip_over.png・first_over.png・last_over.png … あれば、その絵の「頭の上に来る所」だけ（木の葉の屋根・門の横木と屋根）。同じ大きさで、ほかは透明。
+//                  敵・自機・武器より手前に出す（2026-12-26。立っているだけの柱や船は入れない：手前を通る武器まで隠れる）
 //     home の行  … ホームの背景にした時に、自機が立つ高さ（絵の下から。layout.txt の中）
 //     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、波の寄せる海（sea）、
 //                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
@@ -18,6 +20,9 @@ public class StageScenery : MonoBehaviour
 {
     const float Ppu = 32f;
     const string Layer = "MidBackground";
+    // 頭の上に来る所：武器の層のいちばん手前（敵・自機・武器より上。技の光・予告・数字・体力の棒の Effect よりは下）
+    public const string OverLayer = "Weapon";
+    public const int OverOrder = 500;
 
     // デバッグの画面で前の背景と比べる（0＝新しい背景、1＝前の背景）
     const string PreviewKey = "SceneryPreview";
@@ -48,10 +53,12 @@ public class StageScenery : MonoBehaviour
     readonly List<Prop> props = new List<Prop>();
     readonly List<Object> made = new List<Object>();   // 自分で作った物（終わったら捨てる）
     readonly SpriteRenderer[] strips = new SpriteRenderer[3];
+    readonly SpriteRenderer[] overs = new SpriteRenderer[3];   // 頭の上に来る所（strips と同じ番号）
     readonly int[] tiles = { int.MinValue, int.MinValue, int.MinValue };
     readonly List<Transform>[] boats = { new List<Transform>(), new List<Transform>(), new List<Transform>() };
     static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView");
     Vector2 origin;   // 0 枚目の絵の、下の真ん中（Grid の中の位置）
+    Sprite groundOver, firstOver, lastOver;
     Sprite ground, first, last;   // くり返す 1 枚・始まりの 1 枚・終わりの 1 枚（無ければ null）
     float start;      // 絵の下から、自機の始まりの高さまで（ドット）
     int lastTile = int.MaxValue;   // 終わりの 1 枚を何枚目に置くか（決めるまでは出ない）
@@ -138,11 +145,21 @@ public class StageScenery : MonoBehaviour
         ground = Make(strip);
         first = Make(once);
         last = Make(Resources.Load<Texture2D>(folder + "last"));
+        groundOver = Make(Resources.Load<Texture2D>(folder + "strip_over"));
+        firstOver = Make(Resources.Load<Texture2D>(folder + "first_over"));
+        lastOver = Make(Resources.Load<Texture2D>(folder + "last_over"));
         if (home) { first = null; if (last != null) lastTile = 0; }   // 始まりの 1 枚は出さず、終わりの 1 枚があればそこに立つ
         else current = this;
         for (int i = 0; i < strips.Length; i++)
         {
             strips[i] = Add("Strip" + i, transform, ground, water, 0);
+            if (groundOver != null || firstOver != null || lastOver != null)
+            {
+                // strips の子にしない（iOS では層を SortingGroup で決めるので、子だと背景の層に入ってしまう）
+                overs[i] = Add("Over" + i, transform, null, prop, OverOrder);
+                RenderLayers.Set(overs[i], OverLayer);
+                overs[i].color = new Color(0f, 0f, 0f, 1f);   // 揺らさない
+            }
             foreach (Prop o in props)
             {
                 SpriteRenderer sr = Add(o.sprite.name, strips[i].transform, o.sprite, prop, 1);
@@ -221,6 +238,7 @@ public class StageScenery : MonoBehaviour
             int k = from + (((i - from) % strips.Length) + strips.Length) % strips.Length;
             bool show = k <= until;
             if (strips[i].gameObject.activeSelf != show) strips[i].gameObject.SetActive(show);
+            if (overs[i] != null && overs[i].gameObject.activeSelf != show) overs[i].gameObject.SetActive(show);
             if (!show) continue;
             Sprite picture = k == 0 && first != null ? first : k == lastTile ? last : ground;
             if (tiles[i] != k || strips[i].sprite != picture)
@@ -228,6 +246,11 @@ public class StageScenery : MonoBehaviour
                 tiles[i] = k;
                 strips[i].sprite = picture;
                 strips[i].transform.localPosition = new Vector3(origin.x, origin.y + k * length, 0f);
+                if (overs[i] != null)
+                {
+                    overs[i].sprite = picture == ground ? groundOver : picture == first ? firstOver : lastOver;
+                    overs[i].transform.localPosition = strips[i].transform.localPosition;
+                }
                 strips[i].GetPropertyBlock(block);
                 block.SetFloat(TileId, k);
                 strips[i].SetPropertyBlock(block);
