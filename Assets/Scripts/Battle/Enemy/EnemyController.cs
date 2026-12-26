@@ -721,8 +721,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
 
         // ★ チュートリアルで倒れない敵（HPは1より下がらない）。最低ダメージ1の後で決めないと、HP1から倒れてしまう
         //   ・tutorialUnkillable：0章①の最初の名もなき民
-        //   ・0章③のボスは、案内の溜め撃ちが当たるまで、とどめを刺せない（2026-11-15 ①から③へ）
-        bool keepAlive = tutorialUnkillable || (Chapter0Tutorial.NeedsChargeShot(this) && !releaseShotHit) || Chapter0Tutorial.NotYet(this);
+        bool keepAlive = tutorialUnkillable || Chapter0Tutorial.NotYet(this);
         if (keepAlive) finalDamage = Mathf.Min(finalDamage, Mathf.Max(0f, currentHP - 1f));
         if (releaseShotHit) chargeShotLanded = true;   // ★ 2026-11-15 0章③：溜め撃ちが当たった
 

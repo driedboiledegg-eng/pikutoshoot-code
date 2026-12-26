@@ -144,7 +144,7 @@ public class StageScrollManager : MonoBehaviour
     void UpdateScrollSpeed(WaveData wave)
     {
         // ★ チュートリアルで止めている間は流さない
-        if (TutorialHold.ScrollStopped)
+        if (TutorialHold.ScrollStopped || StageScenery.AtLast)   // ★ 2026-12-26 終わりの 1 枚（0 章 3 面の岸）に着いたら、もう進まない
         {
             currentScrollSpeed = 0f;
             return;
@@ -420,6 +420,24 @@ public class StageScrollManager : MonoBehaviour
     {
         isFastForwarding = true;
         currentScrollSpeed = wave.fastForwardSpeed;
+
+        // ★ 2026-12-26 終わりの 1 枚がある面：最後の波の前は、そこまで一気に進んで、ゆっくり止まる
+        if (nextIndex == waves.Count - 1 && StageScenery.HasLast)
+        {
+            StageScenery.PlaceLast();
+            GroundTileGenerator tiles = FindObjectOfType<GroundTileGenerator>();
+            float rate = tiles != null ? Mathf.Max(0.05f, tiles.speedMultiplier) : 1f;   // 地面は、流れる速さのこの倍率で動く
+            float fast = StageScenery.ToLast / 1.5f;
+            for (float t = 0f; !StageScenery.AtLast && t < 6f; t += Time.deltaTime)
+            {
+                currentScrollSpeed = Mathf.Clamp(StageScenery.ToLast * 3.2f, 0.7f, fast) / rate;
+                yield return null;
+            }
+            currentScrollSpeed = 0f;
+            isFastForwarding = false;
+            StartWave(nextIndex);
+            yield break;
+        }
 
         float moved = 0f;
         while (moved < wave.fastForwardDistance)

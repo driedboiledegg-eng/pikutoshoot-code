@@ -7,7 +7,7 @@ using System.Linq;
 // ★ 0章のチュートリアル（戦闘中の進行役）。2026-11-15 作り直し（説明のカードをやめた）
 //
 // 案内は 3 つだけ：押す所を示す指／操作ヒントの札（2〜8 文字）／無機質な知らせ（1 行・自動で消える）。
-// ① は 2026-12-26 に作り直し：時間を止めず、できない人にだけ助ける（TutorialCoach）。③は、まだ前の作り（時間を止めて押してもらう）。
+// ① は 2026-12-26 に作り直し：時間を止めず、できない人にだけ助ける（TutorialCoach）。②③も同じ日に作り直した。
 //   ① 封印跡：木の枝を拾う → 枝が勝手に倒す → 5 体に囲まれる：長押し → 離す（一周して全員に当たる）→ もう一度（案内なし）
 //              → 弓の見回り兵が、枝の届かない所から 2 回撃つ → 近づいてきて倒せる →「弓を奪取」（弓が輪に加わる）→ 遠い 3 体を弓が倒す
 //   ② 外れ  ：割れた難破船の間から猪（突進を 1 回受ける → 倒す → 左右どちらかを押すと、そこがスキルのボタンになる）
@@ -15,26 +15,19 @@ using System.Linq;
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
 //   ③ 岸辺  ：回復スキルを持って始まる（HP が半分を切ったら、ボタンが光るだけ）
 //              盾が初めて打ち消す・脱兎が初めて自動で発動（BattleNotices。どのステージでも一度だけ）
-//              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】（2026-12-07「敵をタップ」「外をタップ」はやめた）
-//              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「溜め撃ちの後：しばらく撃てない」）→ 倒す →「脅威を排除」
+//              潮だまりの向こうの見回りの長に、ふだんの弓は届かない →「長押し」→「離す」（溜め撃ち。できない人にだけ）
+//              → 3 発で渡ってくる → 何で倒してもよい →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
-// 敵のタップと溜め撃ちは、③の案内が出るまで③では使えない。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class Chapter0Tutorial : MonoBehaviour
 {
     // ─── 文言 ───
     static class Text
     {
-        // 操作ヒント（短い指示）
-        // ★ 2026-12-07 目的の言葉に（長押しの操作は指の「押したまま」の動きで見せる）
-        public const string Charge = "溜めて撃つ";
-        public const string Release = "離す";
-
         // 知らせ（体言止め・1 行）
         public const string GotStick = "木の枝を取得";
         public const string Dodge = "回避";
         public const string Stolen = "を奪取";
-        public const string Overheat = "溜め撃ちの後：しばらく撃てない";
         public const string Cleared = "脅威を排除";
     }
 
@@ -45,11 +38,7 @@ public class Chapter0Tutorial : MonoBehaviour
     const string DodgeFlag = "ch0_dodge";
     const string BossFlag = "ch0_boss_lesson";
 
-    const float FocusTimeScale = 0.15f;   // 止める場面の時間の速さ（ほぼ止まる）
-    const float Darkness = 0.6f;          // 暗幕の濃さ
-
     int stageIndex;
-    bool focused;
     bool holdLesson;   // ①：長押しができるまで見守る（まだ済んでいない）
 
     // 0章のステージなら進行役を置く
@@ -98,10 +87,6 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.Ensure();
         TutorialGate.ResetAll();
         BattleEvents.Stolen += OnStolen;
-        // 敵のタップは、③のボスの案内まで使えない。溜め撃ちは、③の案内の直前まで鍵をかけるだけ（★ 2026-12-26 ①②では自由に試せる）
-        bool bossLesson = !BattleNotices.Done(BossFlag);
-        EnemyTapDetail.Locked = bossLesson;
-        TutorialGate.RangedHoldLocked = bossLesson && stageIndex == 2;
         switch (stageIndex)
         {
             case 0: StartCoroutine(Stage1()); break;
@@ -112,12 +97,11 @@ public class Chapter0Tutorial : MonoBehaviour
 
     void OnDestroy()
     {
-        chargeTarget = null;
         notYet = null;
         if (current == this) current = null;
+        CameraAutoZoom.ShowAbove = 0f;
         TutorialGate.ResetAll();
         EnemyTapDetail.Locked = false;
-        Focus(false);
         TutorialHold.Release(this);
         BattleEvents.EnemyDodged -= OnEnemyDodged;
         BattleEvents.Stolen -= OnStolen;
@@ -135,7 +119,7 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         if (GameManager.Instance == null || Chapter0.Continent == null) return false;
         int stage = Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData);
-        return stage == 0 || (stage == 1 && wave <= WaveAim);
+        return stage == 0 || (stage == 1 && wave <= WaveAim) || (stage == 2 && wave == 2);   // 長は、登場の演出で名前が出る
     }
 
     StageScrollManager scroll;
@@ -402,10 +386,6 @@ public class Chapter0Tutorial : MonoBehaviour
         lantern.localScale = Vector3.one * (2.4f * flicker);
         glow.color = new Color(warm.r, warm.g, warm.b, warm.a * alpha * flicker);
     }
-
-    // ★ ③のボス：案内の「溜め撃ち」が当たるまでは、とどめを刺せない（EnemyController.TakeDamage が見る）
-    static EnemyController chargeTarget;
-    public static bool NeedsChargeShot(EnemyController e) => chargeTarget != null && e == chargeTarget;
 
     // ━━━ ② 外れ：スキル（2026-12-26 作り直し。docs/CHAPTER0_REWORK.md §3-7）━━━
     //   割れた難破船の間から猪が 1 頭 → 突進を 1 回受ける → 倒すと赤い光が残る → 左右どちらかを押すと、そこがボタンになる
@@ -746,118 +726,76 @@ public class Chapter0Tutorial : MonoBehaviour
         return steal.ItemName;
     }
 
-    // ━━━ ③ 岸辺：ボスの見回り兵（止める 3）━━━
-    //   盾の「防御」と脱兎の「自動発動」の知らせは BattleNotices が出す（押させない）
+    // ━━━ ③ 岸辺：溜め撃ち（2026-12-26 作り直し。docs/CHAPTER0_REWORK.md §3-8）━━━
+    //   潮だまりの向こうに、見回りの長が 1 体。ふだんの弓は届かない → ①と同じ長押し → 金で離すと届く
+    //   3 発当てると（または時間が経つと）飛び石を渡ってきて、あとは何で倒してもよい。止めない・鍵をかけない
+    const float ChiefFar = 7.3f;    // 潮だまりの向こう（絵の飛び石の先）。粗末な弓は、輪の上の端からでも 6.85 まで
+    const int ShotsToCross = 3;
+
     IEnumerator Stage3()
     {
         if (!BattleNotices.Done(HealFlag)) StartCoroutine(HealGlow());
-        // 最後の波の弓の見回り兵を、ボスにする（大きく・硬く・登場の演出・上のHPの枠）
-        StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
+        scroll = FindObjectOfType<StageScrollManager>();
         if (scroll == null) yield break;
-        while (scroll.CurrentWaveIndex < 2 && !scroll.StageFinished) yield return null;
+        yield return UntilWave(2);
         EnemyController boss = null;
         while (boss == null && !scroll.StageFinished)
         {
-            foreach (EnemyController e in FindObjectsOfType<EnemyController>())
-                if (e.name.StartsWith("見回り兵_弓") && e.GetCurrentHP() > 0f) { boss = e; break; }
+            foreach (EnemyController e in EnemyController.Active)
+                if (Alive(e) && e.name.StartsWith("見回りの長")) { boss = e; break; }
             yield return null;
         }
         if (boss == null) yield break;
-        boss.MakeBoss(5f, 1.35f);
+        TutorialHold.HoldScroll(this);
 
-        // 案内がまだなら：こちらの射程の外に立って撃ってくる（案内が終わるまで倒れない）
-        bool lesson = !BattleNotices.Done(BossFlag);
+        // 小屋の下から出てきて、潮だまりの手前で止まる。登場の間は撃たない
         EnemyWeapon bow = boss.GetComponentInChildren<EnemyWeapon>();
-        float keepBefore = boss.keepDistanceRange;
-        float rangeBefore = bow != null ? bow.attackRange : 0f;
-        if (lesson)
-        {
-            float far = OutOfReachDistance();
-            boss.keepDistanceRange = far;
-            if (bow != null) bow.attackRange = far + 1f;
-            boss.tutorialInvincible = true;
-        }
+        float keepBefore = boss.keepDistanceRange, rangeBefore = bow != null ? bow.attackRange : 0f, speedBefore = boss.moveSpeed;
+        float far = ChiefFar;
+        CameraAutoZoom.ShowAbove = ChiefFar + 2.9f;   // 横に広い画面でも、長の灯りまで入れる
+        Transform player = PlayerTransform();
+        if (player != null) boss.transform.position = player.position + new Vector3(0.1f, far, 0f);
+        boss.keepDistanceRange = far;
+        if (bow != null) bow.attackRange = far + 1f;
+        SkillStatus.Of(boss).HoldAttacks(9999f);
         StageCinematics.BossEntrance(boss, force: true);
         BossHealthHUD.Focus(boss);
         StartCoroutine(WatchBossDown(boss));
-        if (!lesson) yield break;
-
-        // 登場の演出の後、最初の一発を撃ってくるまで待つ（撃たなくても、少ししたら始める）
         yield return null;
         while (StageCinematics.BossBusy) yield return null;
-        bool fired = false;
-        System.Action<EnemyController> onFired = e => { if (e == boss) fired = true; };
-        BattleEvents.EnemyFired += onFired;
-        float wait = 0f;
-        while (!fired && wait < 6f && boss != null) { wait += Time.deltaTime; yield return null; }
-        BattleEvents.EnemyFired -= onFired;
-        yield return new WaitForSeconds(0.5f);
-        if (boss == null || PlayerController.Downed) yield break;
+        if (!Alive(boss)) yield break;
+        SkillStatus.Of(boss).ReleaseAttacks();
+        boss.chargeShotLanded = false;   // 登場の間に当たった分は数えない
 
-        // ★ 2026-12-07 「敵をタップ」→「外をタップ」（敵の詳細）の案内はやめた（知らなくても進める。docs/TUTORIAL_REVIEW.md §3-3）。
-        //   ここから敵のタップは使える。すぐ溜め撃ちの案内へ
-        EnemyTapDetail.Locked = false;
-        if (boss == null) { EndBossLesson(null, bow, keepBefore, rangeBefore); yield break; }
-
-        // 溜め撃ち：「長押し」→ 光ったら「離す」。当たるまで、ボスは倒れない。遠距離武器が無ければ飛ばす
-        TutorialGate.RangedHoldLocked = false;
-        boss.tutorialInvincible = false;
-        if (HasRangedHold())
+        // 見守る：溜め撃ちが 1 発当たれば覚えた。残りは案内なしで当てる（自分でできるかの確かめ）
+        bool lesson = !BattleNotices.Done(BossFlag) && HasRangedHold();
+        TutorialCoach coach = lesson ? TutorialCoach.Watch("溜め撃ち", AnyShotReady, AnyShotOverheated, 4f, 14f, shot: true) : null;
+        int landed = 0;
+        for (float clock = 0f; Alive(boss) && landed < ShotsToCross && clock < (HasRangedHold() ? 32f : 6f); clock += Time.deltaTime)
         {
-            TutorialGate.RangedNormalLocked = true;   // ★ 2026-11-18 案内の間、遠距離武器は溜め撃ちだけ（普通の弾を撃たない）
-            chargeTarget = boss;
-            Transform player = PlayerTransform();
-            TutorialPointer chargePointer = TutorialPointer.OnWorld(player, TutorialPointer.Mode.Hold);
-            float lessonStart = Time.unscaledTime;
-            HintHandle chargeHint = StoryUI.ShowHint(Text.Charge, player, new Vector2(0.5f, 0.35f));
-            Focus(true);
-            while (boss != null && boss.GetCurrentHP() > 0f && !boss.chargeShotLanded && HasRangedHold())
+            if (boss.chargeShotLanded)
             {
-                if (!IsHolding()) { yield return null; continue; }
-                Focus(false);   // 押した：時間を戻して溜まるのを見せる
-                if (chargeHint != null) { chargeHint.Dismiss(); chargeHint = null; }
-                HintHandle releaseHint = null;
-                while (IsHolding() && boss != null && boss.GetCurrentHP() > 0f)
-                {
-                    if (releaseHint == null && AnyShotReady())
-                    {
-                        Focus(true);   // 光った：ここで離す
-                        releaseHint = StoryUI.ShowHint(Text.Release, player, new Vector2(0.5f, 0.35f));
-                    }
-                    yield return null;
-                }
-                if (releaseHint != null) releaseHint.Dismiss();
-                Focus(false);
-                yield return new WaitForSeconds(0.8f);   // 弾が届くのを待つ
-                if (boss == null || boss.GetCurrentHP() <= 0f || boss.chargeShotLanded) break;
-                // 外れた・早く離した：オーバーヒートが冷めてから、もう一度
-                while (AnyWeaponOverheated() && boss != null && boss.GetCurrentHP() > 0f) yield return null;
-                if (boss == null || boss.GetCurrentHP() <= 0f) break;
-                chargeHint = StoryUI.ShowHint(Text.Charge, player, new Vector2(0.5f, 0.35f));
-                Focus(true);
+                boss.chargeShotLanded = false;
+                landed++;
+                if (coach != null) { coach.Finish(true); coach = null; }
             }
-            if (chargeHint != null) chargeHint.Dismiss();
-            Focus(false);
-            chargePointer.Off();
-            HomeTutorial.LogStep(Text.Charge, Time.unscaledTime - lessonStart);
-            TutorialGate.RangedNormalLocked = false;
-            if (boss != null && boss.chargeShotLanded) StoryUI.Notice(Text.Overheat);
+            yield return null;
         }
-        EndBossLesson(boss, bow, keepBefore, rangeBefore);
-    }
-
-    // 案内が終わった：ボスは普通の間合いに戻る（遠いままだと、溜め撃ちでしか届かず長引く）
-    void EndBossLesson(EnemyController boss, EnemyWeapon bow, float keepBefore, float rangeBefore)
-    {
-        chargeTarget = null;
-        TutorialGate.RangedHoldLocked = false;
-        TutorialGate.RangedNormalLocked = false;
-        EnemyTapDetail.Locked = false;
+        if (coach != null) coach.Finish(!Alive(boss));   // 射程の外で倒した＝溜め撃ちが届いた
         BattleNotices.Take(BossFlag);
-        if (boss == null) return;
-        boss.tutorialInvincible = false;
-        boss.keepDistanceRange = keepBefore;
-        if (bow != null) bow.attackRange = rangeBefore;
+
+        // 飛び石を渡って近づいてくる
+        CameraAutoZoom.ShowAbove = 0f;
+        if (Alive(boss))
+        {
+            boss.keepDistanceRange = Mathf.Min(keepBefore, 2.6f);
+            if (bow != null) bow.attackRange = rangeBefore;
+            boss.moveSpeed = 1.5f;
+            while (Alive(boss) && player != null && Vector2.Distance(boss.transform.position, player.position) > boss.keepDistanceRange + 0.2f) yield return null;
+            if (Alive(boss)) boss.moveSpeed = speedBefore;
+        }
+        while (Alive(boss)) yield return null;
+        TutorialHold.Release(this);
     }
 
     // ボスを倒した：「脅威を排除」
@@ -868,23 +806,6 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.Notice(Text.Cleared);
     }
 
-    // こちらの一番長い射程の少し外（画面の上の端より内側）
-    static float OutOfReachDistance()
-    {
-        float reach = 0f;
-        foreach (WeaponBase w in PlayerWeapons())
-            if (w.weaponType != WeaponType.Defense) reach = Mathf.Max(reach, w.attackRange);
-        float far = Mathf.Max(reach + 0.8f, 5f);
-        Camera cam = Camera.main;
-        Transform player = PlayerTransform();
-        if (cam != null && player != null)
-        {
-            float top = cam.transform.position.y + cam.orthographicSize - player.position.y - 1.1f;   // 画面の中に見えている距離
-            far = Mathf.Min(far, Mathf.Max(top, 3f));
-        }
-        return far;
-    }
-
     static bool HasRangedHold()
     {
         foreach (WeaponBase w in PlayerWeapons())
@@ -893,23 +814,6 @@ public class Chapter0Tutorial : MonoBehaviour
     }
 
     // ━━━ 共通 ━━━
-
-    // 止める場面：地面と敵の出現を止め、時間をほぼ止める
-    void Focus(bool on)
-    {
-        if (on == focused) return;
-        focused = on;
-        if (on)
-        {
-            TutorialHold.Hold(this);
-            SlowMotion.Request(this, FocusTimeScale);
-        }
-        else
-        {
-            TutorialHold.Release(this);
-            SlowMotion.Release(this);
-        }
-    }
 
     SkillButtonUI FindHealButton()
     {
@@ -931,9 +835,10 @@ public class Chapter0Tutorial : MonoBehaviour
         foreach (WeaponBase w in p.GetComponentsInChildren<WeaponBase>()) yield return w;
     }
 
-    static bool AnyWeaponOverheated()
+    // 溜め撃ちの後の休み（全部の遠距離武器が休んでいる間）
+    static bool AnyShotOverheated()
     {
-        foreach (WeaponBase w in PlayerWeapons()) if (w.IsOverheated) return true;
+        foreach (WeaponBase w in PlayerWeapons()) if (!w.IsMeleeOrbit && w.HasPlayerHold && w.IsOverheated) return true;
         return false;
     }
 

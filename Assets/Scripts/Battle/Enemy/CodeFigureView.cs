@@ -57,12 +57,12 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
     static CodeFigure Islander(string name, int kind)
     {
-        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍") return null;
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長") return null;
         int chapter = StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
         string key = name + chapter + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
-        LanternFigure l = name == "名もなき民" ? new VillagerFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
         l.Inland = chapter == 1; l.Kind = kind;
         figures[key] = l;
         return l;

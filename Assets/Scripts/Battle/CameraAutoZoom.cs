@@ -71,6 +71,8 @@ public class CameraAutoZoom : MonoBehaviour
 
     // ★ 演出（ボスの登場）の間だけ、引き具合を上書きする（0なら使わない。StageCinematics）
     public static float CinematicSize;
+    // ★ 2026-12-26 自機からこの高さ（ユニット）まで、必ず画面に入れる（0 なら使わない。0 章 3 面：潮だまりの向こうの長）
+    public static float ShowAbove;
 
     // ★ 2026-12-08 プレイヤーが選ぶ見え方（戦闘の「遠い／ふつう／近い」のボタン。BattleControls）。押すたびに切り替わり、次の戦闘も同じ
     //   指の操作（長押し・スキル）とぶつからないよう、つまむ操作ではなくボタンにした
@@ -125,6 +127,8 @@ public class CameraAutoZoom : MonoBehaviour
         if (need >= targetHold) { targetHold = need; holdTimer = holdSeconds; }
         else if ((holdTimer -= Time.deltaTime) <= 0f) targetHold = need;
         requiredSize = Mathf.Max(requiredSize, targetHold);
+
+        if (ShowAbove > 0f) requiredSize = Mathf.Max(requiredSize, ShowAbove / (1f + Lower));
 
         float scale = AspectScale(cam);
         float baseSize = baseOrthographicSize * scale;

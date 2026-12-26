@@ -7,6 +7,7 @@ using UnityEngine;
 //   Resources/Scenery/<面の名前>/ がある面だけ、地面のタイル・ばらまく地上物・決まった置き物の代わりに使う：
 //     strip.png  … 上下がつながる 1 枚絵（木・石碑・杭・縄まで描いてある。透明度＝水の深さ）
 //     first.png  … あれば、始まりの 1 枚だけこれを使う（0 章 1 面の封印の紋様のように、くり返すと困る物。上下は strip とつながる）
+//     last.png   … あれば、最後の波で着く終わりの 1 枚（0 章 3 面の昔の岸）。StageScrollManager が、始まりの高さまで早送りして止める
 //     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、
 //                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
 //   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
@@ -50,7 +51,11 @@ public class StageScenery : MonoBehaviour
     readonly List<Transform>[] boats = { new List<Transform>(), new List<Transform>(), new List<Transform>() };
     static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView");
     Vector2 origin;   // 0 枚目の絵の、下の真ん中（Grid の中の位置）
-    Sprite ground, first;   // くり返す 1 枚・始まりの 1 枚（無ければ null）
+    Sprite ground, first, last;   // くり返す 1 枚・始まりの 1 枚・終わりの 1 枚（無ければ null）
+    float start;      // 絵の下から、自機の始まりの高さまで（ドット）
+    int lastTile = int.MaxValue;   // 終わりの 1 枚を何枚目に置くか（決めるまでは出ない）
+    Transform player;
+    static StageScenery current;
     float length;     // 絵 1 枚の長さ（ユニット）
     Camera cam;
     MaterialPropertyBlock block;
@@ -80,7 +85,7 @@ public class StageScenery : MonoBehaviour
         Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f);
         length = strip.height / Ppu;
 
-        float start = 0f;
+        start = 0f;
         Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         foreach (string line in Resources.Load<TextAsset>(folder + "layout").text.Split('\n'))
         {
@@ -106,13 +111,16 @@ public class StageScenery : MonoBehaviour
         }
 
         // 自機の始まりの高さを、絵の「始まり」に合わせる。左右の真ん中はカメラの真ん中
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        Vector3 p = transform.InverseTransformPoint(player != null ? player.transform.position : Vector3.zero);
+        GameObject found = GameObject.FindGameObjectWithTag("Player");
+        player = found != null ? found.transform : null;
+        Vector3 p = transform.InverseTransformPoint(player != null ? player.position : Vector3.zero);
         float cx = cam != null ? transform.InverseTransformPoint(cam.transform.position).x : 0f;
         origin = new Vector2(cx, p.y - start / Ppu);
 
         ground = Make(strip);
         first = Make(once);
+        last = Make(Resources.Load<Texture2D>(folder + "last"));
+        current = this;
         for (int i = 0; i < strips.Length; i++)
         {
             strips[i] = Add("Strip" + i, transform, ground, water, 0);
@@ -128,6 +136,21 @@ public class StageScenery : MonoBehaviour
         LateUpdate();
         return true;
     }
+
+    // ─── 終わりの 1 枚 ───
+    public static bool HasLast => current != null && current.last != null && current.player != null;
+    // 終わりの 1 枚を、今の画面のすぐ上から始まる所に置く（まだ見えていない所だけを替える）
+    public static void PlaceLast()
+    {
+        if (!HasLast || current.lastTile != int.MaxValue || current.cam == null) return;
+        Vector3 c = current.cam.transform.position;
+        float top = current.transform.InverseTransformPoint(new Vector3(0f, c.y + current.cam.orthographicSize, 0f)).y + 1f - current.origin.y;
+        current.lastTile = Mathf.CeilToInt(top / current.length);
+    }
+    // 終わりの 1 枚の始まりの高さに、自機が着くまでの長さ（ユニット）。置いていなければ 0
+    public static float ToLast => !HasLast || current.lastTile == int.MaxValue ? 0f
+        : current.origin.y + current.lastTile * current.length + current.start / Ppu - current.transform.InverseTransformPoint(current.player.position).y;
+    public static bool AtLast => HasLast && current.lastTile != int.MaxValue && ToLast <= 0.06f;
 
     static float Num(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
@@ -172,18 +195,19 @@ public class StageScenery : MonoBehaviour
         // 映っている所の絵を置く（k 枚目は strips[k を 3 で割った余り] を使う）
         float bottom = transform.InverseTransformPoint(new Vector3(0f, c.y - half, 0f)).y - 1f - origin.y;
         float top = bottom + half * 2f + 2f;
-        int from = Mathf.FloorToInt(bottom / length), last = Mathf.Min(Mathf.FloorToInt(top / length), from + strips.Length - 1);
+        int from = Mathf.FloorToInt(bottom / length), until = Mathf.Min(Mathf.FloorToInt(top / length), from + strips.Length - 1);
         float bob = Mathf.Round(Mathf.Sin(Time.time * 0.7f) * 0.8f) / Ppu;
         for (int i = 0; i < strips.Length; i++)
         {
             int k = from + (((i - from) % strips.Length) + strips.Length) % strips.Length;
-            bool show = k <= last;
+            bool show = k <= until;
             if (strips[i].gameObject.activeSelf != show) strips[i].gameObject.SetActive(show);
             if (!show) continue;
-            if (tiles[i] != k)
+            Sprite picture = k == 0 && first != null ? first : k == lastTile ? last : ground;
+            if (tiles[i] != k || strips[i].sprite != picture)
             {
                 tiles[i] = k;
-                strips[i].sprite = k == 0 && first != null ? first : ground;
+                strips[i].sprite = picture;
                 strips[i].transform.localPosition = new Vector3(origin.x, origin.y + k * length, 0f);
                 strips[i].GetPropertyBlock(block);
                 block.SetFloat(TileId, k);

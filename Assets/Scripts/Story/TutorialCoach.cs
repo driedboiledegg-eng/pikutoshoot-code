@@ -32,9 +32,10 @@ public class TutorialCoach : MonoBehaviour
     HintHandle hint;
     string hintText;
     TutorialDemo demo;
+    bool shot;                   // 溜め撃ち（見本の札が、遠くの 1 体に届く絵になる）
 
     // name：記録に残す名前　fingerAfter：押さないまま何秒で指を出すか　demoAfter：何秒で見本を出すか
-    public static TutorialCoach Watch(string name, System.Func<bool> full, System.Func<bool> resting, float fingerAfter = 3f, float demoAfter = 12f)
+    public static TutorialCoach Watch(string name, System.Func<bool> full, System.Func<bool> resting, float fingerAfter = 3f, float demoAfter = 12f, bool shot = false)
     {
         TutorialCoach c = new GameObject("TutorialCoach").AddComponent<TutorialCoach>();
         c.stepName = name;
@@ -42,6 +43,7 @@ public class TutorialCoach : MonoBehaviour
         c.resting = resting;
         c.fingerAfter = fingerAfter;
         c.demoAfter = demoAfter;
+        c.shot = shot;
         return c;
     }
 
@@ -79,7 +81,7 @@ public class TutorialCoach : MonoBehaviour
         }
 
         if (early >= 2 || Seconds >= demoAfter) Help = 2;
-        if (Help >= 2 && demo == null) demo = TutorialDemo.ShowCard();
+        if (Help >= 2 && demo == null) demo = TutorialDemo.ShowCard(shot: shot);
     }
 
     // 案内を終える（success：自分の手でできた）
