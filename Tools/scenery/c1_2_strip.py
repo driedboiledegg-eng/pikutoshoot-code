@@ -1,22 +1,134 @@
 # 1 章 2 面「荒れた森」の背景：幅 20×長さ 48 ユニット（640×1536）を 1 枚。上下がつながる
-#   描き方は forest.py（大きい物＝生成した絵、地面と細かい物＝コード）。ここには、この面の形と置き場所だけを書く
+#   砂浜（c1_1_strip.py）と同じ作り方：地面・岩・倒木・根・地割れを 1 つの高さの地図に描き、同じ光を当てる（部品＝land.py）
+#   木は左右だけ。幹と葉の茂みもコードで描く（貼り絵は使わない）。真ん中は明るく開ける（敵と弾が葉に隠れない）
 #   使い方：python3 c1_2_strip.py [出力フォルダー]（無ければ Assets/Resources/Scenery/C1_Stage02/）
-import sys,forest as f,numpy as np
-from forest import N,SY,H,T,U,R,ss,W,D
-OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage02/'
+import os,sys,math,uuid,numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+import c0_seal as s,land,softtree as T_
+from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
+from land import ss
+from c_ground import R
+OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage02/';os.makedirs(OUT,exist_ok=True)
+START=368;T=2*math.pi/H;U=X-OX
+s.MOON=np.array([1.17,1.09,.90]);s.AMB=np.array([.36,.43,.46])      # 午前の森：日は暖かく、木陰は青緑
+rs=np.random.RandomState(5)
+# ── 高さ：道は低く、両わきは根と土で盛り上がる ──
 wob=(N(13,40,50,4)-.5)*44
-wl=30+11*np.sin(SY*T*3+1)+8*np.sin(SY*T*5)+wob;wr=30+10*np.sin(SY*T*4+2.4)+7*np.sin(SY*T*7+1)+wob*.8
+wl=34+12*np.sin(SY*T*3+1)+8*np.sin(SY*T*5)+wob;wr=32+11*np.sin(SY*T*4+2.4)+7*np.sin(SY*T*7+1)+wob*.8
 e=np.maximum(wl-U,U-(224-wr))                                        # 0 より上が森の中
-z=ss((e+6)/34)*(9+(N(29,40,50,3)-.5)*12)+(N(5,46,56,3,7.)-.5)*5
-z,hole,gap=f.cracks(z,((770,-.30,-208,128,15,3),(1395,.26,432,86,12,8),(300,-.24,432,140,9,6)))
-tr=np.clip(-e/20,0,1)
-BIG=[('giant',232,1040,1.),('log',2,500,1.),('snag',206,846,1.),('snag',14,1290,.9),('stump',12,640,1.),('roots',196,322,1.),('boulder',210,612,1.),('boulder',16,210,.9),('stump',214,1330,.9),('roots',30,820,.9)]
-for c in(150,560,1180):                                              # 傾いた地層の岩：砂浜から続く帯。右ほど高い
-    BIG+=[('strata',-6,c+36,1.),('strataS',228,c-34,1.),('strata',330,c-70,1.),('strataS',-96,c+74,1.),('strata',400,c-104,1.),('strata',-170,c+100,1.)]
-near=lambda y,o:any((x<112)==(o<0) and -34<y-b<(66 if n=='giant' else 40) for n,x,b,k in BIG if -40<x<262)
-g=np.random.RandomState(5);SM=[]
-for i in range(46):
-    o=-1 if i%2 else 1;y=g.rand()*H;x=(8+g.rand()*20) if o<0 else 216-g.rand()*20
-    if not near(y,o):SM.append((('fern','bushS','grass','fernS','bushW','grassS')[i%6],x-(14 if o<0 else -14)*(i%6 in(1,4)),y,.9+g.rand()*.2))
-SM+=[('stones',176,628,1.),('slabs',50,226,1.),('branch',60,690,1.),('branch',168,1180,1.),('fern',150,1062,1.),('grass',40,512,1.),('stones',142,1050,.9)]
-f.paint(OUT,z,hole,gap,e,tr,BIG+SM+f.woods(17,near,(-22,246)),21,'176 196 160 0.12',view=(560,860,250))
+z=ss((e+6)/34)*(9+(N(29,40,50,3)-.5)*14)+(N(5,46,56,3,7.)-.5)*5+(N(41,14,16,2)-.5)*1.6
+# 地割れ：左から道の真ん中まで走り、細くなって消える。奥の側が少し持ち上がる
+gap=np.zeros((D,W))
+for c,sl,x0,x1,w0,sd in((770,-.30,-208,128,15,3),(1395,.26,432,86,12,8),(300,-.24,432,140,9,6)):
+    ln=c+(U-112)*sl+(N(5,46,JH,4,sd,jn=np.zeros_like(J)+.3)-.5)*46;ln=nd.gaussian_filter1d(ln,2.6,axis=1);k=np.clip((U-x1)/(x0-x1),0,1);w=w0*np.minimum(1,k*2.2)**.7*(k>0)*(.75+.5*N(13,18,JH,2,sd,jn=np.zeros_like(J)+.3));v=((SY-ln+H/2)%H)-H/2
+    g=np.clip((w-np.abs(v))/3.2,0,1);gap=np.maximum(gap,g);z+=5*(k>0)*np.clip(k*3,0,1)*np.clip(-v/2,0,1)*np.clip(1+(v+10)/90,0,1)
+gap=nd.gaussian_filter(gap,(.8,2.6));gap=np.where(gap<.04,0,gap);hole=gap>.05;z=z-gap*20
+z,isr,tone,rh=land.rocks(z,e-10,((210,20,.55),(560,22,.8),(960,18,.6),(1180,18,.45)),hole,side=70,seed=40,small=240)
+# ── 倒木・根：地面と同じ高さの地図に、丸い木として置く ──
+wood=np.full((D,W),-99.);wu=np.zeros((D,W));wv=np.zeros((D,W));moss=np.zeros((D,W))
+base=nd.gaussian_filter(np.where(hole,0,z),3)
+def tube(p,r0,r1,lift=.35,sd=0,ms=0.):                              # p＝(画面の x, 高さ 0 の時の画面の y) の点
+    p=np.array([(x+OX,(y+M)/GY) for x,y in p],float);L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];n=int(L[-1]/1.4)+2;q=np.linspace(0,L[-1],n);px=np.interp(q,L,p[:,0]);py=np.interp(q,L,p[:,1]);g=np.random.RandomState(sd)
+    zc=nd.gaussian_filter1d(np.array([base[int((b-J0)%JH+J0)%D,int(np.clip(a,0,W-1))] for a,b in zip(px,py)]),6)
+    for i in range(n):
+        f=i/(n-1);r=(r0+(r1-r0)*f)*(1+.10*math.sin(q[i]*.21+sd)+.05*math.sin(q[i]*.6));R_=int(r)+2;a=px[i];d_=(px[min(n-1,i+1)]-px[max(0,i-1)],py[min(n-1,i+1)]-py[max(0,i-1)]);m=math.hypot(*d_) or 1;x0,x1=max(0,int(a)-R_),min(W,int(a)+R_+1)
+        if x1<=x0:continue
+        for w_ in(-JH,0,JH):
+            b=py[i]+w_;y0,y1=max(0,int(b)-R_),min(D,int(b)+R_+1)
+            if y1<=y0:continue
+            Y,X_=np.mgrid[y0:y1,x0:x1];dx,dy=X_+.5-a,Y+.5-b;h=r*r-dx*dx-dy*dy;t=np.where(h>0,zc[i]+r*lift+np.sqrt(np.maximum(h,0)),-99);sl=(slice(y0,y1),slice(x0,x1));o=t>wood[sl];wood[sl]=np.where(o,t,wood[sl]);wu[sl]=np.where(o,q[i]+(dx*d_[0]+dy*d_[1])/m,wu[sl]);wv[sl]=np.where(o,(-dx*d_[1]+dy*d_[0])/m/r,wv[sl]);moss[sl]=np.where(o,ms,moss[sl])
+def roots(x,y,n,L,r,sd,a0=0.,a1=2*math.pi):                         # 木の根：曲がりながら、土の中へ細く消える
+    g=np.random.RandomState(sd)
+    for i in range(n):
+        an=a0+(a1-a0)*(i+.5+(g.rand()-.5)*.6)/n;p=[(x,y)];l=L*(.6+g.rand()*.7)
+        for k in range(6):an+=(g.rand()-.5)*.75;p.append((p[-1][0]+math.cos(an)*l/6,p[-1][1]+math.sin(an)*l/6*GY))
+        tube(p,r*(.8+g.rand()*.4),.7,.10,sd+i,.5)
+LOGS=[]
+def fallen(x,y,an,L,r,sd,ms):                                       # 倒れた木：根元は土ごとめくれて、根が扇に開く
+    c,sn=math.cos(an),math.sin(an);LOGS.append((x,y,an,L,r,sd,ms))
+fallen(84,1016,math.pi+.42,150,11.,31,.45);fallen(240,470,2.80,98,10.5,57,.9);fallen(192,1236,.30,110,10.,77,.5)
+for x,y in((20,640),(207,846),(12,1240)):roots(x,y,7,46,4.6,int(x*7+y))
+TREES=[];g=np.random.RandomState(17)                                 # 左右の木：(x, 足元の y, 幹の太さ, 高さ, 葉の広がり)
+for sd_ in(-1,1):
+    y=30.
+    while y<H-40:
+        x=(-14-g.rand()*26) if sd_<0 else (238+g.rand()*26)
+        if not any(abs(y-c)<(74 if c==985 else 52) for c in((985,) if sd_<0 else (470,1250))):TREES.append((x,y,8+g.rand()*4,74+g.rand()*24,42+g.rand()*17))
+        y+=70+g.rand()*66
+for i in range(92):
+    x=g.rand()*W-OX;y=g.rand()*H
+    if -46<x<270:continue
+    TREES.append((x,y,8+g.rand()*5,72+g.rand()*30,42+g.rand()*20))
+for i,(x,y,r,h,c) in enumerate(TREES):
+    if -60<x<284:roots(x,y,7,40+c*.5,r*.42,300+i*11)
+isw=(wood>z+.4)&~((gap>.4)&(wood<3));z2=np.where(isw,wood,z);z2=np.where(~isw&~hole,z2+nd.gaussian_filter(isw*1.,(4,3))*2.2,z2);isr&=~isw;z=z2
+# ── 影・光 ──
+sh=np.zeros((D,W))
+for k in range(2,80,2):q=nd.shift(z,(s.ly*k,s.lx*k),order=0,mode='nearest');sh=np.maximum(sh,(q>z+s.lz*k+.5)*1.)
+sh=nd.gaussian_filter(sh,.8);zs=np.where(isr|isw|hole,z,nd.gaussian_filter(z,1.4));gy,gx=np.gradient(zs);nz=1/np.sqrt(gx**2+gy**2+1);dif=np.clip((gx*.56-gy*.40+.72)*nz,0,1.12);occ=np.clip((nd.gaussian_filter(z,(7,5))-z)*.045,0,.32)
+# ── 色 ──
+l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W];l=l-l.mean();big=N(29,60,76,3)-.5;f1=N(41,3,3.6,2)-.5
+v=148+big*26+f1*24+l*.18;col=v[...,None]*np.array([1.05,.93,.77])
+gm=np.clip((e+22)/40+(N(13,30,36,4,1.5)-.5)*3.0-.28,0,1);gm=np.where(isr|isw|hole,0,gm)                # 草：わきほど濃い
+mo=np.clip((N(5,34,40,4,4.)-.50)*6+(N(41,4,5,2,6.)-.5)*2.4,0,1)*(1-gm)*.62;mc=np.stack([84+f1*30,92+f1*34,54+f1*16],-1);col=col*(1-mo[...,None])+mc*mo[...,None]          # 苔と落ち葉の混ざる土
+gc=np.stack([72+f1*24,84+f1*30,44+f1*14],-1);col=col*(1-gm[...,None]*.9)+gc*gm[...,None]*.9
+lf=(N(41,2.7,3.4,1,9)>.80)&(N(13,24,30,2,5.)+np.clip((e+30)/90,-.16,.2)>.52)&~isr&~isw&~hole;pal=np.array([[138,108,66],[122,90,56],[148,122,78],[104,80,52]]);pi=(N(29,3,3.4,1,3.)*7.99).astype(int)%4;col[lf]=pal[pi][lf]                # 落ち葉
+ld=nd.shift(lf,(1,1),order=0)&~lf;col[ld]*=.80
+col=land.rockcol(col,isr,tone,l,z,nz,(1.02,1.,.88),112.,.45)
+rm=np.clip((N(5,12,14,3,2.)-.46)*7,0,1)*np.clip((nz-.60)*4,0,1)*isr;col=col*(1-rm[...,None]*.7)+np.array([80,94,52])*(.85+f1*.6)[...,None]*rm[...,None]*.7        # 岩の苔
+bark=np.sin(wv*7.5+np.sin(wu*.13)*1.4+(N(5,8,9,2)-.5)*3);bv=88+bark*13+(N(41,4,5,2)-.5)*26-np.abs(wv)*10;bc=bv[...,None]*np.array([1.10,.95,.76]);bm=np.clip((N(13,13,16,3,3.)-.60+moss*.24)*6,0,1)*np.clip((nz-.5)*3,0,1);bc=bc*(1-bm[...,None]*.8)+(np.stack([82+f1*36,98+f1*40,48+f1*18],-1))*bm[...,None]*.8;soil=(66+f1*44+big*10)[...,None]*np.array([1.12,.90,.70]);bc=np.where((moss<0)[...,None],soil,bc);col=np.where(isw[...,None],bc,col)
+st=((-z)+(N(5,12,16,2)-.5)*5+X*.10)%6.;gcol=np.where(st<1.6,116,np.where(st<3.8,82,62))[...,None]*np.array([1.10,.94,.76]);dk=np.clip(-z/20,0,1)[...,None];col=np.where((gap>.05)[...,None],gcol*(1-dk*.62),col)
+# 木漏れ日：左右は葉の影、真ん中は開けて明るい。斜めの光の帯が道を横切る
+can=np.zeros((D,W))
+for x,y,r,h,c in TREES:
+    dy=((SY-(y-h*.50)+H/2)%H)-H/2;can=np.maximum(can,1.25-np.hypot((U-x-h*.42)/(c*1.15),dy/(c*.80)))
+can=np.clip((can+(N(41,13,15,3)-.5)*1.5)*2.2,0,1);can=np.round(can*3)/3
+rp=lambda a,b,c:np.sin(2*math.pi*(a*X/W-b*J/JH)+c);ray=np.clip((rp(4,10,.4)+.7*rp(6,15,2.)+.5*rp(10,25,1.)+(N(29,30,40,2,3.)-.5)*1.2)*.9+.35,0,1)
+lit=(.20+.76*dif)*(1-sh*.62)-occ;lit=lit*(1-can*.46)*(.76+.46*ray);lit=lit*(1-np.clip((np.abs(U-112)-130)/140,0,1)*.40);lit=np.clip(lit,0,1)
+top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,np.maximum(gm,mo*.55*~(isr|isw|hole)),lit])
+top[...,:3]=land.flat(top[...,:3],10.,3,isw|hole)
+im=np.zeros((H+M*2+140,W,6));xs=np.arange(W);sy=SY-z*HZ+M+60
+for j in range(D-1):
+    a=np.round(sy[j]).astype(int);n=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
+    for q in range(int(n.max())):yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);im[yy[ok],xs[ok]]=top[j][ok]
+im=im[60:60+H+M*2];HH=im.shape[0];hs=im[...,3]>.5;gg=im[...,4];lt=im[...,5];im=im[...,:3].copy();YY,XX=np.mgrid[0:HH,0:W]
+land.blades(im,gg,lt,hs,[(1,120000,lambda g,c:(g>.15)*g*(.25+.75*c)*.85,2,4),(2,40000,lambda g,c:(g>.5)*c*c*.75,5,6)],(66,82,42),(128,126,66))
+SN=lambda i,sx,sy_,o=1,ox=0.:N(i,sx,sy_/GY,o,ox,XX+.5,((YY-M)%H)/H)
+rj=((YY-M)%H)/GY;rs_=lambda a,b,c:np.sin(2*math.pi*(a*XX/W-b*rj/JH)+c);bm=np.clip((rs_(4,10,.4)+.7*rs_(6,15,2.)+.5*rs_(10,25,1.))*.9+.35,0,1)[...,None];T_.SUN=np.array([.86,.91,.92])*(1-bm)+np.array([1.10,1.08,.97])*bm                     # 地面と同じ日の帯を、木にも当てる
+LF=SN(41,3.4,2.8,1)-.5;LF2=SN(29,6,5,2,4.)-.5
+def fern(x,Y,n,L,sd):                                               # シダ：弓なりの葉が輪に開く
+    q=np.random.RandomState(sd)
+    for i in range(n):
+        a=math.pi*(-.08+1.16*(i+.5)/n)+(q.rand()-.5)*.2;l=L*(.75+q.rand()*.5);c0=np.array([70,92,46])*(.75+q.rand()*.5)
+        for k in range(int(l)):
+            f=k/l;px=x+math.cos(a)*l*f;py=Y-(math.sin(a)*l*.55*f+l*.55*f*(1-f)*1.6);w=(1-f)*3.2*min(1,f*5)
+            for o in range(-int(w),int(w)+1):
+                yy,xx=int(py+abs(o)*.6-(0 if o else 0)),int(px+o*(1 if abs(math.cos(a))<.7 else .5))
+                if 0<=yy<HH and 0<=xx<W and(k+o)%2==0 or o==0 and 0<=yy<HH and 0<=xx<W:im[yy,xx]=s.light(c0*(1.25 if o<0 else .85 if o>0 else 1.05),np.array(.30+.5*f))
+def tree(x,Y,r,h,c,sd,cs=0,claw=False,n=24):                         # 木と茂み（描き方は tree.py）。奥の森ほど暗い
+    q=np.random.RandomState(sd);dim=(1-.30*min(1,max(0,abs(x-112)-125)/90))*np.array([1.09,1.08,1.0]);x+=OX
+    if r<4:T_.shade(im,x+3,Y+1,c*1.05,c*.42);T_.put(im,T_.get('bush',sd,2,0,c),x,Y+2,dim);return
+    T_.shade(im,x+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('tree',sd,r,h*HZ,c,cs,int(claw)),x,Y,dim);T_.foot(im,x,Y,r,q,1.)
+def snag(x,Y,r,h,sd):                                               # 途中で折れた幹
+    q=np.random.RandomState(sd);x+=OX;T_.shade(im,x+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('snag',sd,r,h*HZ+8,0),x,Y);T_.foot(im,x,Y,r,q,1.)
+it=[]
+for x,y,an,L,r,sd,ms in LOGS:it.append((y+(min(0,math.sin(an)*L*GY*.5)),lambda Y,a=(x,y+min(0,math.sin(an)*L*GY*.5),y,math.atan2(math.sin(an)*GY,math.cos(an)),L*math.hypot(math.cos(an),math.sin(an)*GY),r,sd,ms):T_.log(im,a[0]+OX,Y-(a[1]-a[2]),a[3],a[4],a[5]*1.45,a[6],a[7],(1.09,1.08,1.))))
+for x,y,r,h in((20,640,10,30),(207,846,9,40),(12,1240,9,24)):it.append((y,lambda Y,a=(x,r,h):snag(a[0],Y,a[1],a[2],a[0])))
+for i,(x,y,r,h,c) in enumerate(TREES):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
+g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
+for i in range(240):
+    x,y=g.rand()*W-OX,g.rand()*H;x=int(np.clip(x,-206,430))
+    if ez(x,y)<4 or hole[int((y+M)/GY),x+OX] or isw[int((y+M)/GY),x+OX]:continue
+    it.append((y,lambda Y,x=x,i=i:fern(x+OX,Y-ez(x,(Y-M)%H)*0-6,7+i%4,9+i%6,i)))
+for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
+out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png')
+open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 240 190 0.20\nfog 176 196 160 0.12\nnodepth\n')
+a=(out[...,:3]@L3)/255;print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'道の明るさ',a[:,280:360].mean().round(2),'森',a[:,150:215].mean().round(2))
+I=Image.fromarray(np.vstack([out,out])[...,:3].astype('uint8'));c=Image.new('RGB',(1420,970));c.paste(I.crop((0,0,W,H)).resize((400,960)),(0,0))
+for i,y in enumerate((700,250)):c.paste(I.crop((OX,y,OX+224,y+430)).resize((500,960),0),(408+i*506,0))
+c.save(R+'ArtSource/work/c1_2/view.png')
+if len(sys.argv)<2:
+    SC=R+'Assets/Resources/Scenery/'
+    for p,q in((OUT[:-1]+'.meta','C1_Stage01.meta'),(OUT+'strip.png.meta','C1_Stage01/strip.png.meta'),(OUT+'layout.txt.meta','C1_Stage01/layout.txt.meta')):
+        if not os.path.exists(p):open(p,'w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+open(SC+q).read().split('\n',2)[2])
