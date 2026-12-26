@@ -16,18 +16,23 @@ using UnityEngine;
 //     代わりに、武器の細かな残像（1 フレームに何枚か。前のフレームとの間を埋める）を出し、
 //     武器そのものを振る（WeaponBase.ApplyReleaseSwing：後ろへ引く → 前へ振り抜く → 戻る）。
 //     通った所は残像の扇の形で見える。当たった所の演出（Hit）は今まで通り。
+//   ★ 2026-12-26：一周の薙ぎ払いに合わせて、残像を光の影（武器の形の、足し算の光）に変え、軌道の弧に沿って並べる
 //   WeaponBase がプレイヤーの戦闘の武器に付ける（WeaponChargeFx と同じ所）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class ReleaseSweepFx : MonoBehaviour
 {
     public WeaponBase weapon;
 
-    const float GhostAngle = 9f;       // 残像の細かさ：向きがこれだけ変わるごとに 1 枚
-    const float GhostDist = 0.18f;     // 　　　　　　　：これだけ動くごとに 1 枚
-    const int GhostMax = 5;            // 1 フレームに出す残像の上限
+    const float GhostAngle = 14f;      // 残像の細かさ：武器が（回転と軌道で）これだけ動くごとに 1 枚
+    const int GhostMax = 10;           // 1 フレームに出す残像の上限
+    const int PoolSize = 48;
     static readonly Color FullTint = new Color(1f, 0.9f, 0.45f, 1f);   // 満タンの金色（WeaponChargeFx と同じ）
-    static readonly Color GhostTint = new Color(0.9f, 0.96f, 1f, 1f);   // 残像の色（青みのある白）
-    static readonly Color FullGhostTint = new Color(1f, 0.93f, 0.7f, 1f);   // 満タンの残像（薄い金）
+    static readonly Color GhostTint = new Color(0.75f, 0.85f, 0.95f, 1f);   // 残像の光（青みのある白）
+    static readonly Color FullGhostTint = new Color(1f, 0.74f, 0.32f, 1f);   // 満タンの残像（金）
+    static Material ghostMaterial;
+    readonly SpriteRenderer[] ghosts = new SpriteRenderer[PoolSize];
+    readonly float[] ghostLeft = new float[PoolSize];
+    int nextGhost;
 
     SpriteRenderer weaponSr;
     bool sweeping;
@@ -43,6 +48,7 @@ public class ReleaseSweepFx : MonoBehaviour
 
     void LateUpdate()
     {
+        FadeGhosts();
         if (weapon == null) return;
         float p = weapon.ReleasePower;
         bool active = p > 0f && weapon.IsMeleeOrbit && weapon.HasPlayerHold && !weapon.IsBlockOnly;
@@ -62,23 +68,59 @@ public class ReleaseSweepFx : MonoBehaviour
 
         // 細かな残像：前のフレームとの間を埋めて、扇の形につなげる。新しい物ほど濃い
         float turn = Mathf.DeltaAngle(lastAngle, angle);
-        int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(Mathf.Abs(turn) / GhostAngle, (pos - lastPos).magnitude / GhostDist)), 1, GhostMax);
-        float alpha = Mathf.Lerp(0.2f, 0.34f, power);
-        float life = Mathf.Lerp(0.14f, 0.2f, power);
+        Vector3 center = weapon.OrbitCenter != null ? weapon.OrbitCenter.position : pos;
+        Vector2 from = lastPos - center, to = pos - center;
+        float a0 = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg, arc = Mathf.DeltaAngle(a0, Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg);
+        int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(Mathf.Abs(turn), Mathf.Abs(arc)) / GhostAngle), 0, GhostMax);
         for (int i = 0; i < n; i++)
         {
-            float k = i / (float)n;   // 0＝前のフレームの所
-            SpriteRenderer g = SkillFx.Afterimage(weaponSr, alpha * Mathf.Lerp(0.7f, 1f, k), life * Mathf.Lerp(0.8f, 1f, k), tint);
-            if (g == null) break;
-            g.transform.position = Vector3.Lerp(lastPos, pos, k);
-            g.transform.rotation = Quaternion.Euler(0f, 0f, lastAngle + turn * k);
+            float k = i / (float)n, a = (a0 + arc * k) * Mathf.Deg2Rad;   // 0＝前のフレームの所
+            Vector3 at = center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * Mathf.Lerp(from.magnitude, to.magnitude, k);
+            Ghost(at, lastAngle + turn * k, k);
         }
         lastPos = pos; lastAngle = angle;
     }
 
+    void Ghost(Vector3 at, float angle, float fresh)
+    {
+        SpriteRenderer g = ghosts[nextGhost];
+        if (g == null)
+        {
+            if (ghostMaterial == null) ghostMaterial = new Material(Resources.Load<Shader>("Scenery/LampLight"));
+            g = ghosts[nextGhost] = new GameObject("SweepGhost").AddComponent<SpriteRenderer>();
+            g.sharedMaterial = ghostMaterial;
+        }
+        g.sprite = weaponSr.sprite; g.flipX = weaponSr.flipX; g.flipY = weaponSr.flipY;
+        g.sortingLayerID = weaponSr.sortingLayerID; g.sortingOrder = weaponSr.sortingOrder - 1;
+        g.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, angle));
+        g.transform.localScale = weaponSr.transform.lossyScale;
+        ghostLeft[nextGhost] = 0.9f + 0.1f * fresh;
+        g.color = SkillFx.A(tint, GhostAlpha * ghostLeft[nextGhost]);
+        g.gameObject.SetActive(true);
+        nextGhost = (nextGhost + 1) % PoolSize;
+    }
+    float GhostAlpha => Mathf.Lerp(0.16f, 0.26f, power);
+
+    void FadeGhosts()
+    {
+        for (int i = 0; i < PoolSize; i++)
+        {
+            if (ghostLeft[i] <= 0f) continue;
+            ghostLeft[i] -= Time.deltaTime / 0.2f;
+            if (ghosts[i] == null) continue;
+            if (ghostLeft[i] <= 0f) ghosts[i].gameObject.SetActive(false);
+            else ghosts[i].color = SkillFx.A(tint, GhostAlpha * ghostLeft[i]);
+        }
+    }
+
+    void OnDestroy()
+    {
+        foreach (SpriteRenderer g in ghosts) if (g != null) Destroy(g.gameObject);
+    }
+
     // ━━━ 薙ぎ払いが敵に当たった所の演出（WeaponBase.ReleaseSweep が、当たった敵ごとに呼ぶ）━━━
     //   白い閃き → 広がる輪 → 押し出す向きへ飛ぶ火花。満タン・会心は大きく、金色
-    public static void Hit(Vector3 enemyPos, Vector2 away, float power, bool critical, Color element)
+    public static void Hit(Vector3 enemyPos, Vector2 away, float power, bool critical, Color element, int nth = 1)
     {
         power = Mathf.Clamp01(power);
         bool strong = critical || power >= 1f;
@@ -87,8 +129,11 @@ public class ReleaseSweepFx : MonoBehaviour
         float size = Mathf.Lerp(0.9f, 1.4f, power) * (strong ? 1.25f : 1f);
 
         SkillFx.Burst(pos, size * 0.9f, size * 0.25f, SkillFx.A(Color.white, 0.9f), 0.09f, SkillFx.Glow);          // 閃き（縮んで消える）
+        if (nth <= 1)   // ★ 2026-12-26 一周で何体にも当たるので、輪は 1 体目だけ（武器の動きが隠れない）
+        {
         SkillFx.Burst(pos, size * 0.4f, size * 1.9f, SkillFx.A(main, 0.8f), 0.2f);                                // 広がる輪
         SkillFx.Burst(pos, size * 0.3f, size * 1.3f, SkillFx.A(Color.Lerp(element, Color.white, 0.4f), 0.5f), 0.26f);   // 属性の色の輪（少し遅れて消える）
+        }
 
         // 火花：押し出す向きを中心に扇の形で飛ぶ
         Vector2 dir = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.up;
@@ -106,5 +151,6 @@ public class ReleaseSweepFx : MonoBehaviour
     void OnDisable()
     {
         sweeping = false;
+        for (int i = 0; i < PoolSize; i++) { ghostLeft[i] = 0f; if (ghosts[i] != null) ghosts[i].gameObject.SetActive(false); }
     }
 }

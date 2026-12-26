@@ -721,18 +721,15 @@ public class Chapter0Tutorial : MonoBehaviour
     // ★ 2026-11-05 溜まった近接武器の「離した時の範囲」（薙ぎ払いの通り道）が、この敵に届くか。
     //   margin：この分だけ手前でも「届く」と見なす（スローを始める余裕）。ReleaseRangePreview の印と同じ計算（体の分 0.3 を足す）
     const float SweepNearMargin = 0.7f;
-    static readonly List<Vector3> sweepPath = new List<Vector3>();
+    static readonly List<EnemyController> sweepFound = new List<EnemyController>();
     static bool SweepReaches(EnemyController e, float margin)
     {
         if (e == null) return false;
-        Vector3 ep = e.transform.position;
         foreach (WeaponBase w in PlayerWeapons())
         {
-            if (!w.IsMeleeOrbit || !w.HasPlayerHold || !w.ReleaseCharged) continue;
-            w.PredictReleaseSweep(sweepPath);
-            float reach = w.SweepHitRadius + 0.3f + margin;
-            for (int i = 0; i < sweepPath.Count; i += 2)
-                if (Vector2.Distance(sweepPath[i], ep) <= reach) return true;
+            if (!w.SweepsAround || !w.HasPlayerHold || !w.ReleaseCharged) continue;
+            w.CollectSweepNow(sweepFound, margin);
+            if (sweepFound.Contains(e)) return true;
         }
         return false;
     }

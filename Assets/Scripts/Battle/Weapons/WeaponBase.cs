@@ -614,7 +614,7 @@ public abstract class WeaponBase : MonoBehaviour
             {
                 spinWaitTimer = -1f;
                 // ★ 2026-11-21 薙ぎ払いの間は回さない（振る動きで見せる。ApplyReleaseSwing）
-                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f && !(InvertHoldRadius && ReleasePower > 0f))
+                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f && !SweepsAround)   // ★ 2026-12-26 薙ぎ払う武器は、溜めに合わせて回す（ApplyReleaseSwing）
                     spinGoal += spinPendingDirection * 360f * radiusChangeSpinTurns;
             }
         }
@@ -635,47 +635,105 @@ public abstract class WeaponBase : MonoBehaviour
         transform.rotation *= Quaternion.Euler(0f, 0f, spinAngle);
     }
 
-    // ─── 薙ぎ払いの振り（2026-11-21）───
-    // 近接の長押しを離した一撃（ReleasePower > 0）の間、武器をその場で回す代わりに「振る」。
-    //   刃先を進む向きの後ろへ引く → 外側を通って前へ大きく振り抜く → 外向きへ戻る。
-    //   進む向き（軌道を回る向き）に合わせて振る向きが決まる。溜めが浅いと振りも小さい。見た目だけ（当たりは変えない）
-    float swingOffset, swingSign = 1f, swingLastOrbitDeg;
-    bool swingHasLast;
-    public bool IsReleaseSwinging => swingOffset != 0f;
+    // ─── 溜めと薙ぎ払いの、武器の回転（2026-12-26。2026-11-21 の「振る」から作り直し）───
+    //   溜め：溜まるのに合わせて、武器が回る向きと逆へ 1 回転して巻き上がり、刃を後ろへ引いた所で止まる。満タンの間は小さく震える。
+    //   薙ぎ払い：引いた刃が前へほどけて、武器そのものが 1 回転しながら、軌道を回って敵にぶつかる。
+    //   途中で離した・押し直した時は、今の向きからなめらかにつなぐ（swingCarry）。見た目だけ（当たりは変えない）
+    const float WindBack = 460f;   // 1 回転 ＋ 後ろへ引く 100 度
+    float swingShown, swingCarry, swingFrom, swingTo;
+    int swingPhase;                // 0＝ふだん 1＝溜め 2＝薙ぎ払い
+    public bool IsReleaseSwinging => swingPhase == 2;
 
     void ApplyReleaseSwing()
     {
-        if (player == null || !InvertHoldRadius || !faceOutwardWhenIdle) return;
-        bool sweeping = ReleasePower > 0f && !BlockOnly;
-
-        // 軌道を回る向き（振っている間は変えない）
-        Vector2 o = transform.position - player.position;
-        if (o.sqrMagnitude > 0.0001f)
+        if (player == null || !SweepsAround || !faceOutwardWhenIdle) return;
+        int phase = ReleasePower > 0f ? 2 : Charge01 > 0f && IsHoldInput ? 1 : 0;
+        if (phase == 2 && swingPhase != 2)
         {
-            float deg = Mathf.Atan2(o.y, o.x) * Mathf.Rad2Deg;
-            if (swingHasLast && !sweeping)
-            {
-                float d = Mathf.DeltaAngle(swingLastOrbitDeg, deg);
-                if (Mathf.Abs(d) > 0.01f) swingSign = Mathf.Sign(d);
-            }
-            swingLastOrbitDeg = deg;
-            swingHasLast = true;
+            swingFrom = Mathf.Repeat(swingShown, 360f) - 360f;                  // 今の向き（-360〜0）から、前へ
+            swingTo = ReleasePower >= 1f || swingFrom > -60f ? 360f : 0f;
         }
-
-        bool idle = currentState == WeaponState.Ready || currentState == WeaponState.Charging;   // 突進・帰還の間は MeleeWeapon が向きを決める
         float target = 0f;
-        if (sweeping && idle)
+        if (phase == 1)
         {
-            float u = Mathf.Approximately(segTarget, defaultRadius) && segDuration > 0f ? Mathf.Clamp01(segTime / segDuration) : 0f;
-            float off = u < 0.1f ? -100f * EaseOut(u / 0.1f)                                         // 後ろへ引く
-                      : u < 0.55f ? Mathf.Lerp(-100f, 115f, Mathf.SmoothStep(0f, 1f, (u - 0.1f) / 0.45f))   // 振り抜く
-                      : 115f * (1f - EaseOut((u - 0.55f) / 0.45f));                                  // 外向きへ戻る
-            target = swingSign * Mathf.Lerp(0.65f, 1f, ReleasePower) * off;
+            target = -WindBack * Mathf.SmoothStep(0f, 1f, Charge01);
+            if (Charge01 >= 1f) target += Mathf.Sin(Time.time * 55f) * 3f;
         }
-        swingOffset = Mathf.MoveTowards(swingOffset, target, 3600f * Time.deltaTime);   // 途中で押し直しても飛ばない
-        if (swingOffset != 0f && idle && facingInitialized)
-            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + swingOffset);
+        else if (phase == 2) target = Mathf.Lerp(swingFrom, swingTo, sweepTotal > 0f ? swept / sweepTotal : 1f);
+        if (phase != swingPhase) swingCarry = Mathf.DeltaAngle(target, swingShown);
+        swingPhase = phase;
+        swingCarry = Mathf.MoveTowards(swingCarry, 0f, 900f * Time.deltaTime);
+        swingShown = target + swingCarry;
+        if (OnOrbit && facingInitialized && swingShown != 0f)   // 突進・帰還の間は MeleeWeapon が向きを決める
+            transform.rotation = Quaternion.Euler(0f, 0f, facingAngle + orbitDirection * swingShown);
     }
+
+    // ━━━ ★ 2026-12-26 薙ぎ払い：溜めた分だけ、自機の周りを回る（満タンで一周）━━━
+    //   離した所から、回る向きへ 360 度 × 溜まった量。届く距離（ReleaseReach）の内側で、武器が通った角度の敵に 1 回ずつ当たる。
+    //   以前は、軌道が元へ戻る短い間に武器の近くにいた敵だけに当たり（円の約 1/3）、どこに当たるか分かりにくかった。
+    //   当たり（ReleaseSweep）・足元の印と輪（ReleaseRangePreview）・チュートリアルは、同じ CollectSweep で決める
+    public bool SweepsAround => InvertHoldRadius && !BlockOnly;
+    bool OnOrbit => currentState == WeaponState.Ready || currentState == WeaponState.Charging;
+    // 一周にかかる時間：軽い武器は速く、重い武器は重く
+    float SweepSeconds => Mathf.Clamp(0.3f + 0.4f * radiusChangeTime, 0.3f, 0.65f);
+    float sweepTotal, swept, sweepT, sweepWait, sweepStart;
+    float orbitOwed;     // 薙ぎ払いで崩れた武器どうしの間隔を、後で戻す分（度）
+    float circleBlend;   // 溜め・薙ぎ払いの間は、楕円の軌道も真円にする（輪どうしが交わらないように）
+    readonly List<EnemyController> sweepFound = new List<EnemyController>();
+    static readonly Collider2D[] sweepOverlap = new Collider2D[64];
+
+    // 今の武器の、自機から見た角度（輪の溜まり始め・薙ぎ払いの始まり）
+    public float SweepAngle
+    {
+        get { Vector2 o = CalculateOrbitOffset(currentAngle + orbitLead, 1f); return Mathf.Atan2(o.y, o.x) * Mathf.Rad2Deg; }
+    }
+    public float OrbitDirection => orbitDirection;
+    public float ChargeSeconds => ChargeDuration;
+
+    void BeginSweep()
+    {
+        sweepTotal = 360f * Charge01;
+        swept = sweepT = sweepWait = 0f;
+        sweepStart = SweepAngle;
+        orbitOwed += 360f;
+    }
+
+    void AdvanceSweep(float normalStep)
+    {
+        if (!OnOrbit)   // 攻撃から戻る途中で離した：軌道に戻ってから薙ぎ払う（待ちすぎたらやめる）
+        {
+            currentAngle += normalStep * orbitDirection;
+            sweepStart = SweepAngle;
+            sweepWait += Time.deltaTime;
+            if (sweepWait > 1.2f) sweepT = 1f;
+            return;
+        }
+        sweepT = Mathf.Min(1f, sweepT + Time.deltaTime / SweepSeconds);
+        float now = sweepTotal * (1f - (1f - sweepT) * (1f - sweepT));   // 一気に出て、最後はゆるむ
+        currentAngle += (now - swept) * orbitDirection;
+        orbitOwed += normalStep - (now - swept);
+        swept = now;
+        ReleaseSweep();
+    }
+
+    // fromDeg から、回る向きへ length 度の間に体が入っている、届く距離の敵
+    public void CollectSweep(float fromDeg, float length, List<EnemyController> result, float margin = 0f)
+    {
+        result.Clear();
+        if (player == null) return;
+        int count = Physics2D.OverlapCircleNonAlloc(player.position, ReleaseReach + margin, sweepOverlap);
+        for (int i = 0; i < count; i++)
+        {
+            EnemyController enemy = sweepOverlap[i].GetComponentInParent<EnemyController>();
+            if (enemy == null || result.Contains(enemy)) continue;
+            Vector2 d = enemy.transform.position - player.position;
+            float half = Mathf.Atan2(0.3f, Mathf.Max(0.3f, d.magnitude)) * Mathf.Rad2Deg;   // 体の幅の分
+            float a = Mathf.Repeat((Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - fromDeg) * orbitDirection + half, 360f);
+            if (length >= 359.9f || a <= length + half * 2f) result.Add(enemy);
+        }
+    }
+    // 今離したら当たる敵
+    public void CollectSweepNow(List<EnemyController> result, float margin = 0f) => CollectSweep(SweepAngle, 360f * Charge01, result, margin);
 
     // ─── 向きの制御 ───
     // Ready / Charging（軌道上で待機・充填中）：プレイヤーから離れる向き（外側）
@@ -716,7 +774,7 @@ public abstract class WeaponBase : MonoBehaviour
 
         float target = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + spriteAngleOffset;
         float current = facingInitialized ? facingAngle : transform.eulerAngles.z;
-        facingAngle = Mathf.MoveTowardsAngle(current, target, turnSpeed * Time.deltaTime);
+        facingAngle = ReleasePower > 0f && SweepsAround ? target : Mathf.MoveTowardsAngle(current, target, turnSpeed * Time.deltaTime);   // 薙ぎ払いは速いので、遅れずに外を向く
         facingInitialized = true;
         transform.rotation = Quaternion.Euler(0f, 0f, facingAngle);
     }
@@ -808,6 +866,7 @@ public abstract class WeaponBase : MonoBehaviour
         //   「集める＝力を溜める」を見せるため。遠距離は溜め中も普通の弾を撃つ（射程の短い武器の個性）
         //   ★ 2026-11-12 投石紐（idleChargeMax）は遠距離でも、長押しの間は撃たない（待って溜める武器なので、長押しで溜められる）
         if (HoldWait) return;
+        if (ReleasePower > 0f && SweepsAround) return;   // ★ 2026-12-26 薙ぎ払いが回り切るまで、ふだんの攻撃に移らない（途中で止まっていた）
         // ★ 2026-11-18 0 章③の溜め撃ちの案内の間は、遠距離武器は普通の弾を撃たない（溜め撃ちだけ）
         if (TutorialGate.RangedNormalLocked && holdSource == null && HasPlayerHold && !IsMeleeOrbit && weaponType != WeaponType.Defense) return;
         currentTarget = FindNearestEnemy();
@@ -1169,6 +1228,7 @@ public abstract class WeaponBase : MonoBehaviour
                 {
                     ReleasePower = Charge01;
                     releaseHits.Clear();
+                    if (SweepsAround) BeginSweep();
                     // ★ 近接：薙ぎ払いの後は、しばらく溜められない（溜まった分だけ長く。満タンで攻撃の間隔×倍率）。熱い解放の後は待たない
                     if (InvertHoldRadius && holdSource == null && forgeMul <= 1f)
                     {
@@ -1186,9 +1246,8 @@ public abstract class WeaponBase : MonoBehaviour
         {
             // 軌道が元へ戻り切った・また押した時は、一撃は終わり
             //   （離した瞬間は、まだ前の行き先のまま。戻りが始まるのは次の MoveRadius から）
-            bool returned = Mathf.Approximately(segTarget, defaultRadius) && segTime >= segDuration;
-            if (isHolding || returned) ReleasePower = 0f;
-            else ReleaseSweep();
+            bool returned = SweepsAround ? sweepT >= 1f : Mathf.Approximately(segTarget, defaultRadius) && segTime >= segDuration;
+            if (isHolding || returned) ReleasePower = 0f;   // 当たりは AdvanceSweep で
         }
     }
 
@@ -1235,35 +1294,6 @@ public abstract class WeaponBase : MonoBehaviour
     public Color ElementBaseColor => GetElementBaseColor();
     public Transform OrbitCenter => player;
 
-    // ★ 今離したら、この武器が通る道（ワールド座標）。薙ぎ払いは、この道の上で SweepHitRadius 以内の敵に当たる。
-    //   離した時と同じ、ばねで元の軌道へ戻る動き（MoveRadius）と、回る速さ（AdvanceOrbitAngle）をなぞって先読みする
-    public void PredictReleaseSweep(List<Vector3> points, float step = 1f / 60f)
-    {
-        points.Clear();
-        if (player == null) return;
-        float fullTime = Mathf.Max(0.2f, radiusChangeTime * (1f + radiusEaseExtra));
-        float lnO = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.6f));
-        float zeta = -lnO / Mathf.Sqrt(Mathf.PI * Mathf.PI + lnO * lnO);
-        float reach = Mathf.Max(0.08f, fullTime * releaseTimeScale);
-        float omega = (Mathf.PI / (reach * 1.6f)) / Mathf.Sqrt(1f - zeta * zeta);
-        float duration = reach * 2.2f;
-        float r = currentRadius, v = radiusVelocity, ang = currentAngle + orbitLead;
-        for (float t = 0f; t <= duration; t += step)
-        {
-            const int Steps = 4;
-            float h = step / Steps;
-            for (int i = 0; i < Steps; i++)
-            {
-                float a = -omega * omega * (r - defaultRadius) - 2f * zeta * omega * v;
-                v += a * h;
-                r += v * h;
-            }
-            float k = 1f - Mathf.InverseLerp(MinRadius, defaultRadius, r);
-            ang += Mathf.Lerp(orbitSpeed, orbitSpeedAtMinRadius, k) * step * orbitDirection;
-            Vector2 off = CalculateOrbitOffset(ang, r);
-            points.Add(new Vector3(player.position.x + off.x, player.position.y + off.y, 0f));
-        }
-    }
     // 遠距離：満タンで離すと、射程を無視して一番近い敵を撃つ。その敵
     public GameObject ReleaseShotTarget()
     {
@@ -1343,7 +1373,7 @@ public abstract class WeaponBase : MonoBehaviour
             if (outline == null) return;
             outlineDefault = outline.outlineColor;
         }
-        bool ready = IsReleaseShotReady;
+        bool ready = IsReleaseShotReady || (SweepsAround && holdSource == null && IsHoldInput && Charge01 >= 1f);   // ★ 2026-12-26 近接も、満タンで縁が金
         if (ready)
         {
             float k = 0.55f + 0.45f * Mathf.Sin(Time.time * 10f);
@@ -1392,16 +1422,14 @@ public abstract class WeaponBase : MonoBehaviour
         return transform.GetSiblingIndex();
     }
 
-    // 解放の一撃：武器の周りの敵に、1回ずつ当てる
-    static readonly Collider2D[] releaseOverlap = new Collider2D[16];
+    // 解放の一撃：武器が通った角度の敵に、1回ずつ当てる
     void ReleaseSweep()
     {
         if (BlockOnly) return;   // 防ぐだけの武器は、薙ぎ払いでも敵を攻撃しない
         if (holdSource != null) return;   // ホームのプレビューでは当てない
-        int count = Physics2D.OverlapCircleNonAlloc(transform.position, releaseHitRadius * SizeMultiplier, releaseOverlap);
-        for (int i = 0; i < count; i++)
+        CollectSweep(sweepStart, swept, sweepFound);
+        foreach (EnemyController enemy in sweepFound)
         {
-            EnemyController enemy = releaseOverlap[i].GetComponentInParent<EnemyController>();
             if (enemy == null || releaseHits.Contains(enemy)) continue;
             releaseHits.Add(enemy);
 
@@ -1424,7 +1452,7 @@ public abstract class WeaponBase : MonoBehaviour
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
             if (forgeMul > 1f) ForgeHeat.Hit(this, enemy, damage, enemyPos, forgeLast);   // ★ 2026-11-16 鍛え直し：飛び火・仕上げの一打
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);
-            ReleaseSweepFx.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor());   // ★ 2026-11-18 薙ぎ払いが当たった演出
+            ReleaseSweepFx.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor(), releaseHits.Count);   // ★ 2026-11-18 薙ぎ払いが当たった演出
 
             // ★ 2026-12-08 重い手応え（一瞬の止め・閃光・衝撃波・光の筋・揺れ・振動・音。1 体目に強く）
             ReleaseImpact.Hit(enemyPos, away, ReleasePower, critical, GetElementBaseColor(), releaseHits.Count);
@@ -1459,6 +1487,7 @@ public abstract class WeaponBase : MonoBehaviour
                 float lnOvershoot = Mathf.Log(Mathf.Clamp(releaseOvershoot, 0.01f, 0.6f));
                 springZeta = -lnOvershoot / Mathf.Sqrt(Mathf.PI * Mathf.PI + lnOvershoot * lnOvershoot);
                 float reachTime = Mathf.Max(0.08f, fullTime * releaseTimeScale);
+                if (SweepsAround) reachTime = Mathf.Min(reachTime, SweepSeconds * 0.4f);   // 回り切る前に、届く所まで出る
                 float dampedOmega = Mathf.PI / (reachTime * 1.6f);
                 springOmega = dampedOmega / Mathf.Sqrt(1f - springZeta * springZeta);
                 segDuration = reachTime * 2.2f;   // 解放の一撃（薙ぎ払い）が続く時間
@@ -1552,7 +1581,18 @@ public abstract class WeaponBase : MonoBehaviour
             speed = Mathf.Lerp(orbitSpeed, orbitSpeedAtMaxRadius, t);
         }
 
-        currentAngle += speed * (1f + OrbitBoost) * Time.deltaTime * orbitDirection * HinderRate * HasteMul * SkillStatus.OrbitMul(ownerPlayer);   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速。2026-11-14 縛られると公転が半分
+        float normalStep = speed * (1f + OrbitBoost) * Time.deltaTime * HinderRate * HasteMul * SkillStatus.OrbitMul(ownerPlayer);   // ★ 2026-10-29 幻影は逆回り。2026-10-31 地割れで鈍る。2026-11-09 魔導手甲の加速。2026-11-14 縛られると公転が半分
+        if (ReleasePower > 0f && SweepsAround) AdvanceSweep(normalStep);
+        else
+        {
+            // 薙ぎ払いで崩れた間隔を、ゆっくり戻す
+            if (orbitOwed >= 360f) orbitOwed %= 360f;
+            float pay = Mathf.Min(orbitOwed, Mathf.Min(orbitOwed * 2f + 5f, 140f) * Time.deltaTime);
+            orbitOwed -= pay;
+            currentAngle += (normalStep + pay) * orbitDirection;
+        }
+        bool round = SweepsAround && (ReleasePower > 0f || (IsHoldInput && !IsMeleeRecovering));
+        circleBlend = Mathf.MoveTowards(circleBlend, round ? 1f : 0f, Time.deltaTime / 0.25f);
         if (currentAngle >= 360f) currentAngle -= 360f;
         if (currentAngle < 0f) currentAngle += 360f;
 
@@ -1582,7 +1622,7 @@ public abstract class WeaponBase : MonoBehaviour
         switch (orbitShape)
         {
             case OrbitShape.Ellipse:
-                y *= orbitEllipseRatio;
+                y *= Mathf.Lerp(orbitEllipseRatio, 1f, circleBlend);
                 break;
         }
 

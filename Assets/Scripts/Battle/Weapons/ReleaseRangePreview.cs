@@ -1,17 +1,35 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// ★ 長押しを「今離したら」どこに当たるかを、武器ごとに見せる（2026-10-23）
-//   ・近接武器：離すと、武器はばねのように元の軌道へ戻りながら回り、その通り道の近くの敵を薙ぎ払う。
-//     武器から伸びる台形（武器の所は細く、戻り着く所ほど広い）で、その通り道を描く（通り道に沿って少し曲がる）。
-//     溜まる前は淡く、薙ぎ払える溜めになると明るくなり、範囲の中の敵の足元に印
+// ★ 長押しを「今離したら」どこに当たるかを見せる（2026-10-23。近接は 2026-12-26 に作り直し）
+//   ・近接武器：届く距離に「目盛りの輪」。武器の所から、溜まった分だけ目盛りが白く点き、満タンでつながって金になる。
+//       輪は最大 2 つ（近い・遠い）。届く距離が近い武器（差 0.35 未満）は 1 つの輪にまとめる。
+//       同じ輪で溜め時間が大きく違う武器（差 0.6 秒以上）は、内側にもう 1 段。溜まるほど輪が太くなる（色は増やさない）。
+//       離したら当たる敵の足元に印（白＝当たる、金＝満タンの一撃）。早く離すと、欠けた輪が少し残って消える
 //   ・遠距離武器：満タン（光った）になった武器ごとに、武器から撃つ相手へ光の筋（武器の所は太く）を伸ばし、
 //     武器を輪で囲み、相手の照準の上にその武器の絵を出す（敵の方だけ見ていても、どの武器が撃つか分かる）
+//   色：白＝溜めている、金＝離せる。赤は敵の攻撃だけに使う
 public class ReleaseRangePreview : MonoBehaviour
 {
-    static readonly Color MeleeColor = new Color(1f, 0.85f, 0.4f, 1f);
-    static readonly Color MeleeReadyColor = new Color(1f, 0.28f, 0.2f, 1f);   // ★ 2026-11-05 溜まった（離せば薙ぎ払える）：赤
-    static readonly Color RangedColor = new Color(1f, 0.55f, 0.3f, 1f);
+    static readonly Color White = new Color(0.89f, 0.93f, 0.94f, 1f);
+    static readonly Color Gold = new Color(1f, 0.81f, 0.33f, 1f);
+    static readonly Color RangedColor = Gold;
+
+    const float GroupGap = 0.35f;    // 届く距離がこれだけ違えば、別の輪
+    const float LayerGap = 0.6f;     // 溜め時間がこれだけ（秒）違えば、別の段
+    const float LayerInset = 0.15f;  // 段の間隔
+
+    // 輪の 1 段。溜めが終わった後も、少し残して消す
+    class Ring
+    {
+        public GameObject obj; public MeshRenderer renderer; public MaterialPropertyBlock block;
+        public bool used, full; public float reach, from, length, dir, width, alpha, gone, popAt = -1f;
+    }
+    readonly Ring[] rings = new Ring[4];   // 近い輪の外・内、遠い輪の外・内
+    readonly List<WeaponBase> melee = new List<WeaponBase>();
+    readonly List<WeaponBase> layer = new List<WeaponBase>();
+    readonly List<EnemyController> found = new List<EnemyController>();
+    static Material ringMaterial; static Mesh quad;
 
     class Strip
     {
@@ -23,13 +41,14 @@ public class ReleaseRangePreview : MonoBehaviour
     readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
     int usedSprites;
     readonly List<Vector3> path = new List<Vector3>();
-    readonly HashSet<EnemyController> marked = new HashSet<EnemyController>();
+    readonly Dictionary<EnemyController, bool> marked = new Dictionary<EnemyController, bool>();   // 敵 → 満タンの一撃が当たるか
     float time;
     static Material material;
 
     void OnDestroy()
     {
         foreach (Strip s in strips) if (s.obj != null) Destroy(s.obj);
+        foreach (Ring g in rings) if (g != null && g.obj != null) Destroy(g.obj);
         foreach (SpriteRenderer r in pool) if (r != null) Destroy(r.gameObject);
     }
 
@@ -42,6 +61,7 @@ public class ReleaseRangePreview : MonoBehaviour
         foreach (Strip s in strips) s.used = false;
         usedSprites = 0;
         marked.Clear();
+        melee.Clear();
 
         bool show = GameSettings.ReleaseGuide;   // ★ 設定でオフにできる
         weaponBuffer.Clear();
@@ -50,16 +70,17 @@ public class ReleaseRangePreview : MonoBehaviour
         {
             if (!show) break;
             if (w == null || !w.HasPlayerHold || !w.IsHoldInput) continue;
-            if (w.IsMeleeOrbit) { if (!w.IsMeleeRecovering) DrawSweep(w, pulse); }   // 薙ぎ払いの後の待ちの間は、離しても何も起きないので出さない
+            if (w.IsMeleeOrbit) { if (w.SweepsAround && !w.IsMeleeRecovering && w.Charge01 > 0f) melee.Add(w); }   // 薙ぎ払いの後の待ちの間は、離しても何も起きないので出さない
             else if (w.IsReleaseShotReady) DrawShot(w, pulse);
         }
 
-        foreach (EnemyController e in marked)
+        DrawSweeps();
+        foreach (KeyValuePair<EnemyController, bool> k in marked)
         {
             SpriteRenderer m = Take(SkillFx.TargetRing, 5);   // ★ 2026-12-09 狙っている相手は回る刻みの輪
-            m.transform.position = e.transform.position;
-            SkillFx.SetDiameter(m, 0.75f + 0.12f * pulse);
-            m.color = SkillFx.A(MeleeReadyColor, 0.85f);   // 印が付くのは溜まった時だけなので赤
+            m.transform.position = k.Key.transform.position;
+            SkillFx.SetDiameter(m, 0.75f + (k.Value ? 0.12f * pulse : 0f));
+            m.color = SkillFx.A(k.Value ? Gold : White, k.Value ? 0.95f : 0.75f);
         }
 
         foreach (Strip s in strips) if (s.obj != null && s.obj.activeSelf != s.used) s.obj.SetActive(s.used);
@@ -67,27 +88,121 @@ public class ReleaseRangePreview : MonoBehaviour
             if (pool[i] != null && pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
     }
 
-    // ━━━ 近接：武器から伸びる台形 ━━━
-    void DrawSweep(WeaponBase w, float pulse)
+    // ━━━ 近接：目盛りの輪 ━━━
+    void DrawSweeps()
     {
-        w.PredictReleaseSweep(path);
-        if (path.Count < 2) return;
-        bool charged = w.ReleaseCharged;
-        float r = w.SweepHitRadius;
-        // 武器の所は細く（当たりの半径の0.75倍）、戻り着く所は広く（1.25倍）。平均すると実際の当たりの幅になる
-        float edgeA = charged ? 0.7f + 0.25f * pulse : 0.25f;
-        float fillA = charged ? 0.24f + 0.08f * pulse : 0.07f;
-        BuildStrip(path, i => Mathf.Lerp(r * 0.75f, r * 1.25f, (float)i / (path.Count - 1)), charged ? MeleeReadyColor : MeleeColor, edgeA, fillA, 1);
-
-        if (!charged) return;
-        // ★ 2026-10-26：敵の名簿から（以前は毎フレーム、道の点ごとに OverlapCircleAll で配列を作っていた）。体の大きさの分 0.3 足す
-        foreach (EnemyController e in EnemyController.Active)
+        foreach (Ring g in rings) if (g != null) g.used = false;
+        if (melee.Count > 0)
         {
-            if (e == null || e.GetCurrentHP() <= 0f) continue;
-            Vector3 ep = e.transform.position;
-            for (int i = 0; i < path.Count; i += 2)
-                if (Vector2.Distance(path[i], ep) <= r + 0.3f) { marked.Add(e); break; }
+            foreach (WeaponBase w in melee)
+            {
+                if (!w.ReleaseCharged) continue;
+                w.CollectSweepNow(found);
+                foreach (EnemyController e in found)
+                {
+                    if (e.GetCurrentHP() <= 0f) continue;
+                    marked.TryGetValue(e, out bool full);
+                    marked[e] = full || w.Charge01 >= 1f;
+                }
+            }
+            melee.Sort((a, b) => a.ReleaseReach.CompareTo(b.ReleaseReach));
+            int split = Split(melee, w => w.ReleaseReach, GroupGap);
+            if (split > 0) DrawGroup(0, 0, split, false);
+            DrawGroup(split > 0 ? 2 : 0, split, melee.Count, true);
         }
+        for (int i = 0; i < rings.Length; i++) if (rings[i] != null) Show(rings[i]);
+    }
+
+    // 並べた武器の、いちばん離れた所で 2 つに分ける（離れていなければ 0）
+    static int Split(List<WeaponBase> list, System.Func<WeaponBase, float> value, float gap)
+    {
+        int at = 0;
+        for (int i = 1; i < list.Count; i++)
+        {
+            float d = value(list[i]) - value(list[i - 1]);
+            if (d >= gap) { gap = d; at = i; }
+        }
+        return at;
+    }
+
+    // melee の from〜to を 1 つの輪に。outer：いちばん外の輪（先に溜まった内側の輪は、細く引っ込める）
+    void DrawGroup(int slot, int from, int to, bool outer)
+    {
+        float reach = melee[to - 1].ReleaseReach;
+        layer.Clear();
+        for (int i = from; i < to; i++) layer.Add(melee[i]);
+        layer.Sort((a, b) => a.ChargeSeconds.CompareTo(b.ChargeSeconds));
+        int split = Split(layer, w => w.ChargeSeconds, LayerGap);
+        if (split > 0)
+        {
+            bool first = Layer(slot, 0, split, reach, 0.065f, outer);
+            Layer(slot + 1, split, layer.Count, reach - LayerInset, first ? 0.065f : 0.035f, outer);   // 速い方が済んだら、遅い方を太く
+        }
+        else Layer(slot, 0, layer.Count, reach, 0.065f, outer);
+    }
+
+    bool Layer(int slot, int from, int to, float reach, float width, bool outer)
+    {
+        WeaponBase lead = layer[from];
+        float charge = 1f;
+        for (int i = from; i < to; i++)
+        {
+            if (layer[i].ReleaseReach > lead.ReleaseReach) lead = layer[i];
+            charge = Mathf.Min(charge, layer[i].Charge01);
+        }
+        Ring g = rings[slot];
+        if (g == null) g = rings[slot] = NewRing();
+        bool full = charge >= 1f;
+        if (full && !(g.full && g.gone <= 0f)) g.popAt = time;
+        g.used = true; g.gone = 0f; g.full = full;
+        g.reach = reach; g.from = lead.SweepAngle; g.length = 360f * charge; g.dir = lead.OrbitDirection;
+        g.width = full && !outer ? 0.035f : width;
+        g.alpha = full && !outer ? 0.6f : 0.95f;
+        return full;
+    }
+
+    Ring NewRing()
+    {
+        if (ringMaterial == null) ringMaterial = new Material(Resources.Load<Shader>("Shaders/ReleaseRing"));
+        if (quad == null)
+        {
+            quad = new Mesh { vertices = new[] { new Vector3(-1, -1), new Vector3(1, -1), new Vector3(-1, 1), new Vector3(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
+            quad.RecalculateBounds();
+        }
+        Ring g = new Ring { obj = new GameObject("ReleaseRing"), block = new MaterialPropertyBlock() };
+        g.obj.AddComponent<MeshFilter>().sharedMesh = quad;
+        g.renderer = g.obj.AddComponent<MeshRenderer>();
+        g.renderer.sharedMaterial = ringMaterial;
+        RenderLayers.Set(g.renderer, "Shadow");   // 床の上・敵の下
+        g.renderer.sortingOrder = 6;
+        return g;
+    }
+
+    void Show(Ring g)
+    {
+        float alpha = g.alpha, reach = g.reach, track = 0.22f;
+        if (!g.used)
+        {
+            g.gone += Time.unscaledDeltaTime;
+            track = 0f;
+            if (g.full) { alpha *= 1f - g.gone / 0.2f; reach += g.gone * 0.8f; }   // 満タン：広がって消える
+            else alpha *= 1f - Mathf.Clamp01((g.gone - 0.2f) / 0.2f);              // 早く離した：欠けた輪が残って消える
+            if (g.length < 1f) alpha = 0f;
+        }
+        bool on = alpha > 0f;
+        if (g.obj.activeSelf != on) g.obj.SetActive(on);
+        if (!on) { g.alpha = 0f; g.full = false; return; }   // 消えたら、次に溜めるまで出さない
+        float pop = g.popAt >= 0f ? (time - g.popAt) / 0.22f : 1f;
+        float half = reach + 0.4f;
+        g.obj.transform.position = transform.position;
+        g.obj.transform.localScale = new Vector3(half, half, 1f);
+        Color c = g.full ? Gold : White;
+        if (g.full && g.used) c = Color.Lerp(c, new Color(1f, 0.96f, 0.8f), Mathf.Max(0f, 1f - pop) * 0.8f + 0.12f * Mathf.Sin(time * 16f) + 0.12f);
+        g.block.SetVector("_Shape", new Vector4(reach, Mathf.Round(2f * Mathf.PI * reach / 0.42f), g.width, half));
+        g.block.SetVector("_Arc", new Vector4(g.from, g.length, g.dir, pop < 1f ? pop * 0.3f : -1f));
+        g.block.SetVector("_Fade", new Vector4(alpha, track, g.full ? 0.4f : 0.22f, 0f));
+        g.block.SetColor("_Color", c);
+        g.renderer.SetPropertyBlock(g.block);
     }
 
     // ━━━ 遠距離：武器から相手へ光の筋、武器を囲む輪、相手の上に武器の絵 ━━━

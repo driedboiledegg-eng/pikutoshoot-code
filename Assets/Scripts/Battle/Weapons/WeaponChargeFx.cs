@@ -43,7 +43,8 @@ public class WeaponChargeFx : MonoBehaviour
         float c = weapon.IsHoldingCharge ? weapon.Charge01 : 0f;
         bool full = c >= 1f && (melee || weapon.IsReleaseShotReady);
         bool strongEnough = melee ? weapon.ReleaseCharged : c >= 1f;
-        bool hot = weapon.IsOverheated || weapon.IsMeleeRecovering;
+        bool swinging = weapon.IsReleaseSwinging;   // ★ 2026-12-26 薙ぎ払っている間は、まだ冷める赤にしない
+        bool hot = !swinging && (weapon.IsOverheated || weapon.IsMeleeRecovering);
         float remaining = Mathf.Max(weapon.OverheatRemaining01, weapon.MeleeRecoverRemaining01);
 
         // 光：溜まるほど大きく明るく。満タンで強く脈打つ
@@ -53,9 +54,9 @@ public class WeaponChargeFx : MonoBehaviour
         glow.color = SkillFx.A(ChargeColor, c <= 0f ? 0f : Mathf.Lerp(0.15f, 0.75f, c) * (full ? 0.75f + 0.25f * pulse : 1f));
 
         // 輪：溜めている間は外から縮んでくる。満タンで止まって脈打つ
-        bool showRing = c > 0f;
+        bool showRing = c > 0f && !weapon.SweepsAround;   // ★ 2026-12-26 薙ぎ払う武器は、床の目盛りの輪が溜まり具合を見せる
         ring.gameObject.SetActive(showRing);
-        if (full)
+        if (full && showRing)
         {
             SkillFx.SetDiameter(ring, 1.1f + 0.35f * pulse);
             ring.color = SkillFx.A(ChargeColor, 0.6f + 0.4f * pulse);
@@ -139,7 +140,7 @@ public class WeaponChargeFx : MonoBehaviour
                     SkillParticles.Burst(transform.position + Vector3.up * 0.1f, new Color(0.9f, 0.9f, 0.9f, 0.45f * heat + 0.15f), 2, 0.6f, 0.6f, 0.12f, 0.6f);
                 }
             }
-            else if (full)
+            else if (full || (swinging && weapon.ReleasePower >= 1f))
             {
                 col = Color.Lerp(baseColor, FullTint * 1.3f, 0.45f + 0.35f * pulse);
                 col.a = baseColor.a;

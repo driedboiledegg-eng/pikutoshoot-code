@@ -57,8 +57,8 @@ public class ReleaseImpact : MonoBehaviour
 
         // ── 光：閃光 → 輪 2 つ → 光の筋 → 火花 ──
         if (first) SkillFx.Burst(at, 2.6f * s, 0.4f * s, SkillFx.A(Color.white, 0.95f), 0.13f, SkillFx.Glow, "Effect", 9);
-        SkillFx.Burst(at, 0.3f, 3.3f * s, SkillFx.A(main, first ? 0.9f : 0.6f), 0.3f, null, "Effect", 8);
-        SkillFx.Burst(at, 0.2f, 2.2f * s, SkillFx.A(Color.Lerp(element, Color.white, 0.35f), first ? 0.65f : 0.4f), 0.4f, null, "Effect", 7);
+        SkillFx.Burst(at, 0.3f, (first ? 3.3f : 1.7f) * s, SkillFx.A(main, first ? 0.9f : 0.6f), 0.3f, null, "Effect", 8);
+        SkillFx.Burst(at, 0.2f, (first ? 2.2f : 1.1f) * s, SkillFx.A(Color.Lerp(element, Color.white, 0.35f), first ? 0.65f : 0.4f), 0.4f, null, "Effect", 7);
         int rays = first ? 10 : 5;
         float spin = Random.Range(0f, Mathf.PI * 2f);
         for (int i = 0; i < rays; i++)
