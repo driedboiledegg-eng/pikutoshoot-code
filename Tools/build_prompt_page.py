@@ -6,13 +6,17 @@
 #   使い方：python3 Tools/build_prompt_page.py（引数なしで 2章・1章の直しと武器の動きの文書）
 #   出力：ArtSource/work/prompt_library.html
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-import base64, html, importlib.util, json, os, sys
+import base64, html, importlib.util, io, json, os, sys
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+
+
+IMAGES = {}
 
 
 def pose_images(refs):
@@ -21,7 +25,10 @@ def pose_images(refs):
     for r in refs:
         f = os.path.join(ROOT, r)
         if ("/pose/" in r or "/raw/bossart/" in r or "/raw/ch2/river_" in r) and os.path.exists(f):   # ★ 2026-12-25 背景の下絵（同じカメラの立体）と質感の見本も
-            out.append("data:image/png;base64," + base64.b64encode(open(f, "rb").read()).decode())
+            if r not in IMAGES:   # ★ 2026-12-26 同じ絵は 1 回だけ入れ、256 色の軽い PNG にする（ページは 16 MB まで）
+                b = io.BytesIO(); Image.open(f).convert("RGB").quantize(256, dither=0).save(b, "PNG", optimize=True)
+                IMAGES[r] = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+            out.append(r)
     return out
 
 
@@ -41,7 +48,7 @@ def main():
             items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "pose": pose_images(refs), "prompt": prompt, "done": done})
         groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
     data = json.dumps(groups, ensure_ascii=False)
-    page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/"))
+    page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/")).replace("__IMAGES__", json.dumps(IMAGES))
     out = os.path.join(ROOT, "ArtSource", "work", "prompt_library.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(page)
@@ -92,6 +99,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--s
 </div>
 <script>
 const DATA = __DATA__;
+const IMAGES = __IMAGES__;
 const KEY = "prompt-done";
 let done = {}; try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 let filter = "all";
@@ -110,7 +118,7 @@ function render(){
       h += `<div class="card ${d?"done":""}"><div class="head"><span class="name">${esc(it.name)}</span>${it.done?'<span class="tag">取り込み済み</span>':""}</div>
       <div class="meta">保存先：${esc(it.path)}　大きさ：${esc(it.size)}</div>
       ${it.refs.length?`<div class="refs">見本：${it.refs.map(r=>`<code>${esc(r)}</code>`).join(" ")}</div>`:""}
-      ${(it.pose||[]).map(u=>`<figure class="pose"><img src="${u}" alt="見本の絵"><figcaption>見本の絵（上から順に渡す。長押し・右クリックで保存して、一緒に渡す）</figcaption></figure>`).join("")}
+      ${(it.pose||[]).map((u,i)=>`<figure class="pose"><img src="${IMAGES[u]}" alt="見本の絵 ${i+1} 枚目"><figcaption>${i+1} 枚目：${esc(u.split("/").pop())}（この順に渡す。長押し・右クリックで保存して、一緒に渡す）</figcaption></figure>`).join("")}
       <pre id="p-${esc(it.name)}">${esc(it.prompt)}</pre>
       <div class="row"><button class="copy" data-n="${esc(it.name)}">コピー</button>
       <label class="chk"><input type="checkbox" id="c-${esc(it.name)}" data-c="${esc(it.name)}" ${done[it.name]?"checked":""}>済</label></div></div>`;

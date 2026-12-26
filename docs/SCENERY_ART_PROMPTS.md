@@ -90,3 +90,94 @@ Row 3: rubble of an old stone building (one round piece of a fluted pillar, two 
 Rocks: broad planes and small cracks, natural irregular outlines, not smooth balls. Keep large calm surfaces with clear light and shadow; detail comes from the material, not from noise. Neutral daylight, cool greys and pale bone colors, dull brown rust, strong light from the top-left, muted colors, crisp square pixels, a thin dark outline, the same pixel size in all nine cells.
 NOT cute, no cartoon shine, no sparkles, no bright red, orange or pink, no glowing parts, no lantern, no letters on the shrine, no blue night light, no living plants, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+## 1 章 2・3 面の森（2026-12-26）
+開発者「木などの生成物はこっちでイラスト生成した方がよさそう」。2 章 4 面と同じ分け方にする：**木・茂み・倒木・岩＝生成した絵／地面・道・草・光・影・霧＝コード**。
+下絵を作る道具＝`Tools/scenery/c1_forest_guides.py`。5 枚とも、2 面「荒れた森」と 3 面「けもの道」の両方で使う（①②③は 4〜12 面の森でも使い回せる）。
+- 1 枚目＝下絵（形と角度）、2 枚目＝質感の見本（2 章 4 面の絵から、エルフの足場・印・布を外した物）
+- **昼のふつうの光で作る**。朝の色・木漏れ日・地面の影はコードで付ける
+- 赤・桃色・紫の花や実は入れない（赤は敵の攻撃の色）
+- 作る順番のおすすめ：① → ③ → ② → ④ → ⑤。①の絵が決まったら、②〜⑤の 2 枚目を①の絵に替えると、もっとそろう
+
+## 1 章の森①木 6 種（3×2）
+一番大事な 1 枚。左右の森は、ほとんどこの 6 本でできる。
+見る所：①葉が 1 枚ずつの形に見え、大きなかたまりに分かれているか　②葉の上の面が、下絵と同じ広さで見えるか　③6 本のドットの細かさがそろっているか　④根が地面をつかむ形か（平らに切れていないか）
+見本：ArtSource/raw/forest/pose/forest_trees_guide.png, ArtSource/raw/forest/pose/forest_ref_tree.png
+→ `ArtSource/raw/forest/forest_trees.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One tree per cell, nothing touching or crossing the cell edges, wide magenta gaps between trees.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, trunk direction, crown size and CAMERA of every tree. Trace it cell by cell. The smooth round balls and tubes are only placeholders: turn them into natural leaves, bark and roots. IMAGE 2 is only a reference for leaf shape, bark, colors, pixel size and level of detail: do not copy its layout.
+Camera, the same for all six: orthographic, looking down from above at a steep angle, no perspective. The upper side of every leaf crown is clearly visible, and the crown hides the top of the trunk.
+Story: an old wild forest on an island that is shaken by earthquakes. Nobody has cut or cared for these trees for many years. They are strong, heavy and a little crooked.
+Row 1: a broad round tree; a taller tree with a long bare trunk and a smaller crown; a tree leaning to the left, pushed by earthquakes, with its roots pulled tight on the right side.
+Row 2: a very old thick tree with heavy roots spreading wide; a young tree with two thin trunks growing from one root and two separate crowns; a low full tree whose crown hides almost the whole trunk.
+Leaves: broad leaves drawn as single readable leaf shapes, overlapping like roof tiles, gathered into 4 to 7 big clear clumps per crown. Each clump has a light upper-left side and a dark underside, with deep dark gaps between clumps. Bark: rough, with long deep vertical grooves, a few knots, moss near the base. Roots grip the ground and taper away; a few small grass blades and pebbles only at the foot.
+Colors: muted olive and natural greens, a little darker and less yellow than image 2; grey-brown bark. Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from leaf shapes and bark, not from noise. Strong neutral daylight from the top-left, crisp square pixels, a thin dark outline, the same pixel size in all six cells.
+NOT cute, no smooth green balls, no blurry shading, no cartoon shine, no sparkles, no flowers, no fruit, no autumn red or orange leaves, no faces, no claw marks, no animals, no banners, no platforms, no text, no numbers, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the trees.
+```
+
+## 1 章の森②茂みと下草 9 種（3×3）
+見る所：①茂みが、①の木と同じ葉の描き方か　②真ん中の段の左「獣の抜け道」の穴が、低くて暗く見えるか　③シダと草が細い線だらけになっていないか
+見本：ArtSource/raw/forest/pose/forest_under_guide.png, ArtSource/raw/forest/pose/forest_ref_tree.png, ArtSource/raw/forest/pose/forest_ref_props.png
+→ `ArtSource/raw/forest/forest_under.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, square image: a grid of 3 columns and 3 rows of equal cells. One group per cell, nothing touching or crossing the cell edges, wide magenta gaps between groups.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact shape, position, size and CAMERA of every object. Trace it cell by cell. The smooth balls and flat blades are only placeholders: turn them into natural plants. IMAGES 2 and 3 are only references for leaf shape, colors, pixel size and level of detail: do not copy their layout.
+Camera, the same for all nine: orthographic, looking down from above at a steep angle, no perspective. The upper side of every plant is clearly visible.
+Story: the undergrowth of an old wild forest. Only animals pass here now.
+Row 1: a big round leafy bush; a wide low bush; a small dense bush.
+Row 2: a thick bush with a low dark tunnel through its base, pushed open by wild animals, with two or three bent and broken twigs around the opening; a large fern with long arching fronds; a smaller fern with fewer fronds.
+Row 3: a tall tuft of wild grass with two small stones at its foot; a low loose tuft of grass; a fallen thin branch lying flat, half covered with moss and a few dry brown leaves.
+Leaves: broad leaves drawn as single readable leaf shapes, overlapping, gathered into a few big clear clumps with a light upper-left side, a dark underside and deep dark gaps. Ferns: each frond is one clear shape with simple leaflets, not a net of thin lines.
+Colors: muted olive and natural greens, a little darker than the references. Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from leaf shapes, not from noise. Strong neutral daylight from the top-left, crisp square pixels, a thin dark outline, the same pixel size in all nine cells.
+NOT cute, no smooth green balls, no blurry shading, no cartoon shine, no sparkles, no flowers, no berries, no mushrooms, no bright red or orange, no eyes in the dark tunnel, no animals, no text, no numbers, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the plants.
+```
+
+## 1 章の森③倒木・折れた幹・岩 9 種（3×3）
+見る所：①真ん中の段の岩 2 つに、横の層のしま模様が見え、右上がりに傾いているか　②折れた幹の折れ口が、のこぎりで切ったように平らでないか　③岩の上の面が見えるか
+見本：ArtSource/raw/forest/pose/forest_wood_rock_guide.png, ArtSource/raw/forest/pose/forest_ref_props.png
+→ `ArtSource/raw/forest/forest_wood_rock.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, square image: a grid of 3 columns and 3 rows of equal cells. One group per cell, nothing touching or crossing the cell edges, wide magenta gaps between groups.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact shape, position, rotation, tilt and CAMERA of every object. Trace it cell by cell. IMAGE 2 is only a reference for materials, colors, pixel size and level of detail: do not copy its angles or its shapes.
+Camera, the same for all nine: orthographic, looking down from above at a steep angle, no perspective. A flat round top looks like an ellipse 60 percent as high as it is wide. The top surfaces must be clearly visible.
+Story: an old forest on an island that is shaken by earthquakes. Trees were snapped and thrown down, and slanted layers of rock were pushed up through the soil.
+Row 1: a fallen tree trunk lying on the ground with two broken branches and moss on its upper side; a tree snapped at half height by an earthquake, still standing, with long sharp splinters of pale fresh wood at the broken top; a low snapped stump with splinters and wide roots.
+Row 2: a flat tangle of long bare tree roots pulled out of the soil; a large slab of layered rock pushed up at a slant, higher on the right, with a flat top and clearly visible layers on its front side; a smaller piece of the same layered rock.
+Row 3: one big boulder with thick moss on top; seven loose stones of different sizes; three flat stone slabs half sunk in the ground.
+Wood: rough grey-brown bark with long grooves, cracks and knots; the broken ends are torn, never cut by a saw. Rocks: warm grey, broad planes and small cracks, natural irregular outlines, not smooth balls; the layers are alternating thin darker and lighter grey-brown bands.
+Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from the material, not from noise. Strong neutral daylight from the top-left, muted natural colors, crisp square pixels, a thin dark outline, the same pixel size in all nine cells.
+NOT cute, no blurry shading, no cartoon shine, no sparkles, no axe marks, no saw cuts, no carved marks, no flowers, no mushrooms, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章の森④2 面の見せ場：根ごと倒れた大木
+地震の大きさがひと目で分かる物。画面の端から道へ向かって倒れ、根鉢（土と根の塊）が土の壁になって立つ。
+見る所：①根鉢が**蜘蛛や虫に見えないか**（前に、細い根を放射状に出して失敗した）　②幹と根鉢が 1 本の木としてつながっているか　③根の先が細かすぎないか
+見本：ArtSource/raw/forest/pose/forest_fallen_giant_guide.png, ArtSource/raw/forest/pose/forest_ref_props.png, ArtSource/raw/forest/pose/forest_ref_tree.png
+→ `ArtSource/raw/forest/forest_fallen_giant.png`
+```
+Pixel art game scenery object, ONE huge old tree torn out of the ground by an earthquake, lying on its side, on a flat magenta (#FF00FF) background, horizontal image, wide empty margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions, rotation and CAMERA. Keep the trunk, the wall of soil and roots at the left end, the broken branches, the moss and the stones at the same place, the same size and the same angle as in image 1. The smooth tubes and balls are only placeholders. IMAGES 2 and 3 are only references for materials, colors, pixel size and level of detail: do not copy their shapes.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The upper side of the trunk is clearly visible along its whole length.
+Story: the earthquake pulled the whole tree out of the soil. Its root plate, a thick round slab of earth held together by roots, was lifted with it and now stands upright like a wall.
+The root plate must read as a heavy lump of torn EARTH first: a solid dark brown mass with embedded stones, clods of soil and hanging grass at its rim. Thick roots run inside and across it, bend in different directions and break off short at different lengths; only a few longer ones reach out. The roots must NOT spread evenly from one center like the legs of a spider.
+Trunk: massive, rough grey-brown bark with long deep grooves, cracks and knots, thick moss in a few patches on its upper side, three broken branches with torn ends, the far right end torn and splintered. A few loose stones and clods below the root plate.
+Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from bark, soil and roots, not from noise. Strong neutral daylight from the top-left, muted natural colors, crisp square pixels, a thin dark outline.
+NOT a monster, no face, no eyes, no spider shape, no insect legs. NOT cute, no leaves on the tree, no axe marks, no saw cuts, no blurry shading, no sparkles, no flowers, no mushrooms, no text, no ground, no pit, no shadow on the ground, no pink or magenta tint on the object.
+```
+
+## 1 章の森⑤3 面の見せ場：獣のねぐらがある老木
+姿は見えないのに、ここに住んでいると分かる物。道のわき（画面の端）に 1 本だけ立つ。
+見る所：①穴が低く暗く、獣が出入りできる大きさに見えるか　②穴の中に目や顔が無いか　③爪跡が浅く、すぐには気付かないくらいか
+見本：ArtSource/raw/forest/pose/forest_den_tree_guide.png, ArtSource/raw/forest/pose/forest_ref_tree.png, ArtSource/raw/forest/pose/forest_ref_props.png
+→ `ArtSource/raw/forest/forest_den_tree.png`
+```
+Pixel art game scenery object, ONE ancient forest tree with an animal den between its roots, on a flat magenta (#FF00FF) background, vertical image, wide empty margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions and CAMERA. Keep the leaf crown, the trunk, the big roots, the dark opening, the two small bones and the rocks at the same place, the same size and the same angle as in image 1. The smooth balls and tubes are only placeholders: turn them into a natural tree. IMAGES 2 and 3 are only references for leaf shape, bark, rocks, colors, pixel size and level of detail: do not copy their layout.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The upper side of the leaf crown is clearly visible.
+Story: wild animals have lived under this tree for many generations. Nobody is home right now, but they were here a moment ago.
+The den: a low, wide, dark hollow under two thick arching roots. Its rim is worn smooth and pale by many bodies passing through. In front of it: flattened dry grass, two small old bones, a small tuft of grey-brown fur caught on a root. On the trunk above, a few old shallow claw scratches, only slightly lighter than the bark, easy to miss.
+Tree: a massive twisted trunk, rough grey-brown bark with long deep grooves and knots, moss on the roots, heavy roots gripping the rocks. Leaves: broad leaves drawn as single readable leaf shapes, overlapping, gathered into big clear clumps with a light upper-left side, a dark underside and deep dark gaps between clumps.
+Colors: muted olive and natural greens, a little darker and less yellow than image 2. Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from leaf shapes and bark, not from noise. Strong neutral daylight from the top-left, crisp square pixels, a thin dark outline.
+NOT a house, no door, no windows, no face on the tree, no eyes in the hollow, no animals, no skulls, no blood. NOT cute, no smooth green balls, no blurry shading, no glowing lights, no sparkles, no flowers, no fruit, no mushrooms, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
+```
