@@ -5,7 +5,7 @@
 import os,sys,math,uuid,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-import c0_seal as s,c0_strip as b
+import c0_seal as s,c0_strip as b,land
 from c0_strip import N,gs,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from c_ground import R,paste
 OUT=R+'Assets/Resources/Scenery/Stage0_2/';os.makedirs(OUT,exist_ok=True)
@@ -25,6 +25,7 @@ def build(ship):
     for c,h,sl,sd in((190,12,.10,3),(640,13,-.12,9),(1330,11,.08,15)):
         ln=c+(X-PX)*sl+(N(5,34,JH,3,sd,jn=np.zeros_like(J)+.3)-.5)*62;u=(ln-SY)%H;step=np.maximum(step,h*np.clip(u/1.1,0,1)*np.clip(1-(u-60)/230,0,1)*(u<300))
     z+=step*np.where(e<2,1,.7);z=nd.gaussian_filter(z,(1.1,.9));rough=N(13,13,16,2)-.5;z+=np.where(e>2,rough*2.2,0)
+    keep=(SY>SHIP-120)&(SY<SHIP+40) if ship else None;z,isr,tone,rh=land.rocks(z,e,((150,26,.9),(520,22,.7),(860,28,.9),(1190,20,.6),(1430,22,.7)),keep)
     sh=np.zeros((D,W))
     for k in range(2,110,2):q=nd.shift(z,(s.ly*k,s.lx*k),order=0,mode='nearest');sh=np.maximum(sh,(q>z+s.lz*k+.6)*1.)
     sh=nd.gaussian_filter(sh,1.2)
@@ -34,8 +35,8 @@ def build(ship):
     PO=np.maximum.reduce([pool(*p) for p in PL]);pw=(PO>.35)&(e<0)&(step<2.5)
     # 色：砂が多い（海の底だった年月）
     l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W]
-    rip=np.sin((J*.6+(N(5,44,44,2)-.5)*52)*2*math.pi*round(JH*.6/15.7)/(JH*.6)+X*.056);sand=N(29,56,64,3)
-    v=124+(l-l.mean())*.45;sv=134+np.sign(rip-.35)*3+rip*3+(N(41,5,6,2)-.5)*7
+    rip=land.ripple();sand=N(29,56,64,3)
+    v=124+(l-l.mean())*.45;sv=134+np.sign(rip-.5)*2+rip*2+(N(41,5,6,2)-.5)*7
     k=np.clip((sand-.36)*7+(N(41,4,5,2)-.5)*1.6,0,1);k=np.where(e>0,0,k);v=v*(1-k)+sv*k+(N(13,60,80,3)-.5)*40
     v=np.where(e>1,110+np.clip(z,0,40)*.95+(l-l.mean())*.34+rough*30,v);gz=np.gradient(nd.gaussian_filter(z,.8));v+=np.clip((gz[1]-gz[0]*.4)*9,-26,30)*((e>-3)|(step>1))
     tl=np.zeros((D,W),bool);wv=(N(5,20,20,2)-.5)*3
@@ -55,17 +56,17 @@ def build(ship):
             if dep<1 and rs.rand()<.25:crack(x,y,a0+(1 if rs.rand()<.5 else -1)*(.7+rs.rand()*.5),L_*.3,w0*.5,1)
     if ship:   # 船を割った地割れ：割れ目の両側から、船の下を横へ走る（真ん中の道はふさがない）
         for x,y,an,L_,w0 in((292,SHIP-6,2.95,130,4.5),(350,SHIP-22,-.25,130,4.5),(304,SHIP-70,-1.9,70,2.),(340,SHIP+4,1.2,55,1.8)):crack(float(x),G(y),an,L_,w0)
-    for x,y,an,L_ in((410,420,2.7,80),(240,700,.4,90),(400,250,2.6,70)):crack(float(x),G(y),an,L_,1.3)
-    ck&=e<0;lip=nd.shift(ck,(-2,-1),order=0)&~ck;col[lip]*=1.14;col[ck]*=.38
-    col[pw]=[118,124,130];rim=nd.binary_dilation(pw,iterations=2)&~pw;col[rim]*=1.14;deep=(PO>.75)&pw;col[deep]=[94,102,110]
+    for x,y,an,L_ in():crack(float(x),G(y),an,L_,1.3)
+    ck&=(e<0)&~isr;lip=nd.shift(ck,(-2,-1),order=0)&~ck;col[lip]*=1.14;col[ck]*=.56
+    sd_,nz=land.shade(z,isr);col=land.rockcol(col,isr,tone,l-l.mean(),z,nz,(1.,1.,.96));col,pw=land.pool(col,PO,pw,rh,(64,78,94))
     beam=np.clip((N(41,56,95)-.30)*2.2,0,1);beam=.45+.55*np.round(nd.gaussian_filter(beam,3)*5)/5
-    lit=np.clip(.20+.40*beam+(.24*np.exp(-(((SY-PY)/190)**2+((X-PX)/130)**2)) if ship else 0),0,1)*(1-sh*.8);lit=np.where(rock,lit*.62+.08,lit);top=np.dstack([s.light(col,lit),pw*1.])
+    lit=np.clip(.20+.40*beam+(.24*np.exp(-(((SY-PY)/190)**2+((X-PX)/130)**2)) if ship else 0),0,1)*(1-sh*.8);lit=np.where(rock,lit*.62+.08,lit)*sd_;top=np.dstack([s.light(col,lit),pw*1.])
     im=np.zeros((H+M*2+140,W,4));xs=np.arange(W);sy=SY-z*HZ+M+60;drop=nd.gaussian_filter(-np.gradient(z,axis=0),(1.6,1.6))>.75
     wv=N(5,30,JH,2,0,np.arange(W)[None,:]+.5,np.zeros((1,W))+.3)[0]
     for j in range(D-1):
         a=np.round(sy[j]).astype(int);n=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
         for q in range(int(n.max())):
-            yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);hb=((yy-60.-M)+xs*.16+(wv-.5)*12)%12.8;st=np.where(hb<2.2,1.08,np.where(hb<7,.72,.54));c=top[j].copy();c[:,:3]=np.where(drop[j][:,None],c[:,:3]*st[:,None]*.82,c[:,:3]);im[yy[ok],xs[ok]]=c[ok]
+            yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);hb=((yy-60.-M)+xs*.16+(wv-.5)*12)%12.8;st=np.where(hb<2.2,1.08,np.where(hb<7,.72,.54));c=top[j].copy();c[:,:3]=np.where(drop[j][:,None],c[:,:3]*st[:,None]*1.12,c[:,:3]);im[yy[ok],xs[ok]]=c[ok]
     im=im[60:60+H+M*2];pm=im[...,3]>.5;im=im[...,:3].copy();s.W,s.H=W,im.shape[0];V={}
     YY,XX=np.mgrid[0:im.shape[0],0:W]
     def o(n,w_,x,y,f=0,k=.66,sat=.45):
@@ -75,7 +76,7 @@ def build(ship):
         for yy in(y,y-H,y+H):
             Y=yy+M
             if Y<-40 or Y-a.shape[0]>im.shape[0]:continue
-            y0,y1=int(max(0,Y-w_)),int(min(im.shape[0],Y+w_));ys,xx=np.mgrid[y0:max(y0,y1),0:W];m=np.hypot((xx-x-3)/(w_*.5),(ys-Y+3)/(w_*.17+1))<1;im[y0:max(y0,y1)][m]*=.66;paste(im,a,x-w_/2,Y-a.shape[0])
+            land.prop(im,a,x,Y,w_)
             if n=='lantern':   # 村の人が置いた灯り：小さく、足元まで
                 lx=x+w_*(-.28 if f else .28);ly=Y-a.shape[0]*.62;d=np.hypot(XX-lx,(YY-ly)/.8);g=np.round(np.clip(1-d/46,0,1)**1.7*7)/7;im[:]+=np.array([255,176,96])*(.30+im/300)*g[...,None]*.42
                 im[int(ly)-2:int(ly)+3,int(lx)-1:int(lx)+2]=[255,214,140]
@@ -94,7 +95,7 @@ def build(ship):
         x=rs.rand()*W;y=195+rs.rand()*1160
         if OX-14<x<OX+238 or(ship and SHIP-130<y<SHIP+20 and 160<x<480):continue
         n=['rock','slab','coral','rock'][rs.randint(4)];near.append((n,rs.randint(14,24) if n=='coral' else rs.randint(24,46),x,y,rs.randint(2),.36))
-    it=[(p[3],lambda p=p:o(*p)) for p in edge+mid+near]
+    it=[(p[3],lambda p=p:o(*p)) for i,p in enumerate(edge+mid+near) if p[0] not in('rock','slab','rubble')]
     if ship:it.append((SHIP+10,wreck))
     b0=im.copy()
     for _,f in sorted(it,key=lambda q:q[0]):f()

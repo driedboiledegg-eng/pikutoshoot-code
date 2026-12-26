@@ -23,6 +23,7 @@ tl_=np.array(Image.open(R+'ArtSource/raw/seal/salt_ground.png').convert('RGB').r
 h,w=tl_.shape[:2];tx,ty=np.meshgrid(np.arange(w),np.arange(h));e_=np.minimum(np.minimum(tx,w-1-tx)/24,np.minimum(ty,h-1-ty)/24)+(np.random.RandomState(2).rand(h//4+1,w//4+1).repeat(4,0).repeat(4,1)[:h,:w]-.5)*.9
 tl_=np.where((e_>.55)[...,None],tl_,np.roll(tl_,(h//2,w//2),(0,1)));tl_=np.array(Image.fromarray(tl_.astype('uint8')).resize((256,JH//10),Image.BOX)).astype(float)
 def build(seal):
+    import land
     rs=np.random.RandomState(8);o_=lambda y:y+OY
     # 高さ
     wob=(N(5,22,26,4)-.5)*34
@@ -40,6 +41,7 @@ def build(seal):
     PL=[(170+OX,o_(98),30,15),(48+OX,o_(176),24,11),(56+OX,o_(452),34,15),(196+OX,o_(392),20,10),(300,250,34,15),(382,440,26,12),(286,640,30,14),(352,820,20,9)]
     if not seal:PL+=[(330,1130,36,17)]
     PO=np.maximum.reduce([pool(*p) for p in PL]);pw=(PO>.35)&(e<0)&(r>RX+12)
+    z,isr,tone,rh=land.rocks(z,e,((150,26,.9),(520,22,.7),(860,28,.9),(1190,20,.6),(1430,22,.7)),r<RX+34 if seal else None)
     zs=z.copy();pos=[(x+OX,y+(OY*1.)/GY+(M-40)/GY) for x,y in s.pos] if seal else []
     for (x,y),(_,h_,q,_t) in zip(pos,s.PIL):zs=np.where(np.hypot(X-x,J-y)<q,h_+z,zs)
     # 影
@@ -48,8 +50,8 @@ def build(seal):
     sh=nd.gaussian_filter(sh,1.)
     # 色
     l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W]
-    rip=np.sin((J*.6+(N(5,44,44,2)-.5)*52)*2*math.pi*round(JH*.6/15.7)/(JH*.6)+X*.056);sand=N(13,46,56,3)
-    v=122+(l-l.mean())*.5;sv=130+np.sign(rip-.35)*5+rip*4+(N(41,5,6,2)-.5)*7
+    rip=land.ripple();sand=N(13,46,56,3)
+    v=122+(l-l.mean())*.5;sv=130+np.sign(rip-.5)*2+rip*2+(N(41,5,6,2)-.5)*7
     k=np.clip((sand-.44)*7+(N(41,4,5,2)-.5)*1.6,0,1);k=np.where(e>0,0,k);v=v*(1-k)+sv*k+(N(29,60,80,3)-.5)*46
     v=np.where(e>1,108+np.clip(z,0,40)*.95+(l-l.mean())*.34+rough*30,v);gz=np.gradient(nd.gaussian_filter(z,.8));v+=np.clip((gz[1]-gz[0]*.4)*9,-26,30)*(e>-3)
     tl=np.zeros((D,W),bool);wv=(N(5,20,20,2)-.5)*3
@@ -73,12 +75,12 @@ def build(seal):
     G=lambda sy:(sy+M)/GY
     if seal:
         for sx_,off,an,L_ in((66,-3,-1.95,75),(138,-3,-1.2,90),(40,3,1.5,60),(182,4,1.35,70)):crack(float(sx_+OX),G(float(fl(sx_+OX))+off),an,L_,1.5)
-    for x,y,an,L_ in((238,o_(372),.35,80),(408,o_(330),2.7,60),(404,o_(40),2.6,70),(250,330,.5,90),(400,560,2.8,100),(262,760,.2,70)):crack(float(x),G(y),an,L_,1.3)
-    ck&=(e<0)&(r>RX*.62);lip=nd.shift(ck,(-2,-1),order=0)&~ck;col[lip]*=1.12;col[ck]*=.46
-    col[pw]=[112,122,122];rim=nd.binary_dilation(pw,iterations=2)&~pw;col[rim]*=1.14;deep=(PO>.75)&pw;col[deep]=[90,100,102]
+    for x,y,an,L_ in((238,o_(372),.35,80),)[:1 if seal else 0]:crack(float(x),G(y),an,L_,1.3)
+    ck&=(e<0)&(r>RX*.62)&~isr;lip=nd.shift(ck,(-2,-1),order=0)&~ck;col[lip]*=1.12;col[ck]*=.60
+    sd_,nz=land.shade(z,isr);col=land.rockcol(col,isr,tone,l-l.mean(),z,nz,(.97,1.,.98));col,pw=land.pool(col,PO,pw,rh,(58,74,84))
     # 光
     beam=np.clip((N(41,52,95)-.30)*2.2,0,1);beam=.45+.55*np.round(nd.gaussian_filter(beam,3)*5)/5
-    lit=np.clip(.10+.52*beam+.46*np.exp(-((r/150)**2))+(0 if seal else .10*np.exp(-(((SY-1100)/200)**2))),0,1)*(1-sh*.86);lit=np.where(rock,lit*.62+.10,lit);top=np.dstack([s.light(col,lit),pw*1.])
+    lit=np.clip(.10+.52*beam+.46*np.exp(-((r/150)**2))+(0 if seal else .10*np.exp(-(((SY-1100)/200)**2))),0,1)*(1-sh*.86);lit=np.where(rock,lit*.62+.10,lit)*sd_;top=np.dstack([s.light(col,lit),pw*1.])
     # 画面へ写す
     im=np.zeros((H+M*2+140,W,4));xs=np.arange(W);sy=SY-z*HZ+M+60;drop=nd.gaussian_filter(-np.gradient(z,axis=0),(1.6,1.6))>.75
     # 地層のしま（見た目の高さで付ける。上下がつながるよう 1536 を割り切る 12.8）
@@ -86,7 +88,7 @@ def build(seal):
     for j in range(D-1):
         a=np.round(sy[j]).astype(int);n=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
         for q in range(int(n.max())):
-            yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);hb=((yy-60.-M)+xs*.16+(wv-.5)*12)%12.8;st=np.where(hb<2.2,1.08,np.where(hb<7,.72,.54));c=top[j].copy();c[:,:3]=np.where(drop[j][:,None],c[:,:3]*st[:,None]*.82,c[:,:3]);im[yy[ok],xs[ok]]=c[ok]
+            yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);hb=((yy-60.-M)+xs*.16+(wv-.5)*12)%12.8;st=np.where(hb<2.2,1.08,np.where(hb<7,.72,.54));c=top[j].copy();c[:,:3]=np.where(drop[j][:,None],c[:,:3]*st[:,None]*1.12,c[:,:3]);im[yy[ok],xs[ok]]=c[ok]
     im=im[60:60+H+M*2];pm=im[...,3]>.5;im=im[...,:3].copy();s.W,s.H=W,im.shape[0]
     # 小物。上下の端は両方の絵で同じ物にする（y<190 と y>1370）
     V={}
@@ -97,7 +99,7 @@ def build(seal):
         for yy in(y,y-H,y+H):
             Y=yy+M
             if Y<-40 or Y-a.shape[0]>im.shape[0]:continue
-            y0,y1=int(max(0,Y-w_)),int(min(im.shape[0],Y+w_));ys,xx=np.mgrid[y0:max(y0,y1),0:W];m=np.hypot((xx-x-3)/(w_*.5),(ys-Y+3)/(w_*.17+1))<1;im[y0:max(y0,y1)][m]*=.66;paste(im,a,x-w_/2,Y-a.shape[0])
+            land.prop(im,a,x,Y,w_)
     edge=[('rock',40,236,60),('coral',18,254,40,1),('slab',46,414,150),('shells',13,300,120),('rock',36,410,1420,1),('coral',19,240,1476),('drift',42,384,1500,1),('rubble',28,250,1400)]
     mid=[('slab',50,230,300,1),('rock',42,424,330),('coral',20,404,352),('bones',36,338,372),('rock',44,226,520),('drift',44,262,560),('shells',14,390,500,1),('coral',18,412,600,1),('slab',48,420,700),('rubble',30,256,690),('shells',12,310,700),('rock',40,232,800,1),('coral',20,250,822)]
     near=[(n,w_,x+OX,y+OY,*f) for n,w_,x,y,*f in s.PROPS] if seal else [('rock',42,232,930),('shrine',26,404,968,1),('drift',42,392,1060),('rubble',32,248,1110,1),('coral',20,410,1180),('bones',32,300,1250),('slab',46,424,1300,1),('rock',38,228,1290)]
@@ -105,7 +107,7 @@ def build(seal):
         x=rs.rand()*W;y=195+rs.rand()*1160
         if OX-14<x<OX+238:continue
         near.append((['rock','slab','coral','rock'][rs.randint(4)],0,x,y,rs.randint(2),.42));q=near[-1];near[-1]=(q[0],rs.randint(14,24) if q[0]=='coral' else rs.randint(24,46),*q[2:])
-    it=[(p[3],lambda p=p:o(*p)) for p in edge+mid+near]
+    it=[(p[3],lambda p=p:o(*p)) for i,p in enumerate(edge+mid+near) if p[0] not in('rock','slab','rubble')]
     if seal:
         P=[s.pillar_art(i) for i in range(6)];anc=[];sc=lambda x,y,u=0:(x,y*GY-u*HZ)   # 広い絵の中の座標（上に M の余分）
         for i,((x,y),(a,g_,t)) in enumerate(zip(pos,P)):u,v_=sc(x,y,s.pz[i]);anc.append((u-g_[0]+t[0],v_-g_[1]+t[1]))
