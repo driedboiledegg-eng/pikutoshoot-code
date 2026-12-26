@@ -170,8 +170,15 @@ public class DebugPanel : MonoBehaviour
                 CodeFigureView.Preview = v;
                 Say("コードの敵の大きさ：" + label + "（次の戦闘から）", true);
             });
-            UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 196f, y, 180f, 80f);
+            UITheme.PlaceTopLeft((RectTransform)b.transform, 48f + i * 160f, y, 148f, 80f);
         }
+        // 戦闘の左上に、描くのにかかった時間を出す（ふだんは出さない）
+        Button cost = NewButton(pr, "重さ", CodeFigureView.ShowCost ? UITheme.Good : UITheme.PanelRaised, 28f, () =>
+        {
+            CodeFigureView.ShowCost = !CodeFigureView.ShowCost;
+            Say("コードの敵の重さの表示：" + (CodeFigureView.ShowCost ? "出す" : "出さない"), true);
+        });
+        UITheme.PlaceTopLeft((RectTransform)cost.transform, 48f + 4 * 160f, y, 148f, 80f);
 
         y += 100f;
 

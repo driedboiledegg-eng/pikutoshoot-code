@@ -165,6 +165,9 @@ public class ResultManager : MonoBehaviour
         yield return new WaitForSecondsRealtime(finishSlowMotionDuration);
         Time.timeScale = 1f;
 
+        // ★ 2026-12-25 ボスが倒れる芝居の間は待つ（白い光と「STAGE CLEAR!」が芝居に重なっていた。実機）
+        for (float w = 0f; w < 5f && EnemyDeathEffect.AnyActPlaying(); w += Time.unscaledDeltaTime) yield return null;
+
         // ③ クリア演出
         if (AudioManager.Instance != null)
             Sound.Play(Sound.JingleClear, 1f, AudioManager.Instance.clearSE);

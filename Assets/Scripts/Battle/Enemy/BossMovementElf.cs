@@ -323,20 +323,26 @@ public partial class BossMovement
         void Pull(float q) { if (parts != null) parts.moveBowPull = q; }   // 弓の引き（コードで描く弓長が、片膝で引く）
         void EndPose() { if (parts != null) { parts.moveBowPull = -1f; parts.moveActive = false; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; parts.moveTilt = 0f; } }
 
-        // 身を沈める（0.1 秒）
+        // 身を沈める（0.1 秒。コードで描く弓長は、沈むのが見えるように 0.24 秒）
+        bool drawn = CodeFigureView.For(enemy) != null;
+        float sink = drawn ? 0.24f : 0.1f;
         Sound.Play(Sound.EnemyWindup, 0.6f, null, 0.1f);
         float t = 0f;
-        while (t < 0.1f)
+        while (t < sink)
         {
             if (Dead) { EndPose(); InWindup = false; busy = false; yield break; }
             t += Time.deltaTime;
-            float k = t / 0.1f;
+            float k = Mathf.Min(1f, t / sink);
             Pose(-0.05f * k, 1f + 0.06f * k, 1f - 0.1f * k, 0f);
             yield return null;
         }
         // ★ 2026-12-20 重い矢は跳ぶ前に放たず、着地してから構えを見せて撃つ（前は跳び始めに予告なしで放っていた。案 E）
-        SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
-        SkillParticles.Burst(from, water, 8, 2.2f, 0.4f, 0.06f, 1.5f);
+        if (drawn) { BoundaryCircleFx.Leave(transform); WaterFx.Spawn(WaterFx.Kind.Leap, FeetAt()); Sound.Play(Sound.MeleeSwing, 0.4f, null, 0.05f); }
+        else
+        {
+            SkillFx.Burst(from, 0.4f, 1.6f, water, 0.3f, SkillFx.Ring);
+            SkillParticles.Burst(from, water, 8, 2.2f, 0.4f, 0.06f, 1.5f);
+        }
         SpriteRenderer body = visual != null && CodeFigureView.For(enemy) == null ? visual.MainBody : null;   // ★ 2026-12-24 コードで描く試しでは、元の絵の残像を出さない
         t = 0f; float ghost = 0f;
         while (t < leapSeconds)
@@ -354,11 +360,15 @@ public partial class BossMovement
         }
         // 片膝をついて着地し、少し滑る（水しぶき・土煙）
         Vector3 land = transform.position;
-        SkillFx.Burst(land, 0.3f, 1.5f, water, 0.3f, SkillFx.Ring);
-        SkillParticles.Burst(land, water, 12, 2.6f, 0.45f, 0.07f, 2f);
-        SkillParticles.Burst(land + new Vector3(-travel * 0.15f, 0f, 0f), new Color(0.72f, 0.62f, 0.45f, 0.8f), 6, 1.6f, 0.4f, 0.08f, 0.5f);
+        if (drawn) { WaterFx.Spawn(WaterFx.Kind.Land, FeetAt()); StartCoroutine(FallingFeather(land + new Vector3(-travel * 0.5f, 1.9f, 0f), -travel)); }
+        else
+        {
+            SkillFx.Burst(land, 0.3f, 1.5f, water, 0.3f, SkillFx.Ring);
+            SkillParticles.Burst(land, water, 12, 2.6f, 0.45f, 0.07f, 2f);
+            SkillParticles.Burst(land + new Vector3(-travel * 0.15f, 0f, 0f), new Color(0.72f, 0.62f, 0.45f, 0.8f), 6, 1.6f, 0.4f, 0.08f, 0.5f);
+        }
         CameraShake.Shake(0.05f, 0.1f);
-        if (visual != null) visual.Flash(0.1f);
+        if (visual != null && !drawn) visual.Flash(0.1f);
         Vector3 slide = ClampToView(land + new Vector3(travel * 0.35f, 0f, 0f));
         t = 0f;
         const float Aim = 0.6f;   // 片膝のまま狙って放つまで。★ 2026-12-20 0.45 → 0.6、構えの間は予告の線と赤い縁（崩しの開き）
@@ -374,7 +384,7 @@ public partial class BossMovement
             float squash = Mathf.Exp(-t * 14f);
             Pose(-0.07f, 1.05f + 0.06f * squash, 0.86f - 0.08f * squash, travel * 6f * squash);
             Pull(aimLine != null ? Mathf.Clamp01(t / (Aim * 0.75f)) : 0f);
-            if (s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
+            if (!drawn && s2 < 1f && Time.frameCount % 3 == 0) SkillParticles.Burst(transform.position, water, 2, 1.2f, 0.3f, 0.05f, 1f);
             yield return null;
         }
         if (aimLine != null) { aimLine.Close(); TellEnd(); if (!StunnedNow && !Dead) { FireNow(); CameraShake.Shake(0.04f, 0.08f); } }
@@ -417,6 +427,59 @@ public partial class BossMovement
         InWindup = false;
         leapTimer = leapCooldown * (phase2 ? phase2IntervalRate : 1f);
         leapHp = enemy.HPRatio;
+        busy = false;
+    }
+
+    // 足元（描いた体の地面の高さ）
+    Vector3 FeetAt()
+    {
+        CodeFigureView v = CodeFigureView.For(enemy);
+        return v != null ? v.Feet : transform.position;
+    }
+
+    // 跳んだ後に、遅れて落ちてくる羽根 1 枚
+    IEnumerator FallingFeather(Vector3 at, float side)
+    {
+        SpriteRenderer f = SkillFx.Make("LeapFeather", PixelSpark.Feather(Random.Range(0, 3)), at, 1f, new Color(0.95f, 0.88f, 0.78f, 1f), "Effect", 45);
+        f.transform.localScale = Vector3.one * 1.4f;
+        const float Len = 1.5f;
+        for (float t = 0f; t < Len && f != null; t += Time.deltaTime)
+        {
+            float k = t / Len;
+            f.transform.position = at + new Vector3(side * 0.35f * k + Mathf.Sin(t * 5f) * 0.18f, -1.8f * k, 0f);
+            f.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Cos(t * 5f) * 50f + side * 40f);
+            f.color = new Color(0.95f, 0.88f, 0.78f, Mathf.Clamp01((1f - k) * 4f));
+            yield return null;
+        }
+        if (f != null) Destroy(f.gameObject);
+    }
+
+    // ━━━ 浅瀬の弓長（コードで描く姿）：構え直し（HP 2/3・1/3）━━━
+    //   ただ 1 人通した人の布（金茶）を握って、うつむく → 顔を上げて弓を張り直す。葉の留め具と弓の節が、倒れるまで光ったままになる
+    IEnumerator Regrip(CodeFigureView figure)
+    {
+        const float Hold = 0.6f, Total = 1.15f;
+        EnemyPartsVisual parts = GetComponent<EnemyPartsVisual>();
+        if (parts != null) { parts.moveActive = true; parts.moveOffset = Vector3.zero; parts.moveScale = Vector3.one; }
+        SlowMotion.Request(this, 0.45f);
+        Sound.Play(Sound.EnemyWindup, 0.7f);
+        bool rose = false;
+        for (float t = 0f; t < Total && !Dead; t += Time.unscaledDeltaTime)
+        {
+            figure.grip = t < Hold ? t : 1f + t - Hold;
+            if (t >= Hold && !rose)
+            {
+                rose = true; figure.awake = true;
+                SlowMotion.Release(this);
+                WaterFx.Spawn(WaterFx.Kind.Calm, FeetAt());
+                Sound.Play(Sound.EnemySkill, 0.9f);
+                CameraShake.Shake(0.1f, 0.2f);
+            }
+            yield return null;
+        }
+        SlowMotion.Release(this);
+        figure.grip = -1f;
+        if (parts != null) parts.moveActive = false;
         busy = false;
     }
 

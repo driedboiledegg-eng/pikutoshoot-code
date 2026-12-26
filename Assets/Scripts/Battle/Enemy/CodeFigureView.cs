@@ -40,12 +40,16 @@ public class CodeFigureView : MonoBehaviour
     const float DrawEvery = 1f / 31f;                                      // 描き直す間隔（1 秒 30 枚まで）
     const int LightPerFrame = 4;                                           // 部下を 1 コマに描く数。残りは次のコマへ（ボスは待たせない）
     const float WeaponDropAt = 1.6f, FadeAt = 2.5f, FadeSeconds = 0.6f;    // 弓長の倒れる芝居（EnemyDeathEffect の LastArrow）に合わせる
+    const float ArrowAt = 1.44f, ClothAt = 2.0f;   // HeronFigure の DeathTimes・布の消える時と合わせる
     const float SmallFadeAt = 0.25f, SmallFadeSeconds = 0.45f;             // 部下：伏せて、崩れて消える
     public const float HoldAfterShot = 0.55f;                              // 放った後に弓を構えたままでいる秒（この間も歩かない）
 
     // コードで描く敵として出るか（まだ TryAttach していない時にも分かる）
     public static bool WillDraw(EnemyController e) => Preview != 0 && e != null && FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim()) != null;
     // ★ 2026-12-26 登場の芝居（BossEntranceAct が毎コマ入れる）：始まってからの秒（していない間は負）・霧に沈む暗さ（0〜1）
+    [System.NonSerialized] public float grip = -1f; [System.NonSerialized] public bool awake;   // ボスの構え直し（BossMovement.Regrip）
+    public static bool ShowCost;   // 描くのにかかった時間を戦闘に出す（デバッグの画面で切り替える）
+    public Vector3 Feet => shown;
     [System.NonSerialized] public float enterAt = -1f, hide, enterAlpha = 1f;   // enterAlpha：影が霧の中に浮かんでくる時の透け具合
 
     // 描く道具は種類ごとに 1 つを使い回す（描いた絵はすぐ体ごとの Texture へ写す）
@@ -91,7 +95,8 @@ public class CodeFigureView : MonoBehaviour
     bool placed;
     float speed;
     float deadAt = -1f;
-    bool dead, weaponShown;
+    bool dead, weaponShown, arrowGone, clothGone;
+    float aside = 1f;
 
     // 重さの表示（全部の体の合計。1 体が代表で出す）
     static CodeFigureView reporter;
@@ -151,7 +156,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1; input.bite = -1; input.sincePuff = input.sinceRush = 10;
+        input.dead = -1; input.bite = -1; input.grip = -1; input.sincePuff = input.sinceRush = 10;
     }
 
     void LateUpdate()
@@ -177,6 +182,11 @@ public class CodeFigureView : MonoBehaviour
         foreach (SpriteRenderer sr in parts.Renderers) Hide(sr);
         foreach (SpriteRenderer e in visual.Eyes) Hide(e);
         Hide(visual.MainBody);
+        for (int i = 0; i < enemy.transform.childCount; i++)   // 武器が体に付ける属性の粒（魔物の頃の物）
+        {
+            Transform c = enemy.transform.GetChild(i);
+            if (c.name == "EnemyElementParticle") Hide(c.GetComponent<Renderer>());
+        }
         Transform old = enemy.transform.Find("FootShadow");   // 今の体の影（ActorShadow）があれば隠す
         if (old != null) Hide(old.GetComponent<SpriteRenderer>());
         for (int i = 0; i < visual.HeldWeaponCount; i++)
@@ -245,6 +255,7 @@ public class CodeFigureView : MonoBehaviour
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f; input.enter = enterAt;
+        input.grip = grip; input.awake = awake;
 
         input.walking = speed > 0.15f && !input.rush && input.bite < 0 && !input.leap && !input.kneel && !melee && !aiming && !input.volley;
         if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
@@ -281,6 +292,9 @@ public class CodeFigureView : MonoBehaviour
         body.enabled = drawn && source.enabled && source.gameObject.activeInHierarchy;
         body.sharedMaterial = source.sharedMaterial;
         Color c = Color.Lerp(Color.white, new Color(0.36f, 0.45f, 0.49f), hide); c.a = source.color.a * Mathf.Lerp(1f, 0.6f, hide) * enterAlpha;
+        // ★ 2026-12-25 ボスの登場の間は、ほかの敵を消しておく（寄ったカメラに写り込んでいた）
+        aside = Mathf.MoveTowards(aside, StageCinematics.BossOnStage && enemy.bossMove == null ? 0f : 1f, Time.unscaledDeltaTime / 0.3f);
+        c.a *= aside;
         body.color = c;
 
         source.GetPropertyBlock(block);
@@ -319,6 +333,7 @@ public class CodeFigureView : MonoBehaviour
         made++; msNow += ms; sumMs += ms; if (msNow > peakMs) peakMs = msNow;
     }
 
+    Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f);
     // ─── 弾が出る所・撃ってよい時 ───
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f);
     public static Vector3 MuzzleOf(EnemyController e, Vector3 fallback)
@@ -388,8 +403,11 @@ public class CodeFigureView : MonoBehaviour
         {
             // ここからは、落ちて奪われる本物の弓を見せる
             weaponShown = true;
-            foreach (Renderer r in weapons) if (r != null) r.forceRenderingOff = false;
+            foreach (Renderer r in weapons) if (r != null && r.name != "BowString") r.forceRenderingOff = false;   // 弦（まっすぐな線）は、落ちる弓には付けない
         }
+        // 最後の矢が昇る → 弓を落とした後、金茶の布がほどけて水に落ちる
+        if (act && !arrowGone && t >= ArrowAt) { arrowGone = true; WaterFx.Spawn(WaterFx.Kind.Arrow, Muzzle, -side); }
+        if (act && !clothGone && t >= ClothAt) { clothGone = true; Vector3 k = At(figure.Loose); WaterFx.Spawn(WaterFx.Kind.Cloth, new Vector3(k.x, shown.y, 0f), -side, k.y - shown.y); }
         Redraw(Time.deltaTime);
         float a = 1f - Mathf.Clamp01((t - (act ? FadeAt : SmallFadeAt)) / (act ? FadeSeconds : SmallFadeSeconds));
         if (!act && a < 1f)
@@ -405,7 +423,7 @@ public class CodeFigureView : MonoBehaviour
 
     void OnGUI()
     {
-        if (reporter != this) return;
+        if (!ShowCost || reporter != this) return;
         if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height * 0.014f) };
         GUI.Label(new Rect(Screen.width * 0.03f, Screen.height * 0.2f, Screen.width, Screen.height * 0.04f), report, label);
     }

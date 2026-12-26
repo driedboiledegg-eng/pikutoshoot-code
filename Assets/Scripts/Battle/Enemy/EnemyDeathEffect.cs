@@ -199,6 +199,16 @@ public class EnemyDeathEffect : MonoBehaviour
         return false;
     }
 
+    // ★ 2026-12-25 ボスの倒れる芝居の最中か（終わって、崩れて消えるまでの 0.6 秒も。浅瀬の弓長は、布が流れるのを見せるので 1.6 秒）
+    public static bool AnyActPlaying()
+    {
+        foreach (EnemyDeathEffect e in live) if (e != null && e.act != BossDeathAct.None && e.time < e.actLen + (e.drawnByCode ? 1.6f : 0.6f)) return true;
+        return false;
+    }
+
+    // ★ 2026-12-25 コードで描く敵：最後の矢は CodeFigureView が描くので、こちらの光は出さない
+    [System.NonSerialized] public bool drawnByCode;
+
     void OnDestroy()
     {
         foreach (Sprite sprite in createdSprites)
@@ -964,7 +974,8 @@ public class EnemyDeathEffect : MonoBehaviour
                 // 引き絞ったまま、腕がだんだん震える
                 shake = time > 0.7f && time < 1.3f ? Mathf.Lerp(0.004f, 0.016f, K(time, 0.7f, 1.3f)) : 0f;
                 eye = (time < 1.3f ? 0.8f + 0.2f * Mathf.Sin(time * 36f) : 0.6f) * (1f - K(time, 1.7f, 2.1f));
-                if (actGlow != null)
+                if (drawnByCode) { if (actGlow != null) actGlow.enabled = false; }
+                else if (actGlow != null)
                 {
                     // 矢じりの星：引くとちらつきながら灯り、放つとか細く昇って、弾けずに消える
                     Vector3 hand = actMainHand != null ? actMainHand.restPosition : weaponBasePos;
@@ -1631,6 +1642,8 @@ public class EnemyDeathEffect : MonoBehaviour
             Transform t = f.renderer.transform;
 
             // ★ Collapse：落ちる順番が来るまで、その場で小刻みに震えて待つ
+            bool stowed = f.isWeapon && !f.held && act != BossDeathAct.None;   // ★ 2026-12-25 手に持っていない物（奪った技など）は、落ちる時まで見せない（芝居の間、体に絵が浮いていた）
+            if (stowed) f.renderer.forceRenderingOff = time < f.delay;
             if (time < f.delay)
             {
                 // ★ 2026-11-18 芝居の間は UpdateAct が置く（ここでは震わせない）

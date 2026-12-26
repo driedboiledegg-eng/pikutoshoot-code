@@ -85,7 +85,7 @@ public static class BossMoves
                 b.pattern = BossMovement.Pattern.Skirmisher;
                 b.holdRange = 4.6f; b.holdSlack = 0.5f; b.strafeSpeed = 0.8f; b.strafeFlip = new Vector2(1.6f, 3f);
                 b.lungeInterval = 0f;
-                b.leapNear = 2.6f; b.leapHpStep = 0.06f; b.leapCooldown = 4f; b.leapSide = 3f; b.leapRecover = 0.7f;
+                b.leapNear = 2.6f; b.leapHpStep = 0.06f; b.leapCooldown = 4f; b.leapSide = 3f; b.leapRecover = 0.7f; b.sideMargin = 0.7f;
                 b.phase2Hp = 0.667f; b.phase2IntervalRate = 0.6f; b.phase2FireRate = 0.8f; b.phase2StrafeRate = 1.3f;   // ★ 2026-12-19 段階：2/3 で構え直し（前は半分）
                 b.phase2Aura = new Color(0.5f, 0.9f, 1f, 0.4f);
                 b.stage3Hp = 0.333f;   // 1/3 から二の矢（着地の後に 2 本）

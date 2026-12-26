@@ -292,6 +292,7 @@ public static class StageCinematics
     //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは、二つ名を読む時間と消える 0.6 秒の分だけ前より長い（2026-11-18）
     static bool bossBusy;
     public static bool BossBusy => bossBusy || bossWaiting > 0 || bossQueued > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
+    public static bool BossOnStage => bossBusy;   // ★ 2026-12-25 カメラがボスへ寄ってから戻るまで（ほかの敵を薄くする）
     static int bossQueued;               // ★ 2026-12-08 出たが、まだ波の旗を待っているボス（この間もボスの HP の板は出さない）
     static int bossWaiting;              // 順番を待っているボスの数
     static bool inChain;                 // カメラがまだ元に戻っていない（続けて見せている途中）

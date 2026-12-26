@@ -15,7 +15,7 @@ public class HeronFigure : BrushFigure
     static readonly Pose Plant = With(Stand, p => { p.fx = 9; p.nx = -7; p.fy = 0; p.hy = 38; return p; });
     static readonly Pose Aim0 = With(Stand, p => { p.fx = 13; p.nx = -12; p.fy = 0; p.hy = 36; p.lean = -.03; p.bx = 27; p.by = -1; p.dx = 22; p.dy = -1; p.ba = 0; p.open = 1; return p; });
     static readonly Pose Full = With(Aim0, p => { p.dx = -6; p.dy = 2; p.draw = 1; p.lean = -.08; p.light = 1; return p; });
-    static readonly Pose Air = With(Stand, p => { p.fx = 16; p.fy = 9; p.nx = -6; p.ny = 5; p.hy = 35; p.lean = .25; p.open = .12; p.jump = 12; p.bx = 14; p.by = -14; p.dx = -14; p.dy = -12; p.ba = -.6; return p; });
+    static readonly Pose Air = With(Stand, p => { p.fx = 16; p.fy = 9; p.nx = -6; p.ny = 5; p.hy = 35; p.lean = .25; p.open = .12; p.jump = 12; p.bx = 31; p.by = 10; p.dx = -25; p.dy = 9; p.ba = .1; p.open = 1; p.lean = .16; p.head = -.1; return p; });   // 外套を広げて跳ぶ
     static readonly Pose Kneel = With(Stand, p => { p.fx = 13; p.fy = 0; p.nx = -16; p.hy = 21; p.lean = .42; p.head = .3; p.bx = 16; p.by = -18; p.dx = 4; p.dy = -20; p.ba = -.5; p.open = .25; return p; });
     static readonly Pose Hurt = With(Plant, p => { p.lean = .5; p.hx = -3; p.dx = 6; p.dy = -12; p.hy = 36; return p; });
     static readonly Pose Fallen = With(Stand, p => { p.fx = 12; p.fy = 0; p.nx = -17; p.hy = 21; p.lean = .35; p.head = .35; p.bx = 14; p.by = -18; p.dx = 5; p.dy = -13; p.ba = -.4; p.open = .2; return p; });
@@ -64,17 +64,32 @@ public class HeronFigure : BrushFigure
         return p;
     }
 
+    // 構え直し：金茶の布を握ってうつむく → 顔を上げ、弓を大きく張る
+    static readonly Pose Grip = With(Stand, p => { p.hy = 35; p.lean = .3; p.head = .42; p.bx = 17; p.by = -17; p.dx = 15; p.dy = -9; p.ba = -.55; p.open = .22; p.drop = -1; return p; });   // drop -1：布を握って引いている
+
     public override Shot Motion(in Input i)
+    {
+        Shot o = Act(i);
+        if (i.awake && i.dead < 0) o.pose.light = 2;   // 2：弓の節に加えて、葉の留め具も光る
+        return o;
+    }
+    Shot Act(in Input i)
     {
         Shot o = new Shot { yaw = .61, pose = Stand };
         if (i.dead >= 0)
         {
             o.pose = Death(i.dead); o.speed = Quick;
             if (i.dead > .9 && i.dead < 1.45 && (int)(i.dead * 10) % 2 == 0) o.pose.dx += 1;   // 腕が震える
-            if (i.dead >= 1.6) o.pose.drop = 1;
+            if (i.dead >= 1.6) o.pose.drop = i.dead >= 2 ? 2 : 1;   // 2：金茶の布も落ちた
             return o;
         }
         if (i.entering) return Enter(i.enter);
+        if (i.grip >= 0)
+        {
+            if (i.grip < 1) { o.pose = Grip; o.speed = Normal; if (i.grip > .3 && (int)(i.grip * 16) % 2 == 0) o.pose.dy += 1; }   // 握った手が震える
+            else { o.pose = Spread; o.sway = i.grip < 1.12 ? 6 : 0; o.release = i.grip < 1.2 ? 1 : 0; o.speed = Snap; }
+            return o;
+        }
         if (i.leap) { o.pose = Air; o.sway = 3; o.speed = Quick; return o; }
         if (i.volley)   // 矢雨：弓の先で水面をなでる → 掲げて引く（節が 1 つずつ灯る）→ 放つ
         {
@@ -167,7 +182,7 @@ public class HeronFigure : BrushFigure
         Muzzle = !hold ? Off(sho, -10, -6) : Off(handB, Vec(Math.Cos(p.ba) * 13, -Math.Sin(p.ba) * 13).x, Vec(Math.Cos(p.ba) * 13, -Math.Sin(p.ba) * 13).y);
 
         // 背の弓・境の杭
-        if (!hold && p.drop < .02) { keep = true; BackBow(); keep = false; }
+        if (!hold && p.drop < .02) { keep = true; BackBow(p.light); keep = false; }
         // 背の杭：歴代の長が立てた境の杭。4 本は先代たちの物で、右ほど古い（苔・ひび・折れた先）。中央の 1 本だけ、新しい自分の杭
         double[] ages = { .3, 1, .5, .75, 0 };
         double[,] st = { { -7, 121, 2.5 }, { 25, 118, 2.9 }, { 0, 130, 2.9 }, { 17, 128, 3.1 }, { 8, 136, 3.5 } };
@@ -241,7 +256,7 @@ public class HeronFigure : BrushFigure
         if (!hold) Cloth(Aged, -20, 72, 24, 1.5, -5, 1, 2.6);
         Cloth(Aged, 22, 78, 22, 1.7, 7, 3, 2.6); Cloth(White, 13, 82, 30, 1.9, 6, 2); Cloth(Aged, 8, 50, 19, 1.5, 10, 4, 2.5);
         Cloth(Aged, -10, 78, 22, 1.7, -4, 5, 2.4); Cloth(White, -8, 78, 40, 2, -1, 6, 2.6); Cloth(White, -7, 80, 28, 2.2, -1.5, 7, 3.1);
-        knots = 0; torn = false; Cloth(Gold, -4, 80, 33, 1.9, 2, 8, 2.8); torn = true;   // ただ 1 人通した人の布。結び目が無く、裂けていない
+        Loose = T(-4, 80); knots = 0; torn = false; if (p.drop < 1.5 && p.drop > -.5) Cloth(Gold, -4, 80, 33, 1.9, 2, 8, 2.8); torn = true;   // ただ 1 人通した人の布。結び目が無く、裂けていない
         keep = false;
 
         // 弦を引く腕の袖
@@ -262,6 +277,12 @@ public class HeronFigure : BrushFigure
         keep = true;   // 葉の留め具
         P cl = Off(chest, 0, 1);
         Area(Leaf, (x, y) => Math.Abs(x + .5 - cl.x) < .6 ? .6 : x < cl.x ? 3 - ((y - x) % 3 == 0 ? 1 : 0) : 2 - ((y + x) % 3 == 0 ? 1 : 0), Off(cl, 0, 2.6), Off(cl, -2, 4.4), Off(cl, -4.2, 3), Off(cl, -4, 0), Off(cl, 0, -5), Off(cl, 4, 0), Off(cl, 4.2, 3), Off(cl, 2, 4.4));
+        if (p.light > 1.5)   // 構え直した後：葉脈が光る
+        {
+            int lx = Round(cl.x), ly = Round(cl.y); Rgb core = new Rgb(232, 252, 250), rim = new Rgb(128, 196, 206);
+            for (int k = -3; k <= 4; k++) Put(lx, ly + k, k > -2 && k < 3 ? core : rim);
+            foreach (int k in new[] { -1, 1 }) { Put(lx + k, ly, core); Put(lx + k * 2, ly - 1, rim); Put(lx + k * 3, ly - 2, rim); Put(lx + k, ly + 2, rim); }
+        }
         keep = false;
 
         if (hold)
@@ -275,6 +296,15 @@ public class HeronFigure : BrushFigure
             Wrist(handB, Off(sho, 0, -4));
             keep = true; DrawBow(p, handB, handD, Vec); keep = false; Hand(handB);
             if (p.drop < .02) { Wrist(handD, Off(sho, 24, 2)); Hand(handD); if (release > .3) for (int k = -1; k < 2; k++) Strand(handD, Off(handD, 3.5, 1.5 + k * 1.8), 0, .6, .5, Skin, 3); }
+        }
+        if (p.drop < -.5)   // 金茶の布を握る：結び目から手までぴんと張り、握った先が垂れる
+        {
+            keep = true; torn = false; knots = 0;
+            Strip(Gold, 2, 3, 8, Loose, Lerp(Loose, handD, .5), handD);
+            Strip(Gold, 2.2, 2.6, 9, handD, Off(handD, 1, -8), Off(handD, 3 - sway * .3, -17));
+            torn = true;
+            Area(Skin, (x, y) => (y & 1) == 0 ? 3 : 1.6, Off(handD, -3.4, 2), Off(handD, 1, 3.2), Off(handD, 3.4, 1), Off(handD, 3, -2.8), Off(handD, -2.4, -3));
+            keep = false;
         }
         Outline();
     }
@@ -315,7 +345,22 @@ public class HeronFigure : BrushFigure
         foreach (double s in new[] { -.55, -.12, .12, .5 })
             for (int k = 0; k < 3; k++) { P a = B(s + k * .035), b = B(s + k * .035 + .03); double dx = b.x - a.x, dy = b.y - a.y, d = Math.Max(.1, Math.Sqrt(dx * dx + dy * dy)); Strand(new P(a.x - dy / d * 2.4, a.y + dx / d * 2.4), new P(a.x + dy / d * 2.4, a.y - dx / d * 2.4), 0, .6, .6, Wood, k == 1 ? 3 : 1.6); }
     }
-    void BackBow() => Limbs(s => Along((s + 1) / 2, T(22, 62), T(28, 84), T(33, 102), T(31, 119), T(20, 134)), 0);
+    void BackBow(double light)
+    {
+        P B(double s) => Along((s + 1) / 2, T(22, 62), T(28, 84), T(33, 102), T(31, 119), T(20, 134));
+        Limbs(B, 0);
+        if (light > 1) Lights(B, light);
+    }
+    // 弓の節の光（light × 7 個まで、下から順に）
+    void Lights(Func<double, P> B, double light)
+    {
+        for (int i = 0; i < Nodes.Length; i++)
+        {
+            if (light * 7 <= i + .5) continue;
+            P s = B(Nodes[i]); int x = Round(s.x), y = Round(s.y); Rgb rim = new Rgb(128, 196, 206);
+            Put(x, y, new Rgb(232, 252, 250)); Put(x + 1, y, rim); Put(x - 1, y, rim); Put(x, y + 1, rim); Put(x, y - 1, rim);
+        }
+    }
 
     void DrawBow(in Pose p, P handB, P handD, Func<double, double, P> vec)
     {
@@ -326,12 +371,7 @@ public class HeronFigure : BrushFigure
         P mid = grip ? handD : Lerp(t0, t1, .5);
         Strand(t0, mid, 0, .5, .5, Branch, 1); Strand(mid, t1, 0, .5, .5, Branch, 1);
         Limbs(Bp, pull);
-        for (int i = 0; i < Nodes.Length; i++)
-        {
-            if (p.light * 7 <= i + .5) continue;
-            P s = Bp(Nodes[i]); int x = Round(s.x), y = Round(s.y); Rgb rim = new Rgb(128, 196, 206);
-            Put(x, y, new Rgb(232, 252, 250)); Put(x + 1, y, rim); Put(x - 1, y, rim); Put(x, y + 1, rim); Put(x, y - 1, rim);
-        }
+        Lights(Bp, p.light);
         if (p.draw > .15)
         {
             P f = vec(ca * 11, -sa * 11), e = Off(handB, f.x, f.y);

@@ -63,6 +63,11 @@ public class BoundaryCircleFx : MonoBehaviour
     public void Pulse(float power = 1f) { flash = Mathf.Max(flash, power); if (power > 0.4f) wave = 0f; next = 0f; }
     public void Settle() { if (idle <= 0f) idle = 0.0001f; }   // 放った後：明るい所が減って残る
     public void Close() { if (closeAt < 0f) closeAt = t; }
+    // ★ 2026-12-25 使い手が跳んだ：陣はその場に残って、ほどける
+    public static void Leave(Transform who)
+    {
+        foreach (BoundaryCircleFx f in FindObjectsByType<BoundaryCircleFx>(FindObjectsSortMode.None)) if (f.follow == who) { f.follow = null; f.Close(); }
+    }
     static Vector3 PegAt(int i) { float a = (i + 0.5f) / P * Mathf.PI * 2f; return new Vector3(Mathf.Sin(a), Mathf.Cos(a) * Depth, 0f); }   // 真上は体に隠れるので半分ずらす
 
     float Closing => closeAt >= 0f ? Mathf.Clamp01((t - closeAt) / 0.4f) : 0f;

@@ -873,7 +873,7 @@ public class EnemyVisualController : MonoBehaviour
         else if (partRenderers != null) effect.AddParts(partRenderers);
 
         CodeFigureView figure = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-24 コードで描く敵の試し
-        if (figure != null) figure.OnBossDeath();
+        if (figure != null) { figure.OnBossDeath(); effect.drawnByCode = true; }
 
         bodies.Remove(mainBody);
         mainBody = null;

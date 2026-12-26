@@ -392,6 +392,8 @@ public partial class BossMovement : MonoBehaviour
     IEnumerator Phase2Act(bool strong = false)
     {
         busy = true;
+        CodeFigureView figure = pattern == Pattern.Skirmisher ? CodeFigureView.For(enemy) : null;
+        if (figure != null) { yield return Regrip(figure); yield break; }
         Sound.Play(Sound.EnemySkill, 0.9f);
         if (strong) Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 1f, null, 0f);
         if (visual != null) visual.Flash(strong ? 0.5f : 0.35f);
@@ -461,13 +463,15 @@ public partial class BossMovement : MonoBehaviour
     }
 
     // 画面の内側に収める（端から margin だけ内側）
-    static Vector3 ClampToView(Vector3 pos, float margin = 0.7f)
+    [HideInInspector] public float sideMargin = 0f;   // 左右だけ、さらに内側へ（足元の陣が画面の端で切れないように）
+    Vector3 ClampToView(Vector3 pos, float margin = 0.7f)
     {
         Camera cam = Camera.main;
         if (cam == null || !cam.orthographic) return pos;
         Vector3 c = cam.transform.position;
         float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
-        pos.x = Mathf.Clamp(pos.x, c.x - halfW + margin, c.x + halfW - margin);
+        float mx = Mathf.Min(margin + sideMargin, halfW * 0.8f);
+        pos.x = Mathf.Clamp(pos.x, c.x - halfW + mx, c.x + halfW - mx);
         pos.y = Mathf.Clamp(pos.y, c.y - halfH + margin, c.y + halfH - margin);
         return pos;
     }

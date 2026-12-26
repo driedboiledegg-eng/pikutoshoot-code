@@ -59,6 +59,7 @@ public abstract class CodeFigure
         public double puff, sincePuff;                  // ほおをふくらませるスキル：ふくらみ（0〜1）・吐いてからの秒
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
+        public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
     // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）
@@ -161,6 +162,7 @@ public abstract class CodeFigure
     // ─── 描いた後に使う位置（絵の左上からのドット）───
     public P Eye { get; protected set; }
     public P Eye2 { get; protected set; }
+    public P Loose { get; protected set; }    // ★ 2026-12-25 倒れる時に落ちる布の結び目（浅瀬の弓長）
     public P Muzzle { get; protected set; }   // ★ 2026-12-25 弾が出る所（矢の先・杖の先。構えていない時は弓を持つ手）
 
     public struct P { public double x, y, z; public P(double x, double y, double z = 0) { this.x = x; this.y = y; this.z = z; } }
