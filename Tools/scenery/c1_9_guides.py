@@ -79,7 +79,7 @@ def post(k):                                                                 # è
     v=V(70,120,k,32,96,-16);v.rod((0,0,0),(0,0,72),3.4,2.8,LOG);v.rod((-3,-1,64),(20,-3,66),2,1.7,LOG);v.rod((0,-1,52),(13,-2,65),1.5,col=LOG);v.rod((17,-3,65),(17,-3,56),.6,col=DARK);lantern(v,17,-3,43);v.rod((0,0,36),(0,0,42),4.2,4.2,ROPE,False)
     for i in range(7):a=i*.9;v.egg((math.cos(a)*7,math.sin(a)*6,2),(4.6,4,3.4),STONE*(.84+.04*i),1,i)
     return v
-JOBS=dict(road_big=(lambda:[cart(4),gate(4)],2,1,1536,1024,.92),road_props=(lambda:[sign(6),bridge(6),bundle(6),toys(6),cairn(6),post(6)],3,2,1536,1024,.72))
+JOBS=dict(road_big=(lambda:[cart(4),gate(4)],2,1,1536,1024,.80),road_props=(lambda:[sign(6),bridge(6),bundle(6),toys(6),cairn(6),post(6)],3,2,1536,1024,.72))
 def job(n):f,c_,r,w,h,z=JOBS[n];G.sheet(f(),c_,r,w,h,z,n)
 if __name__=='__main__':
     from multiprocessing import Pool
