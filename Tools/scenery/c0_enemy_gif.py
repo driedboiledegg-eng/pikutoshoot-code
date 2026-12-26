@@ -10,7 +10,7 @@ def over(im,a,x,y):
     if X1>X0 and Y1>Y_:s=a[Y_-y:Y1-y,X0-x:X1-x];m=s[...,3]>110;im[Y_:Y1,X0:X1][m]=s[m][:,:3]
 def shadow(im,x,y,w):m=np.hypot((xx-x)/w,(yy-y)/(w*.36))<1;im[m]*=.58
 s=np.array(Image.fromarray(np.clip(slime(1),0,255).astype('uint8')).resize((28*K,int(slime(1).shape[0]*K)),0)).astype(float)
-# 種類・歩き終わりの足元（見本の画面の座標）・向き（1＝左向き）
+# 種類（0 名もなき民・1 弓・2 槍）・歩き終わりの足元（見本の画面の座標）・向き（1＝左向き）
 E=[(0,140,240,1),(1,52,252,-1),(2,178,304,1)];L={k:np.loadtxt(f'{D}/{k}.txt') for k in range(3)}
 fr=[];still={}
 for n in range(0,270,2):
