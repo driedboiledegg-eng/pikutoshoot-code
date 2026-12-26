@@ -12,7 +12,7 @@
 | 面 | ステージ | 地面の層 | 地上物の組 | 置く確率 | 置き物 |
 |---|---|---|---|---|---|
 | 1 | 砂浜 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage01/strip.png`） | 絵の中 | — | 絵の中 |
-| 2 | 荒れた森 | Ground_C1_Wild | Objects_C1_Wild | 30% | — |
+| 2 | 荒れた森 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage02/strip.png`） | 絵の中 | — | 絵の中 |
 | 3 | けもの道 | Ground_C1_Wild | Objects_C1_Wild | 30% | — |
 | 4 | 村の大門 | Ground_C1_Gate | Objects_C1_Gate | 18% | gate_00・palisade_straight_00・palisade_straight_00・watchtower_00・brazier_00・brazier_00 |
 | 5 | 村の畑 | Ground_C1_Farm | Objects_C1_Farm | 6% | farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・scarecrow_00・haystack_00・scarecrow_00 |
