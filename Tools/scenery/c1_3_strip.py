@@ -1,6 +1,6 @@
 # 1 章 3 面「けもの道」の背景：幅 20×長さ 48 ユニット（640×1536）を 1 枚。上下がつながる
 #   2 面（c1_2_strip.py）と同じ描き方。道を細く曲げ、低い草の空き地と深い茂みにし、獣の跡（爪・足跡・抜け道）を足す
-#   使い方：python3 c1_3_strip.py [出力フォルダー]（見本の間は、無ければ ArtSource/work/c1_3/）
+#   使い方：python3 c1_3_strip.py [出力フォルダー]（無ければ Assets/Resources/Scenery/C1_Stage03/）
 import os,sys,math,uuid,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -8,7 +8,7 @@ import c0_seal as s,land,softtree as T_
 from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from land import ss
 from c_ground import R
-OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'ArtSource/work/c1_3/';os.makedirs(OUT,exist_ok=True)
+OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage03/';os.makedirs(OUT,exist_ok=True)
 START=368;T=2*math.pi/H;U=X-OX
 s.MOON=np.array([1.17,1.09,.90]);s.AMB=np.array([.36,.43,.46])      # 午前の森：日は暖かく、木陰は青緑
 rs=np.random.RandomState(5)
@@ -167,3 +167,7 @@ a=(out[...,:3]@L3)/255;print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[
 I=Image.fromarray(np.vstack([out,out])[...,:3].astype('uint8'));c=Image.new('RGB',(1420,970));c.paste(I.crop((0,0,W,H)).resize((400,960)),(0,0))
 for i,y in enumerate((700,250)):c.paste(I.crop((OX,y,OX+224,y+430)).resize((500,960),0),(408+i*506,0))
 c.save(R+'ArtSource/work/c1_3/view.png')
+if len(sys.argv)<2:
+    SC=R+'Assets/Resources/Scenery/'
+    for p,q in((OUT[:-1]+'.meta','C1_Stage01.meta'),(OUT+'strip.png.meta','C1_Stage01/strip.png.meta'),(OUT+'layout.txt.meta','C1_Stage01/layout.txt.meta')):
+        if not os.path.exists(p):open(p,'w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+open(SC+q).read().split('\n',2)[2])
