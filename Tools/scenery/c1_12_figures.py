@@ -3,7 +3,7 @@
 import math,os,numpy as np
 from PIL import Image
 from c1_8_figures import G,V,P,bend,skirt,hand,WOOD,DARK,LINEN,ROPE,STONE,BLACK
-BONE=np.array([196,186,160.]);FUR=np.array([104,102,112.]);BLANKET=np.array([112,96,84.]);PATCH=np.array([78,88,108.]);HORN=np.array([92,78,72.]);HIDE=np.array([122,84,54.]);COVER=np.array([74,92,48.]);PAGE=np.array([200,186,150.]);EYE=np.array([190,214,220.]);CROW=np.array([70,72,90.])
+BONE=np.array([196,186,160.]);FUR=np.array([104,102,112.]);BLANKET=np.array([134,116,100.]);PATCH=np.array([78,88,108.]);HORN=np.array([92,78,72.]);HIDE=np.array([122,84,54.]);COVER=np.array([74,92,48.]);PAGE=np.array([200,186,150.]);EYE=np.array([190,214,220.]);CROW=np.array([70,72,90.])
 def book(v,p,open_=False):                                                         # 獣使いの手引書（落とす武器。手に持つのはこれだけ）
     x,y,z=p
     if open_:
@@ -15,51 +15,51 @@ def head(v,x,y,z,s,col,up=0,open_=False):                                       
     v.egg((x,y,z),(11*s,10*s,9*s),col,None,1);v.rod((x-4*s,y-6*s,z),(x-16*s,y-14*s,z-4*s+up),5.5*s,3.4*s,col*1.15)
     for e in(-1,1):v.rod((x+e*5*s,y,z+6*s),(x+e*8*s+3,y+2,z+16*s),3*s,.8,col*.9)
     if open_:v.rod((x-4*s,y-8*s,z-6*s),(x-13*s,y-14*s,z-13*s+up),3*s,1.8*s,col);v.egg((x-5*s,y-9*s,z+3*s),(2.2*s,1.4,2*s),EYE,None,2)
-def pack(k,wake=0):                                                                # A 毛布と群れ：小さな毛布の子の後ろに、獣が溶け合った大きな影
-    v=V(200,190,k,88,164,0);h=22 if wake else 0
-    q=np.random.RandomState(4)
-    for i in range(46):                                                           # 弓なりの毛の背。右奥へ引く
-        a=i/45;x=-20+a*78;top=(96+h)*math.sin(.5+a*2.3)+8;v.rod((x*.75+4,14,top),(x*1.12+q.rand()*8,10-20*q.rand(),2),5.5,3,FUR*(.75+.14*(i%4)),False)
-        if i%2:v.rod((x*.75+4,14,top),(x*.75+18,16,top+10+h*.3),3,.8,FUR*1.25)
-    if wake:head(v,-6,-6,112,1.35,FUR*1.25,4,True);head(v,40,-4,92,1.15,FUR*1.15,6,True);head(v,62,-12,54,1,FUR*1.3,6,True);head(v,-40,-10,74,.95,FUR*1.2,8,True)
-    else:head(v,24,0,98,1.1,FUR*1.2);head(v,52,-6,64,.95,FUR*1.25);head(v,34,-18,34,.8,FUR*1.3)
-    skirt(v,52,2,12,21,BLANKET,26,-22,4,sd=2,w=3);v.egg((-22,-12,58),(14,12,13),BLANKET*1.05,None,1);v.egg((-26,-21,54),(8,5,9),BLACK,None,2);v.quad((-14,-22,40),(-3,-20,40),(-2,-23,26),(-13,-25,26),PATCH,(0,-1,.2))
-    horns(v,-23,-12,66,34 if wake else 13)
-    for i in range(5):v.rod((-34+i*7,-24,8),(-38+i*7,-30,1),3.4,2.6,FUR)             # 裾からのぞく獣の足
-    if wake:bend(v,(-32,-16,46),(-56,-24,52),(-62,-30,40),2.6,2,DARK);book(v,(-62,-32,44),True)
-    else:bend(v,(-32,-16,42),(-46,-26,32),(-44,-32,28),2.6,2,DARK);book(v,(-46,-33,26))
-    return v
-def pipes(k,wake=0):                                                               # B 骨の笛：体が丸ごと笛。長さの違う中空の骨が並び、頭は無く角だけ
-    v=V(200,190,k,92,164,0);q=np.random.RandomState(6)
-    skirt(v,60,2,18,36,HIDE*.62,34,2,26,sd=3,w=3.2)
-    for i in range(15):
-        a=i/14;x=-30+a*62;l=34+62*math.sin(.35+a*2.1)+(q.rand()*8);t=(a-.5)*(46 if wake else 10);z0=46-8*abs(a-.5);y=6-10*math.sin(a*3.14)
-        p=np.array((x+t,y,z0+l));v.rod((x*.55,y,z0-12),p,3.6,4.6,BONE*(.82+.09*(i%3)));v.egg(p+(0,-1,1),(3.6,3,2),BLACK,None,i);v.egg((x*.8+t*.5,y-4.6,z0+l*.5),(1.6,1.2,2.6),BLACK,None,i)
-    for i in range(6):                                                            # あばら。目覚めると開く
-        z=70-i*7;w=22-i;o=14 if wake else 0
-        for s in(-1,1):bend(v,(s*4-2,-6,z),(s*(w+o)-2,-18-o*.3,z-3),(s*(6+o*1.5)-3,-28,z-9),2.2,1.3,BONE*1.05)
-    v.egg((-2,-10,56),(10,5,14),BLACK if not wake else EYE*.8,None,4);horns(v,-4,-2,104 if not wake else 112,28 if not wake else 50,4)
-    bend(v,(-22,-6,70),(-50,-16,56),(-46,-30,36),3,2.2,DARK);book(v,(-48,-32,34),bool(wake));bend(v,(22,-6,70),(48,-12,50 if not wake else 88),(46,-22,18 if not wake else 116),3,2.2,DARK)
-    if not wake:hand(v,(46,-22,18),(2,-3,-13),DARK*.9)
-    return v
-def murder(k,wake=0):                                                              # C 鴉の止まり木：枯れ木の体に鴉が群がって外套になる。目覚めると一斉に飛び立ち、角と黒い芯が残る
-    v=V(200,190,k,92,164,0);q=np.random.RandomState(9)
-    for i in range(12):a=i*.5236;c,s=math.cos(a),math.sin(a);bend(v,(c*6,s*5,104),(c*8,s*7,50),(c*24+max(0,c)*14,s*18,1),3.4,2.2,DARK*(.7+.12*(i%3)))
-    v.egg((-3,-3,116),(9,8,14),BLACK,None,1);horns(v,-3,-2,124,24 if not wake else 44,3.4)
-    n=70
-    for i in range(n):
-        a=q.rand()*6.28;t=q.rand();c,s=math.cos(a),math.sin(a);z=16+t*92;r=(12+(1-t)*24)*(1 if not wake else 1.3+q.rand()*.75);x,y=c*r+(1-t)*max(0,c)*16,s*r*.62
-        if wake:
-            if i%2:continue
-            z+=q.rand()*24-6
-            for e in(-1,1):v.quad((x,y,z),(x+e*13,y,z+8),(x+e*11,y-2,z+1),(x+e*2,y-3,z-3),CROW*(.9+.2*(i%3)),(0,-1,.6))
-            v.rod((x+4,y,z-3),(x-6,y-3,z+1),2.4,1.2,CROW)
-        else:v.rod((x,y,z+5),(x+c*5,y+s*3-1,z-10),4.4,1.4,CROW*(.8+.2*(i%4)));v.egg((x-1,y-2,z+6),(3,3,3),CROW*1.2,None,i);v.rod((x-2,y-4,z+6),(x-6,y-6,z+4),1.2,.5,STONE*.7)
-    bend(v,(-8,-4,96),(-44,-14,78),(-50,-28,46),2.6,1.9,DARK);book(v,(-50,-30,42),bool(wake));bend(v,(8,-4,96),(42,-8,76 if not wake else 116),(48,-18,30 if not wake else 140),2.6,1.7,DARK)
-    if not wake:hand(v,(48,-18,30),(2,-3,-13),DARK*.9)
-    return v
+LEAF=np.array([96,116,70.]);BARK=np.array([140,108,74.]);PETAL=np.array([206,204,190.]);WOLF=np.array([132,128,130.])
+def flute(v,a,b):v.rod(a,b,2.3,1.9,BONE);[v.egg(tuple(np.array(a)+(np.array(b)-a)*t+(0,-2.2,0)),(1,.8,1),BLACK,None,1) for t in(.35,.5,.65,.8)]   # 首からさげた木と骨の笛（獣使いの笛＝奪うスキル）
+def youth(v,x=0,wide=0,hood=True):                                                # 細身の青年。毛布の外套で顔・肌・足は見せない。wide＝両腕を広げて道をふさぐ
+    skirt(v,86,2,9,23,BLANKET,30,x-2,16,sd=2,w=3);skirt(v,96,56,8,18,BLANKET*1.1,24,x-2,0,sd=5,w=2.6);v.quad((x-2,-17,40),(x+11,-16,40),(x+12,-19,24),(x-1,-20,24),PATCH,(0,-1,.2))
+    if hood:v.egg((x-3,0,108),(12,11,13),BLANKET*1.08,None,1);v.egg((x-7,-9,106),(7.5,4,9),BLACK,None,2)
+    if wide:
+        for s in(-1,1):
+            e=(x+s*46,-12,104);bend(v,(x+s*8,-4,92),(x+s*28,-10,98),e,3.4,2.2,LINEN*.8)
+            for i in range(16):a=i/15;v.rod((x+s*(8+38*a),-3-8*a,92+12*a),(x+s*(18+36*a),4-6*a,5+30*a+5*math.sin(a*11)),2.4,3,BLANKET*(.8+.1*(i%3)),False)
+        return (x-46,-13,104),(x+46,-13,104)
+    bend(v,(x-9,-5,90),(x-24,-16,72),(x-22,-24,54),3.2,2.2,LINEN*.8);bend(v,(x+9,-5,90),(x+16,-18,74),(x+2,-22,78),3.2,2.2,LINEN*.8);return (x-22,-26,50),(x+2,-22,78)
+def mask(k,wake=0):                                                                # A 怪物ごっこの面：子どもたちが木の皮と枝で作った面。目覚めると半分割れ、片方だけ本物の角
+    v=V(200,190,k,96,164,0);l,r=youth(v,0,wake);q=np.random.RandomState(3)
+    for i in range(20):a=i*.314;d=17+q.rand()*8;v.rod((-4+math.cos(a)*10,-3,110+math.sin(a)*11),(-4+math.cos(a)*d,-1,110+math.sin(a)*d*1.05),2.8,.9,(LEAF if i%3 else BARK*.8))
+    v.egg((-7,-10,109),(12,3.5,14),BARK,None,1)
+    for x in(-12,-3):v.egg((x,-14,112),(2.6,1.2,3.2),BLACK,None,2)
+    for i in range(4):v.rod((-13+i*4,-14,101+(i%2)*2),(-10+i*4,-14,101+((i+1)%2)*2),.9,.9,BLACK)
+    bend(v,(-13,-6,121),(-20,-6,134),(-14,-7,146),2.2,1.2,BARK*.8)
+    if wake:v.egg((1,-13,110),(7,2.5,13),BLACK,None,3);v.egg((-1,-16,112),(2,1,2.4),EYE,None,4);bend(v,(4,-4,120),(28,-4,142),(18,-6,174),4.4,.9,HORN)
+    else:bend(v,(3,-6,121),(14,-6,130),(13,-7,142),2.2,1.2,BARK*.8)
+    flute(v,(-8,-20,84),(10,-22,72));book(v,l,bool(wake));return v
+def nest(k,wake=0):                                                                # B 花と鳥の角：片方だけの枝のような角に鳥の巣と花。目覚めると鳥を逃がし、花が散り、角だけが大きくなる
+    v=V(200,190,k,92,164,0);l,r=youth(v,0,wake);n=1.55 if wake else 1
+    bend(v,(4,-2,118),(16*n,-2,118+16*n),(12*n,-3,118+34*n),3.8,1.4,HORN*1.1)
+    for a,b,c,d in((14,11,29,17),(16,20,30,33),(14,27,0,40)):v.rod((a*n,-3,118+b*n),(c*n,-4,118+d*n),2.4,.9,HORN*1.1)
+    v.rod((-11,-3,118),(-14,-4,125),2.6,1.2,HORN*1.1);q=np.random.RandomState(7)
+    if not wake:v.egg((20,-4,137),(8,6,4),DARK*1.1,None,1);v.egg((20,-6,142),(4,4,4),LINEN,None,2);v.rod((17,-9,142),(13,-10,141),1,.5,DARK)
+    for i in range(18):
+        a=q.rand()*6.28;p=(math.cos(a)*(13 if not wake else 34+q.rand()*46),-8-q.rand()*8,(92+q.rand()*8) if not wake else 30+q.rand()*120);v.egg(p,(2.2,1.5,2.2),PETAL if i%3 else LEAF*1.2,None,i)
+    if wake:
+        for x,z in((-34,140),(-56,156),(-18,162)):
+            for e in(-1,1):v.quad((x,-6,z),(x+e*10,-6,z+7),(x+e*8,-8,z+1),(x+e*2,-9,z-2),LINEN,(0,-1,.6))
+    else:v.egg((15,-22,7),(6,5,6),BARK,None,5);[v.rod((13+i*4,-22,11),(12+i*5,-21,20),1.4,.8,BARK) for i in(0,1)]
+    flute(v,(-8,-20,84),(10,-22,72));book(v,l,bool(wake));return v
+def wolf(k,wake=0):                                                                # C 老いた狼と二人：1 枚の毛布を分け合う。目覚めると狼が吠え、青年は前へ出て両腕を広げる
+    v=V(200,190,k,84,164,0);x=32 if not wake else 34
+    for i in range(24):a=i/23;v.rod((x-24+a*52,14,58+18*math.sin(a*2.6)),(x-26+a*60,4,20),5,4,WOLF*(.8+.09*(i%3)),False)
+    for i,q in enumerate((-20,-12,24,32)):v.rod((x+q,2,34),(x+q-3,-6,2),5,3.6,WOLF*(.85+.08*(i%2)))
+    bend(v,(x-20,8,66),(x-20,0,88),(x-22,-4,100 if not wake else 118),12,9,WOLF)
+    head(v,x-24,-6,104 if not wake else 126,1.15,WOLF*1.12,16 if wake else -4,bool(wake));bend(v,(x+28,14,60),(x+38,14,40),(x+40,8,14),6,2,WOLF)
+    l,r=youth(v,-16,wake);horns(v,-19,-2,117,12 if not wake else 40,2.8);flute(v,(-24,-20,84),(-6,-22,72));book(v,l,bool(wake));return v
+def one(a):return a[0](5,a[1])
 if __name__=='__main__':
-    R=G.M.R;G.M.sheet([f(5,w) for w in(0,1) for f in(pack,pipes,murder)],3,2,1536,1024,.62,'tamer');os.replace(R+'ArtSource/raw/ch1/pose/tamer_guide.png',P+'tamer_guide.png')
+    from multiprocessing import get_context;Pool=get_context('fork').Pool
+    R=G.M.R;G.M.sheet(Pool(6).map(one,[(f,w) for w in(0,1) for f in(mask,nest,wolf)]),3,2,1536,1024,.62,'tamer');os.replace(R+'ArtSource/raw/ch1/pose/tamer_guide.png',P+'tamer_guide.png')
     o=Image.new('RGB',(1536,1024),(74,68,96));a=Image.open(P+'../chief_pair_final.png').convert('RGB');w,h=a.size;a=a.crop((0,0,w//2,int(h*.44)));z=min(620/a.width,560/a.height);a=a.resize((round(a.width*z),round(a.height*z)),Image.LANCZOS)
     b=Image.open(P+'../gatekeeper_stand.png').convert('RGB');b=b.resize((round(b.width*470/b.height),470),Image.LANCZOS)
     for im,at in((a,(10,10)),(b,(150,545))):q=np.array(im).astype(int);m=(np.minimum(q[...,0],q[...,2])-q[...,1])<70;o.paste(im,at,Image.fromarray((m*255).astype('uint8')))
