@@ -35,19 +35,26 @@ def crown(sd,c,flat=.80,hue=None,low=0.):                            # 葉の屋
     M=H>-1e8;dx,dy=x_/c,y_/c;nx,ny=NX*.50+dx*.52,NY*.56+dy*.52;nz=np.sqrt(np.clip(1-nx**2-ny**2,.02,1));L=np.clip(-.50*nx-.58*ny+.62*nz,0,1);Hf=np.where(M,H,np.where(M,H,0).min());occ=np.clip((nd.gaussian_filter(Hf,c*.075+1.2)-Hf)*.075,0,.42)*M
     L=np.clip(.04+.90*L+noise(q,S,S,2.4,2.8)*.045-occ-low*.18-.16*np.clip(dy,0,1),0.02,1);L=nd.gaussian_filter(np.where(M,L,.1),.8);A=np.zeros((S,S,4));A[M]=np.c_[ramp(pal,L[M]-.10),np.full(M.sum(),255.)];leaves(A,L,M,pal,q)
     return A,o,o+c*flat*.85
+def _h(i,j,sd):v=np.sin(i*127.1+j*311.7+sd*74.7)*43758.5453;return v-np.floor(v)
+def bark(w,t,r,sd,n=None):                                           # 樹皮：形のある割れ目。w＝幅の位置（-1〜1）、t＝長さの位置。明るさの増減を返す
+    n=n or max(4,round(r*.44));s=(np.arcsin(np.clip(w,-1,1))/math.pi+.5)*n+.30*np.sin(t*.10+sd)+.16*np.sin(t*.27+sd*2.3+w*2);i=np.floor(s);f=s-i      # 縦の盛り上がり（丸いので端ほど細い）
+    l=11+10*_h(i,0,sd);k=t/l+_h(i,1,sd)*3+f*.35;j=np.floor(k);g=(k-j)*l;c=_h(i,j,sd)                                                          # 盛り上がりは、所々で横に割れて板になる
+    d=(c-.5)*.14+np.where(f<.52,.10,-.05);d=np.where(f>.80,-.15,d);d=np.where(f<.20,-.34,d);cut=(c>.30)&(f>=.20);d=np.where(cut&(g<1.1),-.27,d);return np.where(cut&(g>=1.1)&(g<2.2),d+.10,d)
+def tone(L,n=7):return (np.floor(np.clip(L,0,.999)*n)+.5)/n           # 段の色：ぼかさない
 def _tube(A,P,r0,r1,q,lt=0.):                                        # 丸い木：根・枝。丸みの陰だけ（縁は描かない）
     P=np.array(P,float);D=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];n=int(D[-1]*1.5)+2;t=np.linspace(0,D[-1],n);h,w=A.shape[:2]
-    for a,b,f in zip(np.interp(t,D,P[:,0]),np.interp(t,D,P[:,1]),t/D[-1]):
+    px,py=np.interp(t,D,P[:,0]),np.interp(t,D,P[:,1]);tx,ty=np.gradient(px),np.gradient(py);tn=np.hypot(tx,ty)+1e-6;tx,ty=tx/tn,ty/tn;sd=r0*3.7+P[-1][0]
+    for a,b,f,ux,uy in zip(px,py,t/D[-1],tx,ty):
         r=max(.7,r0+(r1-r0)*f);y0,y1,x0,x1=max(0,int(b-r)),min(h,int(b+r)+2),max(0,int(a-r)),min(w,int(a+r)+2)
         if y1<=y0 or x1<=x0:continue
-        Y,X=np.mgrid[y0:y1,x0:x1]+.5;u,v=(X-a)/r,(Y-b)/r;m=u*u+v*v<1;L=.50-.22*u-.34*v+lt+.07*np.sin(D[-1]*f*.9+u*3);A[y0:y1,x0:x1][m]=np.c_[ramp(WOOD,L[m]),np.full(m.sum(),255.)]
+        Y,X=np.mgrid[y0:y1,x0:x1]+.5;u,v=(X-a)/r,(Y-b)/r;m=u*u+v*v<1;ac=np.clip(-u*uy+v*ux,-1,1);L=.52-.20*u-.36*v+lt+(bark(ac,np.full(u.shape,f*D[-1]),r,sd,3)*.8 if r>2 else 0);L=np.where((v>.45)&(u*u+v*v>.55),L-.16,L);L=tone(L);A[y0:y1,x0:x1][m]=np.c_[ramp(WOOD,L[m]),np.full(m.sum(),255.)]
 def trunk(sd,r,h,claw=0,snag=False):
     q=np.random.RandomState(sd);W=int(r*9)+20;H=int(h+r*3.4)+18;A=np.zeros((H,W,4));x0=W/2;y0=int(h)+8;lean=(q.rand()-.5)*.12
     for a in sorted([v+(q.rand()-.5)*.3 for v in(-.15,.45,1.0,1.6,2.2,2.75,3.3)],key=math.sin):
         l=r*(2.0+q.rand()*1.5);c,s=math.cos(a),math.sin(a);b=a+(q.rand()-.5)*.7;_tube(A,[(x0+c*r*.35,y0-r*1.2),(x0+c*r*1.0,y0-r*.25+s*r*.30),(x0+c*r*.95+math.cos(b)*l*.45,y0-r*.05+s*r*.35+math.sin(b)*l*.26),(x0+c*l*1.15,y0+s*l*.66)],r*.50,.8,q,-.10*c-.04)
-    top=nd.gaussian_filter1d(q.rand(W),1.)*22;top=np.maximum(top-top.min(),0);Y,X=np.mgrid[0:H,0:W]+.5;t=y0-Y;f=t/h;rr=r*(1-.18*f)*(1+.75*np.exp(-np.maximum(t,0)/(r*.75)));cx=x0+lean*t+np.sin(t*.06+sd)*.8;u=(X-cx)/rr;m=(np.abs(u)<1)&(t>-r*.15*np.sqrt(np.clip(1-u*u,0,1))-1)&(Y>(4 if not snag else 0))
+    top=nd.gaussian_filter1d(q.rand(W),1.)*22;top=np.maximum(top-top.min(),0);Y,X=np.mgrid[0:H,0:W]+.5;t=y0-Y;f=t/h;rr=r*(1-.18*f)*(1+.75*np.exp(-np.maximum(t,0)/(r*.75)));cx=x0+lean*t+np.sin(t*.06+sd)*.8;u=(X-cx)/rr;m=(np.abs(u)<1)&(t>-r*.42*np.sqrt(np.clip(1-u*u,0,1))-1)&(Y>(4 if not snag else 0))
     if snag:m&=t<h-14+top[None,:]
-    g=noise(q,H,W,6,.7)*.085+noise(q,H,W,13,1.5)*.075;L=.60-.30*u-.20*np.abs(u)**3+g-.10*np.exp(-np.maximum(t,0)/(r*.5));A[m]=np.c_[ramp(WOOD,L[m]),np.full(m.sum(),255.)]
+    g=bark(u,t,r,sd);L=.67-.24*u-.26*np.clip(np.abs(u)-.55,0,1)+g-.10*np.exp(-np.maximum(t,0)/(r*.5));L=tone(L);A[m]=np.c_[ramp(WOOD,L[m]),np.full(m.sum(),255.)]
     ms=(noise(q,H,W,3.,3.)+1.1*np.exp(-np.maximum(t,0)/(h*.30+4))-.35*u)>1.75;k=ms&(A[...,3]>0);A[k,:3]=ramp(MOSS,(L if True else 0)[k]+(q.rand(k.sum())-.5)*.12)                                                              # 苔：根元と日陰側にまとまって付く
     if snag:                                                         # 折れ口：裂けた木肌。明るさは控えめ
         for x in range(W):
@@ -79,7 +86,7 @@ def get(kind,sd,r,h,c,cs=0,claw=0):
     return _C[k]
 def foot(im,x,Y,r,q,light):                                          # 足元：土が盛り上がり、草が根の間から出て、すその線を消す
     H,W=im.shape[:2]
-    for k in range(int(r*6)):
+    for k in range(int(r*3.5)):
         a=q.rand()*2*math.pi;d=.55+q.rand()*.9;px=x+math.cos(a)*r*2.1*d;py=Y+math.sin(a)*r*.95*d+1
         if math.sin(a)<-.1 and abs(math.cos(a))<.6:continue
         l=3+int(q.rand()**1.5*6);w=(q.rand()-.5)*.8;v=.30+q.rand()*.42
@@ -97,7 +104,7 @@ def log(im,x,Y,a,L,r,sd,moss=.5,k=1.):                                # 倒木�
     for f,o,l,rr in((.40,1.1,2.0,.30),(.66,.8,2.9,.34),(.86,.95,1.7,.24)):px,py=bx+c*L*f,by+s*L*f;_tube(A,[(px,py),(px+math.cos(a+up*o)*l*r*.55,py+math.sin(a+up*o)*l*r*.55),(px+math.cos(a+up*o*.6)*l*r,py+math.sin(a+up*o*.6)*l*r)],r*rr,r*.10,q,.06)
     dx,dy=Xx-bx,Yy-by;u=dx*c+dy*s;v=dx*n[0]+dy*n[1];t=np.clip(u/L,0,1);R=r*(1-.26*t)*(1+.05*np.sin(u*.11+sd));w_=v/R;ui=np.clip(u.astype(int),0,int(L)+20);wi=np.clip(((w_+1)*r).astype(int),0,int(r*2)+1)
     G=noise(q,int(r*2)+2,int(L)+21,.8,7)*.10+noise(q,int(r*2)+2,int(L)+21,1.5,16)*.085;br=noise(q,1,int(r*2)+2,0,1.2)[0]*r*.28;b0=np.abs(noise(q,1,int(r*2)+2,0,1.4)[0])*r*.34;m=(np.abs(w_)<1)&(u>b0[wi])&(u<L-np.abs(br[wi]))
-    g=G[wi,ui];l_=.50+.40*w_-.14*np.clip(-w_-.35,0,1)*2+g;A[m]=np.c_[ramp(WOOD,l_[m]),np.full(m.sum(),255.)]
+    l_=tone(.52+.34*w_-.14*np.clip(-w_-.35,0,1)*2+bark(w_,u,r,sd));A[m]=np.c_[ramp(WOOD,l_[m]),np.full(m.sum(),255.)]
     e=m&((u>L-np.abs(br[wi])-r*.55)|(u<b0[wi]+r*.50));A[e,:3]=ramp(WOOD,l_[e]+.05+.10*np.sin(v[e]*2.1))*np.array([1.,.98,.94])                                  # 折れ口
     N_=noise(q,h,w,2.6,3.6)+w_*.9+noise(q,h,w,9,11)*.7;mm=m&(N_>1.75-moss*.55)&(w_>-.35);A[mm,:3]=A[mm,:3]*.25+ramp(MOSS,l_[mm]-.04+(q.rand(mm.sum())-.5)*.22)*.75                                       # 苔：上の面にまとまって乗る
     put(im,(A,0,0),x0,y0,k)
