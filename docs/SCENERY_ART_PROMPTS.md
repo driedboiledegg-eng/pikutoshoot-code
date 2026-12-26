@@ -425,3 +425,39 @@ Wood: weathered brown with long grooves, cracks and knots drawn as shapes, not a
 Clear light and shadow in 5 or 6 flat tones for each material. Low warm evening light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each cell were about 130 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a fairy-tale cottage, not a castle, not a church, not Japanese, no ruins, no people, no animals, no signboard, no letters, no cross, no flags, no red, no gold, no glow halo, no flames, no smoke, no sparkles, no vines, no flowers, no text, no numbers, no ground, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 9 面「森へ続く道」（2026-12-26）
+案は `CHAPTER1_REWORK.md` §19。下絵＝`Tools/scenery/c1_9_guides.py`。道・木・草・足跡・割れ目はコード。まず①を作る。
+
+## 1 章 9 面「森へ続く道」①荷車と村の裏の門（2×1）
+見る所：①荷車が傾き、外れた車輪が手前に落ちているか　②積み荷（包み・毛布・かご・小さな椅子）が 1 つずつ読めるか　③門の戸が 2 枚とも開いているか　④門の灯りが消えているか　⑤2 つの向きが下絵と同じか
+見本：ArtSource/raw/ch1/pose/road_big_guide.png, ArtSource/raw/ch1/pose/road_ref.png
+→ `ArtSource/raw/ch1/road_big.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image, two equal halves: one object in the left half, one object in the right half. They do not touch each other or the center line, with a wide magenta gap between them.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of both objects. Trace each one exactly and never turn it to a front view or a side view. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same village and the forest road where these objects will stand. Match its hand-painted brushwork, wood and stone colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the road from a small village into a deep forest, on an island where the earth shakes often. A short time ago the adults of the village sent their children away along this road and then went back to stand and fight. Everything here was left in a hurry. The mood is quiet and worried, not horror.
+Left: a two-wheeled wooden handcart, abandoned with its load. Its front wheel has come off and lies flat on the ground in front of it, so the cart leans toward the viewer. The two shafts point to the upper right and rest on the ground. The load is a family's belongings, tied down with straw rope: three cloth bundles in cream, dull blue and ochre with knotted tops, a rolled cream blanket, a round wicker basket, and one small wooden child's chair lying on its side. Weathered planks with cracks and worn edges, iron bands on the wheels.
+Right: the back gate of the village. Two thick log posts with a rough log across the top, tied with straw rope, wide enough for a cart. Two low plank gate leaves are swung wide open toward the viewer, one at each post. A short stretch of uneven stake fence on each side. One small square lantern hangs from the top log: it has gone out, its panes are dark. The space between the posts is empty and shows only the magenta background.
+Clear light and shadow in 5 or 6 flat tones for each material. Low warm light of the setting sun from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each object were about 160 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no animals, no blood, no letters, no emblem, no cross, no flags, no red, no gold, no glow halo, no smoke, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 9 面「森へ続く道」②道ばたの物 6 種（3×2）
+見る所：①道しるべに文字が無いか　②渡した板が、真上に近い所から見た形のままか　③人形が布の人形に見え、本物の人に見えないか　④木剣が小さく、木でできているか　⑤6 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/road_props_guide.png, ArtSource/raw/ch1/pose/road_ref.png
+→ `ArtSource/raw/ch1/road_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, direction and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same village and the forest road where these objects will stand. Match its hand-painted brushwork, wood and stone colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the road from a small village into a deep forest, on an island where the earth shakes often. A short time ago the adults of the village sent their children away along this road and then went back to stand and fight. Everything here was left in a hurry. The mood is quiet and worried, not horror.
+Row 1: an old wooden signpost with two plain pointed boards in opposite directions, both completely blank, its foot held by stones, one board freshly tied on again with pale straw rope; a makeshift footbridge of three thick rough planks of different lengths, laid side by side and tied to two crossbars with straw rope, seen from high above, running up and down the picture; a dull blue cloth bundle that has come open on the ground, with two small dark loaves of bread and a little leather water bag on it, one piece of bread rolled off the cloth.
+Row 2: a simple homemade rag doll with yarn hair and a plain ochre dress, clearly a small cloth toy with a blank face, sitting against a rounded grey stone, and next to it a small wooden practice sword for a child, lying flat on the ground; three little cairns of flat stacked pebbles, piled up as a wish for a safe journey; a tall roadside lamp post of rough wood with one arm, a small square lantern with a warm pale-yellow light hanging from the arm, its foot held by stones.
+Wood: weathered brown with long grooves, cracks and knots drawn as shapes, not as blur. Cloth: worn, with painted folds and stitches.
+Clear light and shadow in 5 or 6 flat tones for each material. Low warm light of the setting sun from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each cell were about 100 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no animals, no blood, no letters, no emblem, no cross, no flags, no red, no gold, no glow halo, no smoke, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
