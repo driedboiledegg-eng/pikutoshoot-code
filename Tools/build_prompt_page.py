@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：1 章 4 面 村の大門・1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
 
 
 IMAGES = {}

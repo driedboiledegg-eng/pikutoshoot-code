@@ -209,3 +209,38 @@ Light: soft sunlight from the top-left, broad slanting beams that fall across th
 Pixel art with crisp square pixels of one single size everywhere, as if the whole picture were about 430 pixels wide. No black outlines: edges are only a darker shade of the object's own color.
 NOT cute, no smooth green balls, no cut-out or sticker look, no bright rim around objects, no empty flat areas, no animals, no eyes in the hollow, no people, no buildings, no water, no flowers, no mushrooms, no bright red, pink or purple, no text, no frame, no border, no magenta.
 ```
+
+## 1 章 4 面「村の大門」①大門（2026-12-26〜。背景の見本に置いた仮の門と差し替える）
+島の人は揺れに慣れている。傾いた門を建て直さず、つっかえ棒と縄で支えて使い続けている。最後の波で着き、門番や敵がこの下をくぐって出てくる。
+- 下絵＝`Tools/scenery/c1_4_guides.py`。**門の開いた所（扉の間）は必ずマゼンタのまま**（敵が通る）
+- 届いたら、横木から上（屋根）だけを切り分けて敵より手前に出す
+見る所：①柱の足と扉の間隔が下絵と同じか　②屋根の上の面が見えているか（真正面の門になっていないか）　③扉の間がマゼンタで抜けているか　④古くて重いが、廃墟には見えないか（人が今も使っている）　⑤赤・金・文字・紋章が無いか
+見本：ArtSource/raw/ch1/pose/gate_guide.png, ArtSource/raw/ch1/pose/gate_ref.png
+→ `ArtSource/raw/ch1/village_gate.png`
+```
+Pixel art game scenery object, ONE large wooden village gate, on a flat magenta (#FF00FF) background, horizontal image, wide empty margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions and CAMERA. Keep the two gate posts, the slanting props, the crossbeam, the plank roof, the two open door leaves and the stones at the same place, the same size and the same angle as in image 1. The smooth tubes are only placeholders: turn them into real old logs. IMAGE 2 is a view from the game where this gate will stand: use it only for the wood colors, the light, the pixel size and the level of detail. Do not copy its ground, fence or bell.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The upper side of the plank roof is clearly visible.
+Story: a small farming and logging village on an island where the earth shakes often. The gate has been shaken crooked many times. The villagers never rebuilt it: they prop it up, tie it again and keep using it every day.
+Gate: two thick upright log posts leaning slightly to the right, dark at the foot from damp soil. Long slanting props hold each post from the front. Many turns of thick pale straw rope bind the posts, the props and the crossbeam together, some rope old and grey, some newer. A heavy rough crossbeam that sinks a little to the right. On top a narrow roof of split wooden planks, uneven lengths, one plank missing, a few replaced with paler wood. Stones are packed around the foot of the posts. The two door leaves, made of upright logs tied to crossbars, stand open and point away from the viewer.
+The opening between the two door leaves is completely empty and shows only flat magenta, because characters walk through it.
+Wood: weathered grey-brown bark and split wood with long clear grooves, cracks and knots drawn as shapes, not as blur. Keep large calm surfaces with clear light and shadow in 5 or 6 flat tones. Daylight at noon from the top-left, crisp square pixels of one single size, as if the gate were about 190 pixels wide. Edges are a darker shade of the wood, no thick black outline.
+NOT a castle, NOT a Japanese shrine gate, no stone walls, no metal plates, no towers, no flags, no signboard, no letters, no emblem, no skulls, no torches, no fire, no lantern, no people, no ruins, no broken-down look, no vines, no flowers, no red, no gold, NOT cute, no glow, no sparkles, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
+```
+
+## 1 章 4 面「村の大門」②知らせの鐘
+揺れや獣を村に知らせる鐘。門の左の手前に立つ。
+見る所：①鐘の形が一目で分かるか　②小屋根の上の面が見えているか　③金ぴかでなく、くすんだ青銅か　④柱の間がマゼンタで抜けているか
+見本：ArtSource/raw/ch1/pose/bell_guide.png, ArtSource/raw/ch1/pose/gate_ref.png
+→ `ArtSource/raw/ch1/village_bell.png`
+```
+Pixel art game scenery object, ONE small wooden bell stand with a bronze warning bell, on a flat magenta (#FF00FF) background, square image, wide empty margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions and CAMERA. Keep the two posts, the beam, the small plank roof, the hanging bell, the leaning wooden striker and the stones at the same place, the same size and the same angle as in image 1. The smooth tubes are only placeholders: turn them into real old wood and cast bronze. IMAGE 2 is a view from the game where this bell will stand: use it only for the wood colors, the light, the pixel size and the level of detail. Do not copy its ground, fence or gate.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The upper side of the small roof is clearly visible.
+Story: the village rings this bell when the earth shakes or when wild animals come near. It has been struck for many years.
+Stand: two rough log posts leaning slightly toward each other, tied to the beam with many turns of thick pale straw rope, a few stones packed around their feet. A small roof of split planks. A short wooden striker leans against the right post.
+Bell: a plain heavy bronze bell, dull brown-green, with a wide rim, a few shallow dents and one worn paler spot where it is struck. It hangs from a thick rope, and a short pull rope hangs below it.
+The space between the posts around the bell shows only flat magenta.
+Weathered grey-brown wood with clear grooves and knots drawn as shapes, not as blur. Clear light and shadow in 5 or 6 flat tones. Daylight at noon from the top-left, crisp square pixels of one single size, as if the stand were about 56 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT a church bell tower, NOT a temple bell, no letters or patterns on the bell, no shiny gold, no red, no paper charms, no lantern, no people, NOT cute, no glow, no sparkles, no flowers, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
+```
