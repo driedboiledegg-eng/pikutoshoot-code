@@ -388,7 +388,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
         if (weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
-            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData), BowString.EndsFor(weaponData));   // ★ 2026-12-08 弦をコードで描く
+            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData), BowString.EndsFor(weaponData)).arrow = () => chargePose > 0f && weaponData != null ? weaponData.projectileSprite : null;   // ★ 2026-12-08 弦をコードで描く
 
         // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
         if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))
@@ -450,6 +450,7 @@ public abstract class WeaponBase : MonoBehaviour
     void Update()
     {
         HandleRadius();
+        UpdateChargePose();
         UpdateHoldHaptics();
 
         // ★ 軌道上の「本来の位置（角度）」は攻撃中も進め続ける。
@@ -539,9 +540,62 @@ public abstract class WeaponBase : MonoBehaviour
     // ★ 2026-12-08（2）構えを少し長く、軌道から滑らかに入り、武器ごとの分かりやすい予告を見せる。槍・銛は長い方を狙いへ向ける
     MagicCircleFx poseCircle;
     bool posePeakDone, poseStarDone;
+    // ━━━ ★ 2026-12-26 溜め撃ちの構え ━━━
+    //   溜め：その場で 1 回転して相手の方を向き、ふだんの構え（RangedPose。武器ごと）を、溜まるのに合わせてゆっくり深く取る。満タンで震えてこらえる
+    //   放つ：振り抜いた形から、反動で大きく後ろへ跳ね、1 回転して軌道へ戻る
+    public bool ChargePosed => IsPlayerBattleWeapon && !InvertHoldRadius && UsesRangedMotion && weaponType != WeaponType.Defense;
+    float chargePose, chargeDepth, releaseShotAt = -10f;
+    const float ShotStay = 0.7f;
+    Vector3 releaseShotFrom; Vector2 releaseShotAim;   // 撃った場所（自機から）と、撃った向き
+    GameObject chargeTarget;
+    public GameObject ChargeTarget => chargeTarget;
+    public bool IsChargeAiming => ChargePosed && IsHoldInput && Charge01 > 0f && OnOrbit && !IsOverheated;
+
+    void UpdateChargePose()
+    {
+        if (!ChargePosed) return;
+        bool on = IsChargeAiming;
+        if (on) { chargeTarget = ReleaseShotTarget(); chargeDepth = Charge01; }
+        chargePose = Mathf.MoveTowards(chargePose, on ? 1f : 0f, Time.deltaTime / 0.18f);
+    }
+
+    bool ApplyChargePose()
+    {
+        if (chargePose <= 0f || !OnOrbit) return false;
+        Vector2 aim = chargeTarget != null ? (Vector2)(chargeTarget.transform.position - transform.position) : (Vector2)(transform.position - player.position);
+        aim = aim.sqrMagnitude < 0.0001f ? Vector2.up : aim.normalized;
+        float alt = (shotCounterForPose % 2 == 0) ? 1f : -1f, c = chargeDepth;
+        RangedPoseValue pose = RangedPose.Windup(weaponData, aim, alt, c * 0.91f, 1f, Time.time, out float alongK, out float spin, out _);
+        if (spin == 0f) spin = -orbitDirection * 360f * (1f - Mathf.SmoothStep(0f, 1f, c / 0.5f));
+        transform.position += (Vector3)(pose.offset * (chargePose * (1f + 1.2f * c)));
+        if (faceOutwardWhenIdle && facingInitialized)
+        {
+            float a = alongK > 0f ? Mathf.LerpAngle(facingAngle, MotionAngle(aim), alongK * chargePose) : facingAngle;
+            transform.rotation = Quaternion.Euler(0f, 0f, a + pose.angle * chargePose + spin);
+        }
+        if (!enableFireSquash) transform.localScale = baseLocalScale * (1f + (pose.scale + 0.12f * c) * chargePose);
+        RangedWind = chargePose * c;
+        return true;
+    }
+
+    // 放った瞬間：武器の前へ抜ける光の筋と、弾ける輪
+    void ReleaseShotFx(Vector2 aim)
+    {
+        Vector3 at = transform.position;
+        Color gold = new Color(1f, 0.81f, 0.33f, 1f);
+        SkillFx.Burst(at, 0.3f, 1.9f, SkillFx.A(gold, 0.9f), 0.24f, SkillFx.Ring);
+        SkillFx.Burst(at, 1.3f, 0.3f, SkillFx.A(Color.white, 0.9f), 0.1f, SkillFx.Glow);
+        for (int i = -2; i <= 2; i++)
+        {
+            Vector3 d = Quaternion.Euler(0f, 0f, i * 13f) * aim;
+            SkillFx.Beam(at + d * 0.3f, at + d * (1.9f - Mathf.Abs(i) * 0.4f), SkillFx.A(i == 0 ? Color.white : gold, 0.9f), 0.16f, i == 0 ? 0.1f : 0.06f);
+        }
+    }
+
     void ApplyRangedPose()
     {
         if (!UsesRangedMotion || player == null) return;
+        if (Time.time - lastReleaseTime >= RangedPose.RecoverTime && ApplyChargePose()) return;
 
         Vector2 aim = currentTarget != null
             ? (Vector2)(currentTarget.transform.position - transform.position)
@@ -565,6 +619,15 @@ public abstract class WeaponBase : MonoBehaviour
             // 撃った後は、手引書の左右は「今撃った方」（撃った時に数が進むので戻して使う）
             pose = RangedPose.Recover(weaponData, aim, -alt, Time.time - lastReleaseTime, out alongK);
             RangedWind = 0f;
+            float since = Time.time - releaseShotAt;
+            if (since < ShotStay)   // ★ 溜め撃ちの後：撃った場所に踏みとどまって大きく後ろへ跳ね、それから 1 回転して軌道へ戻る
+            {
+                float go = Mathf.SmoothStep(0f, 1f, (since - 0.3f) / (ShotStay - 0.3f));
+                Vector2 held = (Vector2)(player.position + releaseShotFrom - transform.position);
+                float back = since < 0.07f ? since / 0.07f : 1f - Mathf.SmoothStep(0f, 1f, (since - 0.07f) / 0.35f);
+                pose.offset += held * (1f - go) - releaseShotAim * (0.6f * back);
+                spin = orbitDirection * 360f * go;
+            }
         }
 
         transform.position += (Vector3)pose.offset;
@@ -614,7 +677,7 @@ public abstract class WeaponBase : MonoBehaviour
             {
                 spinWaitTimer = -1f;
                 // ★ 2026-11-21 薙ぎ払いの間は回さない（振る動きで見せる。ApplyReleaseSwing）
-                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f && !SweepsAround)   // ★ 2026-12-26 薙ぎ払う武器は、溜めに合わせて回す（ApplyReleaseSwing）
+                if (Mathf.Abs(TargetRadius - currentRadius) > 0.05f && !SweepsAround && !ChargePosed)   // ★ 2026-12-26 薙ぎ払う武器は、溜めに合わせて回す（ApplyReleaseSwing）
                     spinGoal += spinPendingDirection * 360f * radiusChangeSpinTurns;
             }
         }
@@ -750,6 +813,7 @@ public abstract class WeaponBase : MonoBehaviour
             case WeaponState.Ready:
             case WeaponState.Charging:
                 dir = transform.position - player.position;
+                if (chargePose > 0f && chargeTarget != null) dir = chargeTarget.transform.position - transform.position;   // ★ 溜めている間は、撃つ相手の方を向く
                 break;
 
             case WeaponState.Firing:
@@ -883,7 +947,7 @@ public abstract class WeaponBase : MonoBehaviour
         }
     }
 
-    bool HoldWait => HasPlayerHold && IsHoldInput && (InvertHoldRadius || (weaponData != null && weaponData.idleChargeMax > 1f));
+    bool HoldWait => HasPlayerHold && IsHoldInput && (InvertHoldRadius || (ChargePosed && Charge01 > 0f) || (weaponData != null && weaponData.idleChargeMax > 1f));
 
     void UpdateFiring()
     {
@@ -1345,6 +1409,7 @@ public abstract class WeaponBase : MonoBehaviour
         {
             attackDamageMultiplier = (1f + releaseDamageBonus) * forgeMul;
             forgeShot = forgeMul > 1f; forgeShotLast = forgeLast;
+            if (ChargePosed) { releaseShotAt = Time.time; releaseShotFrom = transform.position - player.position; releaseShotAim = ((Vector2)(currentTarget.transform.position - transform.position)).normalized; ReleaseShotFx(releaseShotAim); }
             ExecuteAttack();
             attackDamageMultiplier = 1f;
             forgeShot = false; forgeShotLast = false;

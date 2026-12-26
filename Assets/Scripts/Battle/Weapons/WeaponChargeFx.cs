@@ -54,7 +54,7 @@ public class WeaponChargeFx : MonoBehaviour
         glow.color = SkillFx.A(ChargeColor, c <= 0f ? 0f : Mathf.Lerp(0.15f, 0.75f, c) * (full ? 0.75f + 0.25f * pulse : 1f));
 
         // 輪：溜めている間は外から縮んでくる。満タンで止まって脈打つ
-        bool showRing = c > 0f && !weapon.SweepsAround;   // ★ 2026-12-26 薙ぎ払う武器は、床の目盛りの輪が溜まり具合を見せる
+        bool showRing = c > 0f && !weapon.SweepsAround && !weapon.ChargePosed;   // ★ 2026-12-26 薙ぎ払う武器は、床の目盛りの輪が溜まり具合を見せる
         ring.gameObject.SetActive(showRing);
         if (full && showRing)
         {

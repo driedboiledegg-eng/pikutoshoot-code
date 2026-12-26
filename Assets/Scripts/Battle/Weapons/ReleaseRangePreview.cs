@@ -6,14 +6,13 @@ using System.Collections.Generic;
 //       輪は最大 2 つ（近い・遠い）。届く距離が近い武器（差 0.35 未満）は 1 つの輪にまとめる。
 //       同じ輪で溜め時間が大きく違う武器（差 0.6 秒以上）は、内側にもう 1 段。溜まるほど輪が太くなる（色は増やさない）。
 //       離したら当たる敵の足元に印（白＝当たる、金＝満タンの一撃）。早く離すと、欠けた輪が少し残って消える
-//   ・遠距離武器：満タン（光った）になった武器ごとに、武器から撃つ相手へ光の筋（武器の所は太く）を伸ばし、
-//     武器を輪で囲み、相手の照準の上にその武器の絵を出す（敵の方だけ見ていても、どの武器が撃つか分かる）
+//   ・遠距離武器：武器から相手へ「目盛りの線」。溜まった分だけ白く点き、敵までつながって撃てるようになると金
+//   見え方：どれも地面に刻んだ溝に光が灯る描き方（ReleaseRing.shader）。立っている置き物・敵・武器の下に敷き、地面の模様を透かす
 //   色：白＝溜めている、金＝離せる。赤は敵の攻撃だけに使う
 public class ReleaseRangePreview : MonoBehaviour
 {
-    static readonly Color White = new Color(0.89f, 0.93f, 0.94f, 1f);
-    static readonly Color Gold = new Color(1f, 0.81f, 0.33f, 1f);
-    static readonly Color RangedColor = Gold;
+    static readonly Color White = new Color(0.8f, 0.9f, 0.93f, 1f);
+    static readonly Color Gold = new Color(1f, 0.75f, 0.27f, 1f);
 
     const float GroupGap = 0.35f;    // 届く距離がこれだけ違えば、別の輪
     const float LayerGap = 0.6f;     // 溜め時間がこれだけ（秒）違えば、別の段
@@ -31,25 +30,14 @@ public class ReleaseRangePreview : MonoBehaviour
     readonly List<EnemyController> found = new List<EnemyController>();
     static Material ringMaterial; static Mesh quad;
 
-    class Strip
-    {
-        public GameObject obj;
-        public Mesh mesh;
-        public bool used;
-    }
-    readonly List<Strip> strips = new List<Strip>();
-    readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
-    int usedSprites;
-    readonly List<Vector3> path = new List<Vector3>();
     readonly Dictionary<EnemyController, bool> marked = new Dictionary<EnemyController, bool>();   // 敵 → 満タンの一撃が当たるか
     float time;
-    static Material material;
 
     void OnDestroy()
     {
-        foreach (Strip s in strips) if (s.obj != null) Destroy(s.obj);
         foreach (Ring g in rings) if (g != null && g.obj != null) Destroy(g.obj);
-        foreach (SpriteRenderer r in pool) if (r != null) Destroy(r.gameObject);
+        foreach (Decal d in decals) if (d.obj != null) Destroy(d.obj);
+        foreach (Decal[] m in footMarks.Values) foreach (Decal d in m) if (d.obj != null) Destroy(d.obj);
     }
 
     static readonly System.Collections.Generic.List<WeaponBase> weaponBuffer = new System.Collections.Generic.List<WeaponBase>();
@@ -58,8 +46,7 @@ public class ReleaseRangePreview : MonoBehaviour
     {
         time += Time.unscaledDeltaTime;
         float pulse = 0.5f + 0.5f * Mathf.Sin(time * 8f);
-        foreach (Strip s in strips) s.used = false;
-        usedSprites = 0;
+        usedDecals = 0;
         marked.Clear();
         melee.Clear();
 
@@ -71,21 +58,108 @@ public class ReleaseRangePreview : MonoBehaviour
             if (!show) break;
             if (w == null || !w.HasPlayerHold || !w.IsHoldInput) continue;
             if (w.IsMeleeOrbit) { if (w.SweepsAround && !w.IsMeleeRecovering && w.Charge01 > 0f) melee.Add(w); }   // 薙ぎ払いの後の待ちの間は、離しても何も起きないので出さない
-            else if (w.IsReleaseShotReady) DrawShot(w, pulse);
+            else if (w.IsChargeAiming) DrawShot(w);
+            else if (w.IsReleaseShotReady) DrawShot(w);
         }
 
         DrawSweeps();
-        foreach (KeyValuePair<EnemyController, bool> k in marked)
-        {
-            SpriteRenderer m = Take(SkillFx.TargetRing, 5);   // ★ 2026-12-09 狙っている相手は回る刻みの輪
-            m.transform.position = k.Key.transform.position;
-            SkillFx.SetDiameter(m, 0.75f + (k.Value ? 0.12f * pulse : 0f));
-            m.color = SkillFx.A(k.Value ? Gold : White, k.Value ? 0.95f : 0.75f);
-        }
+        FadeShots();
+        foreach (KeyValuePair<EnemyController, bool> k in marked) FootMark(k.Key, k.Value, pulse);
+        TidyFootMarks();
+        for (int i = usedDecals; i < decals.Count; i++) if (decals[i].obj.activeSelf) decals[i].obj.SetActive(false);
+    }
 
-        foreach (Strip s in strips) if (s.obj != null && s.obj.activeSelf != s.used) s.obj.SetActive(s.used);
-        for (int i = usedSprites; i < pool.Count; i++)
-            if (pool[i] != null && pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
+    // ━━━ 狙っている敵の足元の印：背景と同じ向きに寝かせた、回る刻み ━━━
+    readonly Dictionary<EnemyController, SpriteRenderer> feet = new Dictionary<EnemyController, SpriteRenderer>();
+    readonly Dictionary<EnemyController, List<SpriteRenderer>> bodies = new Dictionary<EnemyController, List<SpriteRenderer>>();
+    readonly Dictionary<EnemyController, Decal[]> footMarks = new Dictionary<EnemyController, Decal[]>();
+    readonly List<EnemyController> goneMarks = new List<EnemyController>();
+    // 溜めていない間・倒れた敵の印をしまう
+    void TidyFootMarks()
+    {
+        foreach (KeyValuePair<EnemyController, Decal[]> k in footMarks)
+        {
+            bool gone = k.Key == null;
+            if (gone) goneMarks.Add(k.Key);
+            foreach (Decal d in k.Value)
+            {
+                if (gone) Destroy(d.obj);
+                else if (d.obj.activeSelf && !marked.ContainsKey(k.Key)) d.obj.SetActive(false);
+            }
+        }
+        foreach (EnemyController e in goneMarks) { footMarks.Remove(e); feet.Remove(e); bodies.Remove(e); }
+        goneMarks.Clear();
+    }
+
+    void FootMark(EnemyController e, bool full, float pulse)
+    {
+        if (!feet.TryGetValue(e, out SpriteRenderer foot))
+        {
+            foreach (SpriteRenderer sr in e.GetComponentsInChildren<SpriteRenderer>(true)) if (sr.name == "FootShadow" && (foot == null || sr.enabled)) foot = sr;
+            feet[e] = foot;
+            List<SpriteRenderer> body = new List<SpriteRenderer>();
+            foreach (SpriteRenderer sr in e.GetComponentsInChildren<SpriteRenderer>(true)) if (sr != foot && RenderLayers.GetName(sr) == "Enemy") body.Add(sr);
+            bodies[e] = body;
+        }
+        Vector3 at = foot != null && foot.enabled ? foot.bounds.center : e.transform.position + Vector3.down * 0.4f;
+        float r = foot != null && foot.enabled ? Mathf.Clamp(foot.bounds.size.x * 0.46f, 0.5f, 1.6f) : 0.5f;
+        r += full ? 0.05f * pulse : 0f;
+        if (!footMarks.TryGetValue(e, out Decal[] halves))
+            footMarks[e] = halves = new[] { FootHalf(0), FootHalf(3) };   // 奥の半分は敵の後ろ、手前の半分は足の前（置き物に隠れない）
+        float size = r + 0.35f, top = e.transform.position.y;
+        // 敵と置き物は上下の位置で前後が決まる（Y ソート）。奥の半分は、その敵の絵のすぐ後ろに並べる
+        foreach (SpriteRenderer sr in bodies[e]) if (sr != null && sr.enabled) top = Mathf.Max(top, sr.bounds.center.y);
+        halves[0].renderer.localBounds = new Bounds(new Vector3(0f, (top + 0.05f - at.y) / size, 0f), new Vector3(2f, 2f, 0.1f));
+        for (int i = 0; i < 2; i++)
+        {
+            Decal d = halves[i];
+            if (!d.obj.activeSelf) d.obj.SetActive(true);
+            d.obj.transform.position = at;
+            d.obj.transform.localScale = new Vector3(size, size, 1f);
+            Paint(d.renderer, d.block, full ? Gold : White, new Vector4(r, 8f, 0.05f, 0.6f), new Vector4(i * 180f, 180f, 1f, -1f), new Vector4(1f, 0f, full ? 0.4f : 0.2f, -9f), new Vector4(at.x, at.y, 0f, 0f));
+        }
+    }
+
+    static Decal FootHalf(int order)
+    {
+        Decal d = NewDecal("ReleaseFootMark");
+        RenderLayers.Set(d.renderer, "Enemy");
+        d.renderer.sortingOrder = order;
+        return d;
+    }
+
+    static void Paint(MeshRenderer renderer, MaterialPropertyBlock b, Color c, Vector4 shape, Vector4 arc, Vector4 fade, Vector4 origin)
+    {
+        b.SetVector("_Shape", shape); b.SetVector("_Arc", arc); b.SetVector("_Fade", fade); b.SetVector("_Origin", origin); b.SetColor("_Color", c);
+        renderer.SetPropertyBlock(b);
+    }
+
+    class Decal { public GameObject obj; public MeshRenderer renderer; public MaterialPropertyBlock block; }
+    readonly List<Decal> decals = new List<Decal>();
+    int usedDecals;
+    Decal TakeDecal()
+    {
+        if (usedDecals == decals.Count) decals.Add(NewDecal("ReleaseMark"));
+        Decal d = decals[usedDecals++];
+        if (!d.obj.activeSelf) d.obj.SetActive(true);
+        return d;
+    }
+
+    static Decal NewDecal(string name)
+    {
+        if (ringMaterial == null) ringMaterial = new Material(Resources.Load<Shader>("Shaders/ReleaseRing"));
+        if (quad == null)
+        {
+            quad = new Mesh { vertices = new[] { new Vector3(-1, -1), new Vector3(1, -1), new Vector3(-1, 1), new Vector3(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
+            quad.RecalculateBounds();
+        }
+        Decal d = new Decal { obj = new GameObject(name), block = new MaterialPropertyBlock() };
+        d.obj.AddComponent<MeshFilter>().sharedMesh = quad;
+        d.renderer = d.obj.AddComponent<MeshRenderer>();
+        d.renderer.sharedMaterial = ringMaterial;
+        RenderLayers.Set(d.renderer, "Shadow");   // 床の上・立っている置き物と敵の下
+        d.renderer.sortingOrder = 40;
+        return d;
     }
 
     // ━━━ 近接：目盛りの輪 ━━━
@@ -163,24 +237,13 @@ public class ReleaseRangePreview : MonoBehaviour
 
     Ring NewRing()
     {
-        if (ringMaterial == null) ringMaterial = new Material(Resources.Load<Shader>("Shaders/ReleaseRing"));
-        if (quad == null)
-        {
-            quad = new Mesh { vertices = new[] { new Vector3(-1, -1), new Vector3(1, -1), new Vector3(-1, 1), new Vector3(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
-            quad.RecalculateBounds();
-        }
-        Ring g = new Ring { obj = new GameObject("ReleaseRing"), block = new MaterialPropertyBlock() };
-        g.obj.AddComponent<MeshFilter>().sharedMesh = quad;
-        g.renderer = g.obj.AddComponent<MeshRenderer>();
-        g.renderer.sharedMaterial = ringMaterial;
-        RenderLayers.Set(g.renderer, "Shadow");   // 床の上・敵の下
-        g.renderer.sortingOrder = 6;
-        return g;
+        Decal d = NewDecal("ReleaseRing");
+        return new Ring { obj = d.obj, renderer = d.renderer, block = d.block };
     }
 
     void Show(Ring g)
     {
-        float alpha = g.alpha, reach = g.reach, track = 0.22f;
+        float alpha = g.alpha, reach = g.reach, track = 0.55f;
         if (!g.used)
         {
             g.gone += Time.unscaledDeltaTime;
@@ -197,126 +260,59 @@ public class ReleaseRangePreview : MonoBehaviour
         g.obj.transform.position = transform.position;
         g.obj.transform.localScale = new Vector3(half, half, 1f);
         Color c = g.full ? Gold : White;
-        if (g.full && g.used) c = Color.Lerp(c, new Color(1f, 0.96f, 0.8f), Mathf.Max(0f, 1f - pop) * 0.8f + 0.12f * Mathf.Sin(time * 16f) + 0.12f);
-        g.block.SetVector("_Shape", new Vector4(reach, Mathf.Round(2f * Mathf.PI * reach / 0.42f), g.width, half));
-        g.block.SetVector("_Arc", new Vector4(g.from, g.length, g.dir, pop < 1f ? pop * 0.3f : -1f));
-        g.block.SetVector("_Fade", new Vector4(alpha, track, g.full ? 0.4f : 0.22f, 0f));
-        g.block.SetColor("_Color", c);
-        g.renderer.SetPropertyBlock(g.block);
+        if (g.full && g.used) c = Color.Lerp(c, new Color(1f, 0.93f, 0.7f), Mathf.Max(0f, 1f - pop) * 0.8f + 0.1f * Mathf.Sin(time * 16f) + 0.1f);
+        Paint(g.renderer, g.block, c, new Vector4(reach, Mathf.Round(2f * Mathf.PI * reach / 0.42f), g.width, 1f), new Vector4(g.from, g.length, g.dir, pop < 1f ? pop * 0.3f : -1f),
+            new Vector4(alpha, track, g.full ? 0.45f : 0.28f, -9f), new Vector4(transform.position.x, transform.position.y, 0f, 0f));
     }
 
-    // ━━━ 遠距離：武器から相手へ光の筋、武器を囲む輪、相手の上に武器の絵 ━━━
-    void DrawShot(WeaponBase w, float pulse)
+    // ━━━ 遠距離：武器から相手へ、目盛りの線 ━━━
+    //   溜まった分だけ、武器の方から目盛りが白く点く。敵までつながって撃てるようになると金。早く離すと、途切れた線が少し残って消える
+    class Shot { public Vector3 from, to; public float charge, gone; public bool ready, used; }
+    readonly Dictionary<WeaponBase, Shot> shots = new Dictionary<WeaponBase, Shot>();
+    readonly List<WeaponBase> doneShots = new List<WeaponBase>();
+
+    void DrawShot(WeaponBase w)
     {
-        GameObject target = w.ReleaseShotTarget();
+        GameObject target = w.ChargeTarget != null ? w.ChargeTarget : w.ReleaseShotTarget();
         if (target == null) return;
         Vector3 from = w.transform.position, to = target.transform.position;
         if ((to - from).sqrMagnitude < 0.01f) return;
-
-        // 光の筋：武器の所は太く、相手の所は細く。先へ流れる明るさの波
-        path.Clear();
-        const int N = 16;
-        for (int i = 0; i <= N; i++) path.Add(Vector3.Lerp(from, to, (float)i / N));
-        BuildStrip(path, i => Mathf.Lerp(0.16f, 0.05f, (float)i / N), RangedColor,
-            0.75f + 0.2f * pulse, 0.45f, 6, flow: true);
-
-        // 撃つ武器を囲む輪
-        SpriteRenderer ring = Take(SkillFx.Ring, 7);
-        ring.transform.position = from;
-        SkillFx.SetDiameter(ring, 0.7f + 0.1f * pulse);
-        ring.color = SkillFx.A(RangedColor, 0.9f);
-
-        // 相手の照準と、その上にこの武器の絵
-        SpriteRenderer ret = Take(SkillFx.TargetRing, 6);
-        ret.transform.position = to;
-        SkillFx.SetDiameter(ret, 0.9f + 0.15f * pulse);
-        ret.color = SkillFx.A(RangedColor, 0.75f + 0.25f * pulse);
-        Sprite icon = w.weaponData != null ? (w.weaponData.iconSprite != null ? w.weaponData.iconSprite : w.weaponData.weaponSprite) : null;
-        if (icon != null)
-        {
-            SpriteRenderer back = Take(SkillFx.Glow, 7);
-            back.transform.position = to + new Vector3(0f, 0.75f, 0f);
-            SkillFx.SetDiameter(back, 0.75f);
-            back.color = new Color(0.1f, 0.05f, 0.02f, 0.75f);
-            SpriteRenderer ic = Take(icon, 8);
-            ic.transform.position = to + new Vector3(0f, 0.75f + 0.04f * pulse, 0f);
-            // ★ 2026-11-13 長い方の辺を 0.5 に合わせる（幅だけで合わせると、細長い槍の絵が画面の半分まで伸びていた）
-            SkillFx.SetLongestSide(ic, 0.5f);
-            ic.color = Color.white;
-        }
+        if (!shots.TryGetValue(w, out Shot s)) shots[w] = s = new Shot();
+        s.from = from; s.to = to; s.ready = w.IsReleaseShotReady; s.charge = s.ready ? 1f : Mathf.Min(w.Charge01, 0.97f); s.gone = 0f; s.used = true;
+        Dashes(s, 1f, 0.55f);
+        EnemyController e = target.GetComponentInParent<EnemyController>();
+        if (e != null) { marked.TryGetValue(e, out bool full); marked[e] = full || s.ready; }
     }
 
-    // 点の並びに沿った帯（幅は点ごと）。縁を明るく、中を淡く。flow：明るさの波が先へ流れる
-    void BuildStrip(List<Vector3> pts, System.Func<int, float> halfWidth, Color color, float edgeAlpha, float fillAlpha, int order, bool flow = false)
+    void FadeShots()
     {
-        Strip s = TakeStrip(order);
-        int n = pts.Count;
-        Vector3[] v = new Vector3[n * 3];
-        Color[] c = new Color[n * 3];
-        int[] tri = new int[(n - 1) * 12];
-        for (int i = 0; i < n; i++)
+        foreach (KeyValuePair<WeaponBase, Shot> k in shots)
         {
-            Vector3 d = i < n - 1 ? pts[i + 1] - pts[i] : pts[i] - pts[i - 1];
-            Vector3 normal = new Vector3(-d.y, d.x, 0f).normalized;
-            float hw = halfWidth(i);
-            v[i * 3] = pts[i] + normal * hw;
-            v[i * 3 + 1] = pts[i];
-            v[i * 3 + 2] = pts[i] - normal * hw;
-            float wave = flow ? 0.6f + 0.4f * Mathf.Sin((float)i / n * 12f - time * 10f) : 1f;
-            c[i * 3] = SkillFx.A(color, edgeAlpha * wave);
-            c[i * 3 + 1] = SkillFx.A(color, fillAlpha * wave);
-            c[i * 3 + 2] = SkillFx.A(color, edgeAlpha * wave);
+            Shot s = k.Value;
+            if (s.used) { s.used = false; continue; }
+            s.gone += Time.unscaledDeltaTime;
+            float a = s.ready ? 1f - s.gone / 0.15f : 1f - Mathf.Clamp01((s.gone - 0.2f) / 0.2f);
+            if (a <= 0f) { doneShots.Add(k.Key); continue; }
+            Dashes(s, a, 0f);
         }
-        for (int i = 0; i < n - 1; i++)
-        {
-            int a = i * 3, b = (i + 1) * 3, t = i * 12;
-            tri[t] = a; tri[t + 1] = b; tri[t + 2] = a + 1;
-            tri[t + 3] = a + 1; tri[t + 4] = b; tri[t + 5] = b + 1;
-            tri[t + 6] = a + 1; tri[t + 7] = b + 1; tri[t + 8] = a + 2;
-            tri[t + 9] = a + 2; tri[t + 10] = b + 1; tri[t + 11] = b + 2;
-        }
-        s.mesh.Clear();
-        s.mesh.vertices = v;
-        s.mesh.colors = c;
-        s.mesh.triangles = tri;
-        s.mesh.RecalculateBounds();
+        foreach (WeaponBase w in doneShots) shots.Remove(w);
+        doneShots.Clear();
     }
 
-    Strip TakeStrip(int order)
+    void Dashes(Shot s, float alpha, float track)
     {
-        Strip s = strips.Find(x => !x.used);
-        if (s == null)
-        {
-            s = new Strip { obj = new GameObject("ReleasePreviewStrip"), mesh = new Mesh() };
-            s.mesh.MarkDynamic();
-            s.obj.AddComponent<MeshFilter>().sharedMesh = s.mesh;
-            MeshRenderer mr = s.obj.AddComponent<MeshRenderer>();
-            if (material == null) material = new Material(Shader.Find("Sprites/Default"));
-            mr.sharedMaterial = material;
-            strips.Add(s);
-        }
-        s.used = true;
-        MeshRenderer renderer = s.obj.GetComponent<MeshRenderer>();
-        RenderLayers.Set(renderer, "Effect");
-        renderer.sortingOrder = order;
-        return s;
-    }
-
-    SpriteRenderer Take(Sprite sprite, int order)
-    {
-        SpriteRenderer s;
-        if (usedSprites < pool.Count && pool[usedSprites] != null) s = pool[usedSprites];
-        else
-        {
-            s = SkillFx.Make("ReleasePreview", sprite, Vector3.zero, 1f, Color.clear, "Effect", order, null);
-            if (usedSprites < pool.Count) pool[usedSprites] = s; else pool.Add(s);
-        }
-        usedSprites++;
-        if (s.sprite != sprite) s.sprite = sprite;
-        s.sortingOrder = order;
-        s.transform.rotation = Quaternion.identity;
-        s.transform.localScale = Vector3.one;
-        if (!s.gameObject.activeSelf) s.gameObject.SetActive(true);
-        return s;
+        const float Step = 0.42f, Start = 0.7f, End = 0.55f;
+        Vector3 d = s.to - s.from; d.z = 0f;
+        float length = d.magnitude - Start - End;
+        if (length < Step) return;
+        d.Normalize();
+        int count = Mathf.Max(1, Mathf.RoundToInt(length / Step));
+        Vector3 start = s.from + d * Start;
+        Decal m = TakeDecal();
+        m.obj.transform.SetPositionAndRotation(start + d * (length * 0.5f), Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg));
+        m.obj.transform.localScale = new Vector3(length * 0.5f + 0.3f, 0.4f, 1f);
+        float wave = s.ready ? Mathf.Repeat(time * 16f, count + 5f) - 1f : -9f;   // 満タン：光が敵へ流れる
+        Paint(m.renderer, m.block, s.ready ? Gold : White, new Vector4(length, count, 0.065f, 1f), new Vector4(0f, s.charge, 1f, -1f),
+            new Vector4(0.95f * alpha, track, s.ready ? 0.45f : 0.28f, wave), new Vector4(start.x, start.y, d.x, d.y));
     }
 }

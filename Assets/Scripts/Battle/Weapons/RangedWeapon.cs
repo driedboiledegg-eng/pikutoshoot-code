@@ -594,6 +594,7 @@ public class RangedWeapon : WeaponBase
             float cycle = weaponData != null ? weaponData.firingDuration + weaponData.postFireDuration + weaponData.chargingDuration : 2f;
             wp.hitFeel = attackDamageMultiplier > 1f ? 1f : Mathf.Clamp((cycle - 0.8f) / 2.6f, 0.15f, 1f);
             wp.releaseShot = attackDamageMultiplier > 1f;   // ★ 溜め撃ちの弾（0章の弓兵のとどめに使う）
+            if (wp.releaseShot && holdSource == null) ReleaseShotLook.Attach(proj);   // ★ 2026-12-26 溜め撃ちの弾：金の光と、長い尾
             wp.forgeHot = forgeShot && holdSource == null; wp.forgeLast = forgeShotLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾
             if (allOutShot) { wp.allOutComet = true; wp.extraPierce = allOutPierce; wp.allOutLast = allOutLast; allOutLast = false; AllOutChargeSkill.Comet(wp); }   // ★ 2026-11-16 総掛かりの号令：金の彗星
             wp.forcePenetrate = (bigShot && weaponData.bigShotPierce) || (weaponData != null && weaponData.alwaysPierce);

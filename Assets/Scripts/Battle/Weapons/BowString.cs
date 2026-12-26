@@ -9,6 +9,8 @@ using UnityEngine;
 public class BowString : MonoBehaviour
 {
     public System.Func<float> pull;
+    public System.Func<Sprite> arrow;   // ★ 2026-12-26 つがえた矢の絵（溜めている間だけ。null なら出さない）
+    SpriteRenderer nock;
     SpriteRenderer sr;
     LineRenderer line;
     static readonly Color StringColor = new Color(0.9f, 0.84f, 0.68f, 1f);
@@ -60,6 +62,17 @@ public class BowString : MonoBehaviour
             x = (top.x + bot.x) * 0.5f;
         }
         Vector3 mid = new Vector3(x + xSign * p * b.size.y * 0.22f, (top.y + bot.y) * 0.5f, 0f);
+        Sprite a = arrow != null && line.enabled ? arrow() : null;
+        if (a != null)
+        {
+            if (nock == null) { nock = new GameObject("NockedArrow").AddComponent<SpriteRenderer>(); nock.transform.SetParent(transform, false); }
+            nock.sprite = a; nock.color = sr.color;
+            nock.sortingLayerID = sr.sortingLayerID; nock.sortingOrder = sr.sortingOrder + 2;
+            float len = a.bounds.size.y;   // 矢の絵は上が先。矢羽を弦に当て、弓の外側へ向ける
+            nock.transform.localPosition = mid + new Vector3(-xSign * len * 0.5f, 0f, 0f);
+            nock.transform.localRotation = Quaternion.Euler(0f, 0f, 90f * xSign);
+        }
+        if (nock != null && nock.enabled != (a != null)) nock.enabled = a != null;
         line.SetPosition(0, top);
         line.SetPosition(1, mid);
         line.SetPosition(2, bot);
