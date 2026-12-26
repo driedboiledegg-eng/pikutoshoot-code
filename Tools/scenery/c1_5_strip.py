@@ -1,7 +1,7 @@
 # 1 章 5 面「村の畑」の背景：幅 20×長さ 48 ユニット（640×1536）を 1 枚。上下がつながる
 #   進む順（下から上）：畝の野菜 → 地震のずれ（畝も道も、線の先が横へずれている）→ 実った麦 → 刈りかけの畑・干し草
 #   描き方は 4 面（c1_4_strip.py）と同じ筆・同じ日差し。木漏れ日の代わりに、雲の影がゆっくりした帯で落ちる
-#   使い方：python3 c1_5_strip.py [出力フォルダー]
+#   使い方：python3 c1_5_strip.py [出力フォルダー]（無ければ Assets/Resources/Scenery/C1_Stage05/）
 import os,sys,math,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -10,7 +10,7 @@ from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from land import ss
 from c_ground import R
 import c1_5_guides as G_
-OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'ArtSource/work/c1_5/';os.makedirs(OUT,exist_ok=True);START=368;T=2*math.pi/H;U=X-OX
+OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage05/';os.makedirs(OUT,exist_ok=True);START=368;T=2*math.pi/H;U=X-OX
 s.MOON=np.array([1.21,1.14,.97]);s.AMB=np.array([.39,.44,.46])
 # ── 地震のずれ：斜めの線の先（上）だけ、横へずれている。先へ行くほど元の並びに戻る ──
 FY,SH=690,38
