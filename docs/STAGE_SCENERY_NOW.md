@@ -13,8 +13,8 @@
 |---|---|---|---|---|---|
 | 1 | 砂浜 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage01/strip.png`） | 絵の中 | — | 絵の中 |
 | 2 | 荒れた森 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage02/strip.png`） | 絵の中 | — | 絵の中 |
-| 3 | けもの道 | Ground_C1_Wild | Objects_C1_Wild | 30% | — |
-| 4 | 村の大門 | Ground_C1_Gate | Objects_C1_Gate | 18% | gate_00・palisade_straight_00・palisade_straight_00・watchtower_00・brazier_00・brazier_00 |
+| 3 | けもの道 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage03/strip.png`） | 絵の中 | — | 絵の中 |
+| 4 | 村の大門 | **1 枚に描いた背景**（`Assets/Resources/Scenery/C1_Stage04/strip.png`） | 絵の中 | — | 絵の中 |
 | 5 | 村の畑 | Ground_C1_Farm | Objects_C1_Farm | 6% | farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・farm_path_00・scarecrow_00・haystack_00・scarecrow_00 |
 | 6 | 市の立つ広場 | Ground_C1_Village | Objects_C1_Plaza | 20% | house_cottage_00・market_stall_00・house_thatched_00・market_stall_00・barrels_group_00・house_cottage_00 |
 | 7 | 村の中心 | Ground_C1_Village | Objects_C1_Center | 20% | house_shingle_00・house_tall_00・woodpile_00・house_cottage_00・clothesline_00・house_shingle_00 |

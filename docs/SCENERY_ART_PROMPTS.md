@@ -210,7 +210,7 @@ Pixel art with crisp square pixels of one single size everywhere, as if the whol
 NOT cute, no smooth green balls, no cut-out or sticker look, no bright rim around objects, no empty flat areas, no animals, no eyes in the hollow, no people, no buildings, no water, no flowers, no mushrooms, no bright red, pink or purple, no text, no frame, no border, no magenta.
 ```
 
-## 1 章 4 面「村の大門」①大門（2026-12-26〜。背景の見本に置いた仮の門と差し替える）
+## 1 章 4 面「村の大門」①大門（2026-12-26。**絵が届き、ゲームに入れた**。②の鐘も）
 島の人は揺れに慣れている。傾いた門を建て直さず、つっかえ棒と縄で支えて使い続けている。最後の波で着き、門番や敵がこの下をくぐって出てくる。
 - 下絵＝`Tools/scenery/c1_4_guides.py`。**門の開いた所（扉の間）は必ずマゼンタのまま**（敵が通る）
 - 届いたら、横木から上（屋根）だけを切り分けて敵より手前に出す

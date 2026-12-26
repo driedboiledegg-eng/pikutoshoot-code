@@ -1,6 +1,6 @@
 # 1 章 4 面「村の大門」：生成に渡す下絵（同じカメラの立体）。大門と、知らせの鐘
 #   使い方：python3 c1_4_guides.py → ArtSource/raw/ch1/pose/gate_guide.png・bell_guide.png
-#   絵が届くまでは、この立体を 32 ドットにした物を仮の門として背景に置く（c1_4_strip.py）
+#   届いた絵は ArtSource/raw/ch1/village_gate.png・village_bell.png。この立体の大きさと足元に合わせて背景に置く（c1_4_strip.py の art）
 import math,numpy as np
 from PIL import Image
 from c_ground import R

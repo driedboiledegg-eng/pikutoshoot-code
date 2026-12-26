@@ -18,12 +18,13 @@ bump=np.clip((np.minimum(SY%H,H-SY%H)-EDGE*.55)/190,0,1);bump=bump*bump*(3-2*bum
 rs=np.random.RandomState(5)
 # ── 高さ：道は低く、両わきは根と土で盛り上がる ──
 wob=(N(13,40,50,4)-.5)*44
-wide=(16 if FIRST else 0 if not LAST else -12)*bump;wl=26+wide+7*np.sin(SY*T*2+2)+6*np.sin(SY*T*5+1)+wob*.6;wr=26+wide+7*np.sin(SY*T*3+.4)+6*np.sin(SY*T*7+3)+wob*.5
+OPEN=900;fw=1/(1+np.exp(-(SY-OPEN)/45))                                # 森の外れの 1 枚は、OPEN より上（先）で森が開けて柵の道になる（2 つ目の波「柵の前」に間に合わせる）
+wide=(16*fw if FIRST else 0 if not LAST else -12)*bump;wl=26+wide+7*np.sin(SY*T*2+2)+6*np.sin(SY*T*5+1)+wob*.6;wr=26+wide+7*np.sin(SY*T*3+.4)+6*np.sin(SY*T*7+3)+wob*.5
 wl=wl*(1-gb)-300*gb*(gb>.3);wr=wr*(1-gb)-300*gb*(gb>.3)
 e=np.maximum(wl-U,U-(224-wr))                                        # 0 より上が茂みの中
 # けもの道：細く曲がる本道と、茂みへ抜ける横道
 tcf=lambda y:112+(9*np.sin(y*T*2+.6)+5*np.sin(y*T*5+2))*(1-np.exp(-((y-GATE)/260)**2)*LAST)
-SIDE=();tc=tcf(SY);half=38+4*np.sin(SY*T*3+1)+(-11 if FIRST else 4)*bump+gb*46;td=np.abs(U-tc)-half;td=td+(N(13,15,16,3,2.)-.5)*20
+SIDE=();tc=tcf(SY);half=38+4*np.sin(SY*T*3+1)+(4-15*fw if FIRST else 4)*bump+gb*46;td=np.abs(U-tc)-half;td=td+(N(13,15,16,3,2.)-.5)*20
 sidem=np.zeros((D,W))
 for y,o,sl in SIDE:
     v=((SY-y-(U-112)*sl+H/2)%H)-H/2;q=np.where((U-tc)*o>-6,np.abs(v)/GY-25+(N(13,15,16,3,6.)-.5)*14,99.);td=np.minimum(td,q);sidem=np.maximum(sidem,np.clip(.5-q/12,0,1))
@@ -43,7 +44,7 @@ rut=np.zeros((D,W))                                                   # 荷車�
 for o in(-13,13):rut=np.maximum(rut,np.exp(-((U-tc-o-(N(13,30,60,2,o)-.5)*7)/2.6)**2))
 rut=rut*np.clip((N(29,60,50,2,3.)-.36)*5,0,1)*tr
 for i in range(150):
-    y=g.rand()*H;o=(g.rand()-.5)*58;print_(tcf(y)+o,y,-math.pi/2+(g.rand()-.5)*.5,False) if FIRST and 260<y<H-260 and i%2 else None
+    y=g.rand()*H;o=(g.rand()-.5)*58;print_(tcf(y)+o,y,-math.pi/2+(g.rand()-.5)*.5,False) if FIRST and OPEN<y<H-260 and i%2 else None
 pr=pr*np.clip((N(41,5,6,2,4.)-.44)*7,0,1)*np.clip((N(13,40,46,2,2.)-.38)*6,.0,1)*.55
 z=z-pr*.8-rut*1.5
 # 地割れ：左から道の真ん中まで走り、細くなって消える。奥の側が少し持ち上がる
@@ -75,7 +76,7 @@ def roots(x,y,n,L,r,sd,a0=0.,a1=2*math.pi):                         # 木の根�
 LOGS=[]
 def fallen(x,y,an,L,r,sd,ms):                                       # 倒れた木：根元は土ごとめくれて、根が扇に開く
     c,sn=math.cos(an),math.sin(an);LOGS.append((x,y,an,L,r,sd,ms))
-if FIRST:fallen(262,640,2.86,92,9.5,57,.9)
+if FIRST:fallen(262,1010,2.86,92,9.5,57,.9)
 CLAW=();TREES=[];STUMP=[]
 def spots(sd,lo,hi,kind):                                             # 木と切り株の置き場所。村に近いほど木が減り、切り株が増える
     g=np.random.RandomState(sd)
@@ -93,7 +94,8 @@ def spots(sd,lo,hi,kind):                                             # 木と�
         TREES.append((x,y,8+g.rand()*5,72+g.rand()*30,42+g.rand()*20))
 spots(29,0,EDGE,'road');spots(30,H-EDGE,H,'road');inn=(EDGE,H-EDGE)
 if LAST:spots(31,1180,inn[1],'road');spots(33,inn[0],700,'gate')
-else:spots(32,*inn,'first' if FIRST else 'road')
+elif FIRST:spots(32,OPEN-20,inn[1],'first');spots(34,inn[0],OPEN-60,'road')
+else:spots(32,*inn,'road')
 for i,(x,y,r,h,c) in enumerate(TREES):
     if -60<x<284:roots(x,y,7,40+c*.5,r*.42,300+i*11)
 BUSH=[]
@@ -109,7 +111,8 @@ def shrubs(sd,lo,hi,p):                                               # 茂み�
             y+=19+g.rand()*9
 PR=(.30,.55,.8);shrubs(12,0,EDGE,PR);shrubs(13,H-EDGE,H,PR)
 if LAST:shrubs(14,1190,inn[1],PR)
-else:shrubs(15,*inn,(.58,1,1) if FIRST else PR)
+elif FIRST:shrubs(15,OPEN-10,inn[1],(.58,1,1));shrubs(16,inn[0],OPEN-10,PR)
+else:shrubs(15,*inn,PR)
 isw=(wood>z+.4)&~((gap>.4)&(wood<3));z2=np.where(isw,wood,z);z2=np.where(~isw&~hole,z2+nd.gaussian_filter(isw*1.,(4,3))*2.2,z2);isr&=~isw;z=z2
 # ── 影・光 ──
 sh=np.zeros((D,W))
@@ -217,49 +220,44 @@ def side(sd,lo,hi):                                                   # 道の�
         else:x=ox(14+q.rand()*8);add(yy,lambda Y,a=(x,o,sd*31+i):spikes(a[0],Y,a[1],a[2]))
         SPOT.append((x if n>=.55 else (x0+x1)/2,y));y+=88+q.rand()*52;o=-o;i+=1
 if KIND=='strip':side(3,250,H-240);SPOT.append((200,930));add(930,lambda Y:pile(200,Y,5))
-if FIRST:side(6,250,430)
+if FIRST:
+    side(6,250,OPEN-240);SPOT+=[(196,OPEN-150),(26,OPEN-78)];add(OPEN-150,lambda Y:wall(172,Y,232,Y-8,44,88,(5,)));add(OPEN-78,lambda Y:spikes(26,Y,1,89))
+hid=lambda x,y,d:FIRST and EDGE<y<OPEN+60 and any(abs(x-a)<58 and -14<y-b<d for a,b in SPOT)   # 柵を隠す木と茂みは置かない
 if LAST:
     side(8,1215,H-240)
     add(GATE+1,lambda Y:wall(-208,Y-3,40,Y-1,54,41,(12,)));add(GATE+1.1,lambda Y:wall(184,Y-1,432,Y-4,54,42,(9,10)))
-    def planks(x0,x1,y0,y1,sl,sd,miss=(),lip=3):                      # 板ぶきの屋根：上の面。y0＝奥、y1＝手前（門の足元から上へ）
-        q=np.random.RandomState(sd);x=x0;i=0
-        while x<x1:
-            w=min(x1-x,9+q.rand()*4);j=q.rand()*4;t=.60+q.rand()*.16
-            if i not in miss:
-                for px in np.arange(x,x+w-1):
-                    n=T_.noise(np.random.RandomState(int(px*7)%997),40,2,4,0)[:,0]*.04;dy=(px-112)*sl
-                    for k in range(int(y1-y0+j)):dab(px+OX,y0+dy+k,T_.ramp(WD,t+n[k%40]+.10*(k<3)-.10*(px-x>w-3)-.10*(k/(y1-y0))))
-                    for k in range(lip):dab(px+OX,y0+dy+int(y1-y0+j)+k,WD[1]*.9)
-                for k in range(int(y1-y0+j)):dab(x+w-1+OX,y0+(x-112)*sl+k,WD[1]*.9)
-            x+=w;i+=1
-    def gate_(Y):                                                     # 仮の大門：地震で傾き、つっかえ棒と縄で支えている。絵が届いたら差し替える
-        P=lambda x,y,z:(112+x,Y-y*.6-z*.8);im[int(Y-26):int(Y+16),OX+52:OX+176]*=(1-.30*np.clip(np.minimum(np.arange(42),41-np.arange(42))/14,0,1))[:,None,None]
+    import c1_4_guides as G_,c_view
+    from PIL import ImageFilter
+    def art(n,v,k,line):                                              # 生成した絵（ArtSource/raw/ch1）を、下絵と同じ大きさ・足元で 32 ドットにする。line＝この線（元の絵の x,y）より上が頭の上に来る所
+        i=np.array(Image.open(R+'ArtSource/raw/ch1/'+n+'.png').convert('RGB')).astype(float);mg=np.minimum(i[...,0],i[...,2])-i[...,1];al=np.where(mg>18,0.,1.);ys,xs_=np.where(al>0);y0,y1,x0,x1=ys.min(),ys.max()+1,xs_.min(),xs_.max()+1
+        X_,Y_=np.arange(i.shape[1])[None],np.arange(i.shape[0])[:,None];top=(Y_<np.interp(X_,*zip(*line)))*al
+        g=c_view.small(v);gy,gx=np.where(g[...,3]>0);w,h=int(gx.max()-gx.min()+1),0;z=w/(x1-x0);h=round((y1-y0)*z)
+        q=lambda m:np.array(Image.fromarray((m[y0:y1,x0:x1]).astype('float32')).resize((w,h),Image.BOX))
+        A=q(al);C_=np.dstack([q(i[...,c]*al)/np.maximum(A,1e-3) for c in range(3)]);C_=np.array(Image.fromarray(np.clip(C_,0,255).astype('uint8')).filter(ImageFilter.UnsharpMask(1,40,2))).astype(float)
+        mg=np.minimum(C_[...,0],C_[...,2])-C_[...,1];C_[...,2]-=np.maximum(mg-4,0)*.9;C_[...,0]-=np.maximum(mg-14,0)*.5
+        L=(C_@L3)[...,None];C_=(L+(C_-L)*.74)*k                       # 柵の木と色みをそろえる
+        o=np.dstack([C_,(A>.5)*255.]);return o,v.ox/v.k-gx.min(),(v.oy/v.k-gy.max())+h-1,(q(top)>.5*A)&(A>.5)
+    def stamp(P_,x,Y):                                                # 置いて、頭の上に来る所に印を付ける
+        A,ax,ay,tp=P_;T_.CROWN[id(A)]=tp;T_.put(im,(A,ax,ay),x+OX,Y)
+    AG=art('village_gate',G_.gate(4),np.array([.97,.98,.92]),[(0,326),(385,336),(1000,364),(1536,380)]);AB=art('village_bell',G_.bell(4),np.array([.95,.96,.90]),[(0,392),(1254,414)])
+    def gate_(Y):                                                     # 大門：地震で傾き、つっかえ棒と縄で支えている（開発者が生成した絵）
+        im[int(Y-26):int(Y+16),OX+52:OX+176]*=(1-.30*np.clip(np.minimum(np.arange(42),41-np.arange(42))/14,0,1))[:,None,None]
         for sg in(-1,1):
-            stake(*P(sg*65,22,0),5.2,68,300+sg,.03,False)
-            for i in range(8,-1,-1):f=i/8;stake(*P(sg*(55-f*15),6+f*46,0),3.9,50+(i*7%4),320+i*sg,0.,False)
-            for z in(18,48):a,b=P(sg*57,3,z),P(sg*39,53,z);beam(*a,*b,2.2,340+z)
+            T_.shade(im,112+OX+sg*64+7,Y+3,22,9,.6)
+            for x,y in((95,20),(81,24)):T_.shade(im,112+OX+sg*x+3,Y+y,8,4,.66)
+        stamp(AG,112,Y);g=np.random.RandomState(5)
         for sg in(-1,1):
-            stake(*P(sg*64,0,0),8.2,76,360+sg,.045,False);a,b=P(sg*65-13,-6,28),P(sg*65+13,-6,30);beam(*a,*b,2.8,365)
-            for z in(28,60):p=P(sg*65+z*.05,0,z);rope(p[0],p[1],17,4)
-            for a,b,r_ in(((sg*95,-34,0),(sg*67,-4,70),4.),((sg*81,-42,0),(sg*66,-6,44),3.4)):p,q_=P(*a),P(*b);T_.shade(im,p[0]+OX+3,p[1],8,4,.7);beam(*p,*q_,r_,370+int(z),.06 if sg<0 else .24);T_.foot(im,p[0]+OX,p[1]+1,4,np.random.RandomState(3),1.)
-            T_.foot(im,P(sg*64,0,0)[0]+OX,Y+3,8,np.random.RandomState(8+sg),1.)
-        keep=im.copy();im[:]=-1.;p,q_=P(-86,-2,88),P(90,-2,83);beam(*p,*q_,6.4,381);planks(20,206,Y-107,Y-80,.022,9,(11,));p,q_=P(-92,9,113),P(94,9,108);beam(*p,*q_,2.6,383)
-        for sg in(-1,1):p=P(sg*64+4,-4,82);rope(p[0],p[1],16,4)
-        m=(im>=0).all(2);T_.OVER|=m;im[:]=np.where(m[...,None],im,keep)
-    def bell_(x,Y):                                                   # 仮の鐘
-        import c1_4_guides as G_,c_view;v=G_.bell(4);a=c_view.small(v);h0=int(v.oy/v.k);T_.shade(im,x+OX+5,Y+2,22,8,.62);beam(x-19,Y-8,x-16,Y-40,2.6,391);beam(x+22,Y-8,x+18,Y-40,2.6,392)
-        for sg in(-1,1):stake(x+sg*20,Y,4,50,393+sg,-sg*.05,False)
-        b=a.copy();b[:h0-41]=0;b[h0-10:]=0;b[:,:int(v.ox/v.k)-11]=0;b[:,int(v.ox/v.k)+12:]=0;b[...,:3]*=.95;T_.put(im,(b,v.ox/v.k,h0),x+OX,Y);keep=im.copy();im[:]=-1.;beam(x-26,Y-45,x+26,Y-44,3.2,395);planks(x-27,x+28,Y-61,Y-48,.0,12,(),2)
-        for sg in(-1,1):rope(x+sg*18,Y-46,9,2)
-        m=(im>=0).all(2);T_.OVER|=m;im[:]=np.where(m[...,None],im,keep)
-        for sg in(-1,1):T_.foot(im,x+sg*20+OX,Y+1,4,np.random.RandomState(5),1.)
-    add(GATE+2,gate_);add(GATE+56,lambda Y:bell_(25,Y));add(GATE+92,lambda Y:spikes(204,Y,-1,77));add(GATE+140,lambda Y:spikes(14,Y,1,78));add(GATE+44,lambda Y:pile(222,Y,9))
+            for x,y,r in((95,21,4),(81,25,4),(66,6,9)):T_.foot(im,112+OX+sg*x,Y+y,r,g,1.)
+    def bell_(x,Y):                                                   # 知らせの鐘（開発者が生成した絵）
+        T_.shade(im,x+OX+5,Y+2,24,8,.62);stamp(AB,x,Y);g=np.random.RandomState(5)
+        for sg in(-1,1):T_.foot(im,x+sg*20+OX,Y+3,5,g,1.)
+    add(GATE+2,gate_);add(GATE+80,lambda Y:bell_(22,Y));add(GATE+92,lambda Y:spikes(204,Y,-1,77));add(GATE+150,lambda Y:spikes(14,Y,1,78));add(GATE+44,lambda Y:pile(222,Y,9))
 for i,(x,y,r) in enumerate(STUMP):
     if not any(abs(x-a)<56 and abs(y-b)<44 for a,b in SPOT):add(y,lambda Y,a=(x,r,i):stump(a[0],Y,a[1],60+a[2]))
 for x,y,an,L,r,sd,ms in LOGS:it.append((y+(min(0,math.sin(an)*L*GY*.5)),lambda Y,a=(x,y+min(0,math.sin(an)*L*GY*.5),y,math.atan2(math.sin(an)*GY,math.cos(an)),L*math.hypot(math.cos(an),math.sin(an)*GY),r,sd,ms):T_.log(im,a[0]+OX,Y-(a[1]-a[2]),a[3],a[4],a[5]*1.20,a[6],a[7],(1.09,1.08,1.))))
 for i,(x,y,r,h) in enumerate(CLAW):it.append((y,lambda Y,a=(x,r,h,i):tree(a[0],Y,a[1],a[2],46,700+a[3],-26 if a[0]<112 else 26,a[3]!=1)))
-for i,(x,y,r,h,c) in enumerate(BUSH):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],1300+a[4],n=11)))
-for i,(x,y,r,h,c) in enumerate(TREES):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
+for i,(x,y,r,h,c) in enumerate(BUSH):hid(x,y,40) or it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],1300+a[4],n=11)))
+for i,(x,y,r,h,c) in enumerate(TREES):hid(x,y,96) or it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(700):
     x,y=g.rand()*W-OX,g.rand()*H;x=int(np.clip(x,-206,430))
