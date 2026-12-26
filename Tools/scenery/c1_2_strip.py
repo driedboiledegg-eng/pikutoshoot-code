@@ -138,7 +138,7 @@ def plate(x,Y,an,r,sd):                                              # 根鉢：
     sl=(slice(y0,y1),slice(x0,x1));xx,yy=XX[sl]+.5,YY[sl]+.5;pt=np.hypot((xx-cx-f*R_*.55)/(R_*1.05),(yy-Y-1)/(R_*.46))+LF2[sl]*.9;im[sl]*=np.where(pt<.75,.50,np.where(pt<1,.74,1.))[...,None]
     ends=[]
     def root(a,l,w,front):
-        px,py=cx+math.cos(a)*R_*sx*(.15 if front else .7),cy+math.sin(a)*R_*(.15 if front else .7);b=a;c0=np.array([134,106,74.]) if front else np.array([104,82,58.])
+        t0=(.25+q.rand()*.5) if front else .8;px,py=cx+math.cos(a)*R_*sx*t0,cy+math.sin(a)*R_*t0;b=a+(q.rand()-.5)*(2.4 if front else 1.1);c0=np.array([134,106,74.]) if front else np.array([104,82,58.])
         for k in range(int(l)):
             b+=(q.rand()-.5)*.42;px+=math.cos(b);py+=math.sin(b)*.92+.10*k/l;ww=max(1,int(round(w*(1-k/l)+.5)))
             for o in range(ww):
@@ -146,10 +146,10 @@ def plate(x,Y,an,r,sd):                                              # 根鉢：
                 if 0<=a_<HH and 0<=c_<W:im[a_,c_]=s.light(c0*(1.18 if o==0 else .72),np.array(.66-.25*k/l))
             if k==int(l*.55) and w>1.5:ends.append((px,py,b))
         
-    for i in range(26):root(2*math.pi*(i+q.rand()*.8)/26,R_*(.55+q.rand()**2*.95),1.2+q.rand()*1.8,False)
-    u,v=(xx-cx)/(R_*sx),(yy-cy)/R_;d=np.hypot(u,v)+LF[sl]*.42+LF2[sl]*.5;m=d<.93;L=np.clip(.44-u*.20-v*.24+LF[sl]*.6+LF2[sl]*.35,.02,1);L=np.floor(L*7)/7;cc=np.array([74,56,40])*(1-L[...,None])+np.array([134,102,68])*L[...,None];st=(LF2[sl]>.17)&(LF[sl]>-.05);cc[st]=np.array([128,124,110]);im[sl][m]=s.light(cc,.12+L*.75)[m]
+    for i in range(15):root(2*math.pi*(i+q.rand())/15,R_*(.22+q.rand()**3*.75),1.6+q.rand()*2.4,False)
+    u,v=(xx-cx)/(R_*sx),(yy-cy)/R_;d=np.hypot(u,v)+LF[sl]*.42+LF2[sl]*.5;m=d<.93;L=np.clip(.44-u*.20-v*.24+LF[sl]*.6+LF2[sl]*.35,.02,1);L=np.floor(L*7)/7;cc=np.array([82,64,46])*(1-L[...,None])+np.array([150,118,80])*L[...,None];st=(LF2[sl]>.11)&(LF[sl]>-.08);cc[st]=np.array([128,124,110]);im[sl][m]=s.light(cc,.12+L*.75)[m]
     ed=m&~nd.binary_erosion(m);im[sl][ed]*=.62
-    for i in range(15):root(2*math.pi*(i+q.rand())/15,R_*(.75+q.rand()*.75),1.3+q.rand()*1.9,True)
+    for i in range(9):root(2*math.pi*(i+q.rand())/9,R_*(.30+q.rand()*.45),1.4+q.rand()*2.2,True)
 it=[(y+3,lambda Y,a=a_:plate(a[0],Y,a[2],a[3],a[4])) for a_ in PLATES for y in(a_[1],)]
 for x,y,r,h in((20,640,10,30),(207,846,9,40),(12,1240,9,24)):it.append((y,lambda Y,a=(x,r,h):snag(a[0],Y,a[1],a[2],a[0])))
 for i,(x,y,r,h,c) in enumerate(TREES):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
