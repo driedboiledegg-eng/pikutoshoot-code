@@ -15,8 +15,9 @@ public class CrowFigure : BallFigure
     public override bool Flies => true;
     public override double TurnYaw => Front;
 
-    static readonly Rgb[] Black = Ramp(0x1b1c26, 0x31364a, 0x535d78);
-    static readonly Rgb[] Wing = Ramp(0x17181f, 0x282b3a, 0x454d66);
+    static readonly Rgb[] Black0 = Ramp(0x1b1c26, 0x31364a, 0x535d78), Black1 = Ramp(0x5a6072, 0x8a92a4, 0xb6bdc8);
+    static readonly Rgb[] Wing0 = Ramp(0x17181f, 0x282b3a, 0x454d66), Wing1 = Ramp(0x4d5365, 0x767e92, 0xa1a9b8);
+    Rgb[] Black => Friend > 0 ? Black1 : Black0; Rgb[] Wing => Friend > 0 ? Wing1 : Wing0;
     static readonly Rgb[] Beak = Ramp(0x3a3530, 0x6b6358, 0x9a9080);
     static readonly Rgb Eyes = new Rgb(12, 11, 14), Glint = new Rgb(236, 234, 220);
     static Rgb Flat(Rgb[] ramp, double tone) => ramp[tone < 1.5 ? 0 : tone < 3.7 ? 1 : 2];
@@ -50,9 +51,9 @@ public class CrowFigure : BallFigure
         return o;
     }
 
-    static Rgb BodySkin(double a, double b, double c, double t) => Flat(Black, t);
-    static Rgb WingSkin(double a, double b, double c, double t) => Flat(Wing, t);
-    static Rgb BeakSkin(double a, double b, double c, double t) => Flat(Beak, t);
+    Rgb BodySkin(double a, double b, double c, double t) => Flat(Black, t);
+    Rgb WingSkin(double a, double b, double c, double t) => Flat(Wing, t);
+    Rgb BeakSkin(double a, double b, double c, double t) => Flat(Beak, t);
 
     public override void Draw(in Shot shot)
     {
@@ -84,6 +85,7 @@ public class CrowFigure : BallFigure
         P hd = C(8.4, 3.2 + p.head * 4); hd.x += .6; if (down) hd = new P(hd.x, 3.6, 0);
         Bone(C(5, 1.6), hd, 3.8, 3.2, BodySkin);
         Ball(hd, 3.9, 3.6, 3.6, 0, 0, BodySkin);
+        if (Friend > 0) { P nk = C(5, 1.6); Garland(new P(Mix(nk.x, hd.x, .35), Mix(nk.y, hd.y, .35), 0), .3, 3.9, 3.6, 3.4, 9); }
         double bp = p.head * .9 + p.lean * .3 - .22;   // くちばし：上と下
         for (int k = 0; k <= 5; k++)
         {
@@ -92,7 +94,7 @@ public class CrowFigure : BallFigure
             if (p.open > .15 && u < .85) Dot(new P(hd.x + 2.8 + len * .85 * Math.Cos(bp - p.open * .45), hd.y - 1.3 + len * .85 * Math.Sin(bp - p.open * .45), 0), r * .7, BeakSkin);
         }
         for (int s = -1; s <= 1; s += 2)
-            Ball(new P(hd.x + 1.7, hd.y + .8, s * 2.6), 1.25, 1.3, 1.2, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Black, 1) : b > .1 && a > -.1 ? Glint : Eyes);
+            Ball(new P(hd.x + 1.7, hd.y + .8, s * 2.6), 1.25, 1.3, 1.2, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Black, 1) : b > .1 && a > -.1 ? (Friend > 0 ? Kind : Glint) : Eyes);
         // 足：体の下にたたむ
         if (!down) for (int s = -1; s <= 1; s += 2) Bone(C(-1.5, -4, s * 1.7), C(-5, -6.4, s * 1.9), .9, .8, BeakSkin);
         Eye = At(hd.x + 2, hd.y + .8, 2.9); Eye2 = At(hd.x + 2, hd.y + .8, -2.9);

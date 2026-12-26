@@ -53,5 +53,27 @@ public abstract class BallFigure : CodeFigure
         int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2)) / 2.4));
         for (int i = 0; i <= n; i++) { double u = i / (double)n; Dot(new P(Mix(a.x, b.x, u), Mix(a.y, b.y, u), Mix(a.z, b.z, u)), Mix(r0, r1, u), skin); }
     }
+    // ★ 2026-12-26 笛の仲間（獣使いの笛で自分が呼んだ獣。AllyBeastBody）：明るい毛、クルトの面と同じ葉の首輪と白い花。2＝群れの長
+    //   敵の獣は暗い毛のまま。形は同じなので、明るさと首輪で敵・味方が分かる
+    public int Friend;
+    static readonly Rgb[] Leaf = Ramp(0x2c371d, 0x4d6a2d, 0x7c9a44), Petal = Ramp(0xc9c0b2, 0xf1ecdf, 0xfffdf4);
+    static readonly Rgb Heart = new Rgb(176, 132, 84);
+    protected static readonly Rgb Kind = new Rgb(206, 236, 200);   // 仲間の目
+    protected void Garland(P at, double lean, double tall, double wide, double len, int count)
+    {
+        double cl = Math.Cos(lean), sl = Math.Sin(lean); int rings = Friend > 1 ? 2 : 1;
+        for (int g = 0; g < rings; g++) for (int k = 0; k < count; k++)
+        {
+            double w = (k + g * .5) * 2 * Math.PI / count, up = Math.Cos(w), z = Math.Sin(w), l = len * (k % 2 == 0 ? 1 : .8) * (1 - g * .15), f0 = -g * 2.6; int tone = k % 3;
+            P A(double f, double h, double s) => new P(at.x + f * cl - h * sl, at.y + f * sl + h * cl, at.z + s);
+            Bone(A(f0, up * tall, z * wide), A(f0 - l * .8, up * (tall + l * .42) - l * .3, z * (wide + l * .42)), 1.75, .55, (a, b, c, t) => Leaf[t + tone * .5 < 1.9 ? 0 : t + tone * .5 < 3.9 ? 1 : 2]);
+        }
+        for (int s = -1; s <= 1; s += 2) for (int n = 0; n < rings; n++)   // 白い花
+        {
+            P c0 = new P(at.x + (1.4 + n * 1.2) * cl - (tall * (.62 - n * .9)) * sl, at.y + tall * (.62 - n * .9), at.z + s * (wide * (n == 0 ? .95 : 1.1) + 1.2));
+            for (int k = 0; k < 5; k++) { double w = k * 2 * Math.PI / 5; Dot(new P(c0.x + 1.55 * Math.Cos(w), c0.y + 1.55 * Math.Sin(w), c0.z), 1.05, (a, b, c, t) => Petal[t < 1.6 ? 0 : t < 3.4 ? 1 : 2]); }
+            Dot(new P(c0.x, c0.y, c0.z + s * .7), .75, (a, b, c, t) => Heart);
+        }
+    }
     protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
 }

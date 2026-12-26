@@ -10,13 +10,14 @@ public class WolfFigure : BallFigure
 {
     public override float ShadowWidth => 44f;
     protected override double Stride => 14;
-    protected override double Size => 1.18;
+    protected override double Size => Friend > 1 ? 1.62 : 1.18;
     const double Front = .82, Bound = 46, HowlTime = .85;
     public override double TurnYaw => Front;
 
-    static readonly Rgb[] Fur = Ramp(0x43464a, 0x72767a, 0x9ea19f);
-    static readonly Rgb[] Back = Ramp(0x26282d, 0x3f4349, 0x5d6268);
-    static readonly Rgb[] Pale = Ramp(0x85837c, 0xbfbbad, 0xe2decf);
+    static readonly Rgb[] Fur0 = Ramp(0x43464a, 0x72767a, 0x9ea19f), Fur1 = Ramp(0x7d7a70, 0xb3b0a2, 0xd8d5c6);
+    static readonly Rgb[] Back0 = Ramp(0x26282d, 0x3f4349, 0x5d6268), Back1 = Ramp(0x5c5b54, 0x85847a, 0xa9a89b);
+    static readonly Rgb[] Pale0 = Ramp(0x85837c, 0xbfbbad, 0xe2decf), Pale1 = Ramp(0xa9a497, 0xdcd8c8, 0xf3f0e2);
+    Rgb[] Fur => Friend > 0 ? Fur1 : Fur0; Rgb[] Back => Friend > 0 ? Back1 : Back0; Rgb[] Pale => Friend > 0 ? Pale1 : Pale0;
     static readonly Rgb Black = new Rgb(18, 17, 19), Amber = new Rgb(232, 178, 72), Mouth = new Rgb(104, 58, 58);
     static Rgb Flat(Rgb[] ramp, double tone) => ramp[tone < 1.5 ? 0 : tone < 3.7 ? 1 : 2];
 
@@ -51,14 +52,14 @@ public class WolfFigure : BallFigure
         return o;
     }
 
-    static Rgb FurSkin(double a, double b, double c, double t) => Flat(Fur, t);
-    static Rgb LegSkin(double a, double b, double c, double t) => Fur[t < 1.3 ? 0 : 1];   // 細い足は 2 段（3 段だとまだらに見える）
-    static Rgb PawSkin(double a, double b, double c, double t) => Fur[t < 1 ? 1 : 2];
-    static Rgb BodySkin(double a, double b, double c, double t) => b > .42 ? Flat(Back, t) : b < -.6 ? Flat(Pale, t) : Flat(Fur, t);
-    static Rgb BackSkin(double a, double b, double c, double t) => Flat(Back, t);
-    static Rgb PaleSkin(double a, double b, double c, double t) => Flat(Pale, t + .3);
-    static Rgb NoseSkin(double a, double b, double c, double t) => Black;
-    static Rgb MouthSkin(double a, double b, double c, double t) => Mouth;
+    Rgb FurSkin(double a, double b, double c, double t) => Flat(Fur, t);
+    Rgb LegSkin(double a, double b, double c, double t) => Fur[t < 1.3 ? 0 : 1];   // 細い足は 2 段（3 段だとまだらに見える）
+    Rgb PawSkin(double a, double b, double c, double t) => Fur[t < 1 ? 1 : 2];
+    Rgb BodySkin(double a, double b, double c, double t) => b > .42 ? Flat(Back, t) : b < -.6 ? Flat(Pale, t) : Flat(Fur, t);
+    Rgb BackSkin(double a, double b, double c, double t) => Flat(Back, t);
+    Rgb PaleSkin(double a, double b, double c, double t) => Flat(Pale, t + .3);
+    Rgb NoseSkin(double a, double b, double c, double t) => Black;
+    Rgb MouthSkin(double a, double b, double c, double t) => Mouth;
 
     public override void Draw(in Shot shot)
     {
@@ -96,6 +97,7 @@ public class WolfFigure : BallFigure
         P mid = new P(Mix(nb.x, hd.x, .42), Mix(nb.y, hd.y, .42), 0);
         Ball(mid, 6, 6.7, 6.1, na * .6, 0, (a, b, c, t) => b > .5 ? Flat(Back, t) : a > .1 && b < -.1 ? Flat(Pale, t + .2) : Flat(Fur, t));
         for (int s = -1; s <= 1; s += 2) Bone(new P(mid.x - .5, mid.y - 2.5, s * 4.6), new P(mid.x - 2.6, mid.y - 6.6, s * 3.4), 2.4, 1, FurSkin);   // 毛の先
+        if (Friend > 0) Garland(new P(mid.x - 1.2, mid.y - .6, 0), na * .6, 6.4, 5.8, Friend > 1 ? 7 : 5.4, Friend > 1 ? 13 : 11);
         double ca = Math.Cos(ha), sa = Math.Sin(ha);
         P H(double f, double h, double z) => new P(hd.x + f * ca - h * sa, hd.y + f * sa + h * ca, z);
         double lay = run > 0 || p.bx > .5 || down ? 1 : 0;   // 耳を寝かせる
@@ -106,7 +108,7 @@ public class WolfFigure : BallFigure
         if (p.bx > .2) for (int k = 0; k <= 3; k++) { double u = k / 3.0; Dot(H(4 + u * 4.8, -3.2 - u * 3 * p.bx, 0), 1.7 - .5 * u, PaleSkin); if (k > 0) Dot(H(4.6 + u * 4.2, -2.5 - u * 1.5 * p.bx, 0), 1.35, MouthSkin); }
         Dot(H(11.2, -.5, 0), 1.45, NoseSkin);
         for (int s = -1; s <= 1; s += 2)
-            Ball(H(3.4, 1.1, s * 3.4), 1.35, 1.25, 1.3, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Back, 1) : b < .5 && a > -.2 ? Amber : Black);
+            Ball(H(3.4, 1.1, s * 3.4), 1.35, 1.25, 1.3, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Back, 1) : b < .5 && a > -.2 ? (Friend > 0 ? Kind : Amber) : Black);
         P e1 = H(4, 1.1, 4), e2 = H(4, 1.1, -4), m = H(12, -1.4, 0);
         Eye = At(e1.x * Size, e1.y * Size, e1.z * Size); Eye2 = At(e2.x * Size, e2.y * Size, e2.z * Size); Muzzle = At(m.x * Size, m.y * Size, 0);
     }

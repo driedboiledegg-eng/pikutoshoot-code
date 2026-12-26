@@ -14,8 +14,9 @@ public class BoarFigure : BallFigure
     const double Front = .84, Bound = 39;   // Bound：駆ける時の 1 跳びの長さ
     public override double TurnYaw => Front;
 
-    static readonly Rgb[] Fur = Ramp(0x382b22, 0x64503d, 0x8c7459);
-    static readonly Rgb[] Mane = Ramp(0x211a17, 0x33281f, 0x4d3e31);
+    static readonly Rgb[] Fur0 = Ramp(0x382b22, 0x64503d, 0x8c7459), Fur1 = Ramp(0x7a6248, 0xb0936c, 0xd2b88f);
+    static readonly Rgb[] Mane0 = Ramp(0x211a17, 0x33281f, 0x4d3e31), Mane1 = Ramp(0x54412f, 0x785e44, 0x96795a);
+    Rgb[] Fur => Friend > 0 ? Fur1 : Fur0; Rgb[] Mane => Friend > 0 ? Mane1 : Mane0;
     static readonly Rgb[] Snout = Ramp(0x4f3b31, 0x86685a, 0xa98a78);
     static readonly Rgb[] Tusk = Ramp(0xa39a82, 0xe2dac0, 0xf4efdc);
     static readonly Rgb Black = new Rgb(20, 16, 13), Glint = new Rgb(238, 226, 190);
@@ -52,11 +53,11 @@ public class BoarFigure : BallFigure
         return o;
     }
 
-    static Rgb FurSkin(double a, double b, double c, double t) => Flat(Fur, t);
-    static Rgb BackSkin(double a, double b, double c, double t) => b > .5 && Math.Abs(c) < .34 ? Flat(Mane, t) : b < -.6 ? Flat(Fur, t - 1) : Flat(Fur, t);
-    static Rgb ManeSkin(double a, double b, double c, double t) => Flat(Mane, t);
-    static Rgb SnoutSkin(double a, double b, double c, double t) => Flat(Snout, t);
-    static Rgb TuskSkin(double a, double b, double c, double t) => Flat(Tusk, t + .8);
+    Rgb FurSkin(double a, double b, double c, double t) => Flat(Fur, t);
+    Rgb BackSkin(double a, double b, double c, double t) => b > .5 && Math.Abs(c) < .34 ? Flat(Mane, t) : b < -.6 ? Flat(Fur, t - 1) : Flat(Fur, t);
+    Rgb ManeSkin(double a, double b, double c, double t) => Flat(Mane, t);
+    Rgb SnoutSkin(double a, double b, double c, double t) => Flat(Snout, t);
+    Rgb TuskSkin(double a, double b, double c, double t) => Flat(Tusk, t + .8);
 
     public override void Draw(in Shot shot)
     {
@@ -88,6 +89,7 @@ public class BoarFigure : BallFigure
         double a0 = -.2 + p.head * .7; P nk = C(10, 3.4), hd = new P(nk.x + 6 * Math.Cos(a0), Math.Max(6.5, nk.y + 6 * Math.Sin(a0)), 0);
         Bone(nk, hd, 7.4, 6, FurSkin);
         Ball(hd, 6.4, 6, 5.9, a0, 0, FurSkin);
+        if (Friend > 0) Garland(new P(nk.x - 1.4, nk.y - .8, 0), a0 * .5, 7.8, 7, 5.6, 12);
         double ca = Math.Cos(a0), sa = Math.Sin(a0);
         P H(double f, double h, double z) => new P(hd.x + f * ca - h * sa, hd.y + f * sa + h * ca, z);
         Ball(H(5, -1.4, 0), 4.6, 3.9, 3.9, a0, 0, FurSkin);
@@ -96,7 +98,7 @@ public class BoarFigure : BallFigure
         {
             for (int k = 0; k <= 4; k++) { double u = k / 4.0; Dot(H(5.2 + u * 1.8, -3 + u * 5.4 * (1 - .15 * u), s * (4 + 1.8 * Math.Sin(u * 2))), Mix(1.25, .6, u), TuskSkin); }   // 牙：下あごから上へ反る
             for (int k = 0; k <= 4; k++) { double u = k / 4.0; Ball(H(-2.6 - u * 2.4, 4 + u * 4, s * (4 + u * 2)), 1.5, 1.4, Mix(2.4, .8, u), 0, 0, u > .5 ? ManeSkin : FurSkin); }      // 耳
-            Ball(H(2.8, 2.2, s * 4.5), 1.35, 1.4, 1.3, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Fur, 1) : b > .35 && a > .1 ? Glint : Black);
+            Ball(H(2.8, 2.2, s * 4.5), 1.35, 1.4, 1.3, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Fur, 1) : b > (Friend > 0 ? 0 : .35) && a > (Friend > 0 ? -.2 : .1) ? (Friend > 0 ? Kind : Glint) : Black);
         }
         P e1 = H(3.2, 2.2, 5), e2 = H(3.2, 2.2, -5), m = H(10.4, -1.4, 0);
         Eye = At(e1.x * Size, e1.y * Size, e1.z * Size); Eye2 = At(e2.x * Size, e2.y * Size, e2.z * Size); Muzzle = At(m.x * Size, m.y * Size, 0);

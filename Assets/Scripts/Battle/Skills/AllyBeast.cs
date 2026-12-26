@@ -62,6 +62,7 @@ public class AllyBeast : MonoBehaviour
     ISkillCaster owner;
     GameObject visual;
     EnemyPartsVisual parts;
+    AllyBeastBody art;   // ★ 2026-12-26 コードで描いた体（狼・猪・鴉）。無ければ敵の絵の写し
     float speed, damage, life, age;
     Vector3 wander;
     float wanderTimer;
@@ -92,8 +93,9 @@ public class AllyBeast : MonoBehaviour
         b.owner = owner;
         b.kind = KindOf(animalPrefab);
         b.isLord = lord;
-        b.visual = EnemyVisualClone.Create(animalPrefab, pos, root.transform);   // 1フレーム後に表示される
-        if (lord) b.visual.transform.localScale = Vector3.one * 1.5f;
+        b.art = AllyBeastBody.Create(animalPrefab, root.transform, lord);
+        b.visual = b.art != null ? b.art.gameObject : EnemyVisualClone.Create(animalPrefab, pos, root.transform);   // 写しは 1フレーム後に表示される
+        if (lord && b.art == null) b.visual.transform.localScale = Vector3.one * 1.5f;
         EnemyController ec = animalPrefab.GetComponent<EnemyController>();
         b.speed = (ec != null ? ec.moveSpeed : 2f) * (b.kind == Kind.Crow ? 1.3f : 1.15f);
         b.damage = damage * (lord ? 1.5f : 1f);
@@ -127,6 +129,7 @@ public class AllyBeast : MonoBehaviour
         bodies.Clear();
         foreach (SpriteRenderer sr in visual.GetComponentsInChildren<SpriteRenderer>()) if (sr.sprite != null) bodies.Add(sr);
         if (assembleTime > 0f) { yield return Assemble(assembleTime); rise = 0f; }
+        if (art != null) art.Show();
         // 地面からせり上がる：足の線より上だけ見える窓。緑の光から元の色へ
         float height = 0.9f * (isLord ? 1.5f : 1f);
         GameObject m = new GameObject("RiseMask");
@@ -158,6 +161,7 @@ public class AllyBeast : MonoBehaviour
         Vector3 target = owner != null && owner.IsAlive ? owner.Position + Vector3.up * 3f : transform.position + Vector3.up;
         if (parts != null)
             parts.PlaySkillPose(kind == Kind.Wolf ? EnemyPartsVisual.SkillPose.Howl : kind == Kind.Boar ? EnemyPartsVisual.SkillPose.Crouch : EnemyPartsVisual.SkillPose.Spread, isLord ? 0.6f : 0.25f, target);
+        else if (art != null) { if (kind == Kind.Wolf) art.Howl(); else if (kind == Kind.Boar) art.Charge(0.5f); }
         if (kind == Kind.Boar) SkillParticles.Burst(transform.position + Vector3.down * 0.2f, new Color(0.7f, 0.6f, 0.45f, 0.8f), 8, 1.5f, 0.4f, 0.14f, -0.2f);
         if (isLord)
         {
@@ -186,9 +190,9 @@ public class AllyBeast : MonoBehaviour
         Vector3 c = transform.position;
         // 見えている絵だけを部品にする（隠れている組み上げた姿などは除く）
         List<SpriteRenderer> shown = new List<SpriteRenderer>();
-        foreach (SpriteRenderer sr in bodies) if (sr != null && sr.enabled && sr.color.a > 0.01f && sr.gameObject.activeInHierarchy) shown.Add(sr);
+        foreach (SpriteRenderer sr in art != null ? art.Split() : bodies) if (sr != null && sr.enabled && sr.color.a > 0.01f && sr.gameObject.activeInHierarchy) shown.Add(sr);
         int n = shown.Count;
-        if (n == 0) yield break;
+        if (n == 0) { if (art != null) art.Join(); yield break; }
         // 写しを作る（本物は隠す）。描く順に並べて、奥の物から生まれる
         shown.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
         SpriteRenderer[] copy = new SpriteRenderer[n];
@@ -294,6 +298,7 @@ public class AllyBeast : MonoBehaviour
             yield return null;
         }
         if (visual != null) visual.transform.localPosition = vis;
+        if (art != null) art.Join();
         circleAfter = circle;
     }
 
@@ -388,6 +393,8 @@ public class AllyBeast : MonoBehaviour
         // 消える前の数秒は点滅
         if (life - age < 2f)
             foreach (SpriteRenderer sr in bodies) if (sr != null) sr.color = Mathf.Repeat(age * 6f, 1f) < 0.5f ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
+        // 体が透けている間は、後ろの縁取りも消す（緑一色に見えてしまう）
+        if (art != null) foreach (SpriteRenderer o in outlines) if (o != null && bodies[0] != null && bodies[0].color.a < 0.9f) o.enabled = false;
     }
 
     IEnumerator Brain()
@@ -419,12 +426,13 @@ public class AllyBeast : MonoBehaviour
     IEnumerator WolfBite(Transform target)
     {
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.3f, target.position);
+        if (art != null) { art.Face(target.position.x - transform.position.x); art.Bite(0.25f, 0.18f, 0.3f); }
         yield return new WaitForSeconds(0.25f);
         if (target == null) yield break;
         Vector3 dir = (target.position - transform.position).normalized;
         for (float t = 0f; t < 0.16f; t += Time.deltaTime) { Move(dir * speed * 4f); yield return null; }
         Strike(dir, 0.9f, 0.6f);
-        for (float t = 0f; t < 0.2f; t += Time.deltaTime) { Move(-dir * speed * 1.5f); yield return null; }
+        for (float t = 0f; t < 0.2f; t += Time.deltaTime) { backing = true; Move(-dir * speed * 1.5f); backing = false; yield return null; }
         yield return new WaitForSeconds(0.45f);
     }
 
@@ -432,10 +440,12 @@ public class AllyBeast : MonoBehaviour
     IEnumerator BoarCharge(Transform target)
     {
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Crouch, 0.35f, target.position);
+        if (art != null) { art.Face(target.position.x - transform.position.x); art.Charge(0.32f); }
         SkillParticles.Burst(transform.position + Vector3.down * 0.2f, new Color(0.7f, 0.6f, 0.45f, 0.8f), 6, 1.2f, 0.35f, 0.12f, -0.2f);
         yield return new WaitForSeconds(0.3f);
         if (target == null) yield break;
         Vector3 dir = (target.position - transform.position).normalized;
+        if (art != null) art.Rush(0.34f);
         HashSet<Component> hit = new HashSet<Component>();
         for (float t = 0f; t < 0.28f; t += Time.deltaTime)
         {
@@ -458,13 +468,14 @@ public class AllyBeast : MonoBehaviour
     IEnumerator CrowPeck(Transform target)
     {
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Spread, 0.2f, target.position);
+        if (art != null) { art.Face(target.position.x - transform.position.x); art.Bite(0.15f, 0.14f, 0.3f); }
         yield return new WaitForSeconds(0.15f);
         if (target == null) yield break;
         Vector3 dir = (target.position - transform.position).normalized;
         for (float t = 0f; t < 0.12f; t += Time.deltaTime) { Move(dir * speed * 4.5f); yield return null; }
         Strike(dir, 0.8f, 0.2f);
         Vector3 back = (-dir + Vector3.up * 0.8f).normalized;
-        for (float t = 0f; t < 0.22f; t += Time.deltaTime) { Move(back * speed * 2f); yield return null; }
+        for (float t = 0f; t < 0.22f; t += Time.deltaTime) { backing = true; Move(back * speed * 2f); backing = false; yield return null; }
         yield return new WaitForSeconds(0.3f);
     }
 
@@ -492,6 +503,7 @@ public class AllyBeast : MonoBehaviour
         if (to.magnitude > 0.2f) Move(to.normalized * speed * Mathf.Clamp01(to.magnitude / 1.5f));
     }
 
+    bool backing;   // 敵を見たまま下がる（向きを変えない）
     void Move(Vector3 v)
     {
         Vector3 p = transform.position + v * Time.deltaTime;
@@ -503,7 +515,8 @@ public class AllyBeast : MonoBehaviour
             p = Vector3.MoveTowards(p, edge, Mathf.Max(speed, 2f) * 2f * Time.deltaTime);
         }
         transform.position = p;
-        EnemyVisualClone.Face(visual, v.x);
+        if (art == null) EnemyVisualClone.Face(visual, v.x);
+        else if (!backing) art.Face(v.x);
     }
 
     // 緑の葉と粒になってほどける

@@ -48,7 +48,7 @@ AccessoryEffectManager、PlayerController、PlayerDeathFx、PlayerSlimeVisual
 ### Battle/Skills
 スキルの土台・使う人・効果（SkillStatus）・戦闘中のスキルカード
 
-AllyBeast、AutoSkillBadge、AutoSkillBase、AutoSkillNotifier、DragSkillBase、SkillAimPreview、SkillBannerUI、SkillBase、SkillButtonUI、SkillCaster、SkillFrameCard、SkillHandLayout、SkillMimicGhost、SkillSelectionController、SkillSlotManager、SkillStatus
+AllyBeast、AllyBeastBody、AutoSkillBadge、AutoSkillBase、AutoSkillNotifier、DragSkillBase、SkillAimPreview、SkillBannerUI、SkillBase、SkillButtonUI、SkillCaster、SkillFrameCard、SkillHandLayout、SkillMimicGhost、SkillSelectionController、SkillSlotManager、SkillStatus
 
 ### Battle/Skills/Chapter1
 1章のスキル（獣の呼び声・号令・半魔・脱兎など）と、その演出
