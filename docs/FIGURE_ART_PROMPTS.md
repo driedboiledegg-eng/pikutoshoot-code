@@ -5,6 +5,31 @@
 - **どのプロンプトにも「少し俯瞰」の文（`ART_STYLE.md`「視点の文」）を入れる**（2026-12-26）
 - 弓長と弓兵は先にコードで描いたので、下の 2 枚は**衣装をもっと良くしたい時だけ**作る。出来た絵に合わせてコードを直す
 
+## 獣使いクルト（1 章 12 面のボス・S）：3 案の見比べ（2026-12-26。案は `CHAPTER1_REWORK.md` §29）
+見る所：①黒く塗りつぶしても 3 案が見分けられるか　②上（ふだん）と下（半魔の目覚め）が同じ者に見え、下がはっきり強いか　③1 章でいちばん強いボスに見えるか（門番・村長より上）　④かわいくなく、不気味か　⑤俯瞰か　⑥手に持つのは本 1 冊だけか　⑦暗い森の上で沈まない明るさか・赤が無いか
+見本：ArtSource/raw/figures/pose/tamer_guide.png, ArtSource/raw/figures/pose/tamer_ref.png
+→ `ArtSource/raw/figures/tamer_sheet.png`
+```
+Pixel art boss character design sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal cells, one full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+IMAGE 1 is a sheet of crude 3D block models: it gives only the idea, the parts, the rough size and the CAMERA of each figure. Do NOT copy its stiff poses, plain tubes, plain colors or even detail. IMAGE 2 shows: on the left two finished bosses of the same island (match their painting, pixel size, richness and eerie mood, but do not copy the characters), in the middle the old green leather book that every figure carries, closed (top) and open (bottom), copy its shape and worn colors, on the right the dark moonlit forest lair where this boss stands.
+CAMERA (most important): high-angle three-quarter view, the camera is above the character and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. The body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
+Who it is: the final and strongest guardian of the island, a half-demon who made promises with every beast of the forest. The friendship has slowly eaten into its body: it is no longer clear where the keeper ends and the beasts begin. It looks like an ancient silent thing of the forest, not like a person: no human face, no skin, no legs.
+Each column is ONE character in two states. TOP ROW: at rest, quiet, the closed book held low in one long thin hand. BOTTOM ROW: the SAME character awakened, its demon blood risen: larger, opened up, horns grown much longer, the open book held out. Same materials, same parts, same colors, clearly the same being.
+Column 1, THE BLANKET AND THE PACK.
+Top: a small hunched thing completely hidden under an old patched village blanket of dull brown-grey wool with one faded blue patch; inside the hood only a deep black hollow; two short crooked horns push up through the cloth. Growing out of its back, and far bigger than it, rises one huge arched mass of ash-grey fur in which sleeping beasts are melted together: the closed-eyed head of a wolf, of a boar and of a bear, half sunk in the fur, no clear bodies. Grey paws show under the hem of the blanket instead of feet. The fur drags far behind on the ground.
+Bottom: the mass has woken and rears up over the blanket like a wave about to break; all the beast heads lift with jaws open in one howl, pale moon-white eyes; the horns have grown long and curved through the torn blanket.
+Column 2, THE BONE FLUTE.
+Top: the whole body is a musical instrument: a tall leaning fan of hollow beast bones of different lengths, cut like the pipes of an old organ, bound with rope and hide, dark round finger holes in them, black open mouths at the top. No head at all, only two curved horns rising among the pipes. Below, a closed cage of ribs over a black hollow, then a long ragged skirt of beast hides trailing behind. Long arms of dry dark wood.
+Bottom: the pipes have spread apart like a crown, the rib cage has swung open like two doors, a cold pale moon-white glow in the hollow, thin mist blown out of every pipe mouth, the horns twice as long.
+Column 3, THE ROOST OF CROWS.
+Top: a tall thin dead tree standing like a cloaked man; dozens of ragged crows sit pressed together on it, their slate-blue and grey folded wings overlapping into one long heavy cloak that trails on the ground. The head is a smooth black hollow with two curved horns. Long arms of dry branches.
+Bottom: all the crows open their wings and burst off at once, still close around it in a wide spiral, and bare the thin black twisted tree inside; long horns, one branch arm raised high to call them.
+Pose: all turned to the left in three-quarter view, one shoulder higher than the other, a clear diagonal, the weight low. Every silhouette readable as a black shape.
+Shape and light: big, medium and small shapes clearly different, large quiet areas, fine detail only around the head, hands and book. These figures stand in a very dark green forest, so keep them clearly LIGHTER than the background: ash grey, bone, weathered brown, with strong cold moonlight from the top-left along the top edges and deep shadow only toward the hem. The brightest point is at the head or chest. Limited muted palette.
+Rich 16-bit pixel art, crisp square pixels, a dark 1-pixel outline.
+Eerie, ancient, sorrowful, dignified, inhuman, dangerous. NOT cute, no big-head chibi proportions, no smile, no human skin, no boy, no hat, no whip, no separate horn or flute held in the hand, no staff, no weapon except the book, no crown, no armor, no gore, no blood, no red anywhere, no shiny gold, no green magic flame, no sparkles, no magic circle, no text, no labels, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the figures.
+```
+
 ## 門番（1 章 4 面のボス。鐘を被った守護者）の参考イラスト（2026-12-26）
 開発者「デザインと方向性はいいが、立ち絵としての強さ・まとまりが弱い。生成したイラストを見て仕上げる」。**ゲームに出すのはコードで描いた姿**で、この絵は形・重心・明暗の手本にする。
 - **今の弱い所**：①正面を向いた左右対称の棒立ちで、重心が無い ②鐘・胴・腕の大きさと細かさが同じくらいで、主役の形が無い ③体が同じ太さの筒 ④明るい色（角・ふち・縄・藁）が散らばり、目が顔へ集まらない ⑤槍が体から離れて、1 つの塊に見えない
