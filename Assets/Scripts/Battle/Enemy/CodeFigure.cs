@@ -120,6 +120,7 @@ public abstract class CodeFigure
     public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない
     public virtual double TurnYaw => 1.45;    // 振り向く途中の向き（π/2 で真正面）
     public virtual bool Flies => false;       // 宙に浮いている（影の位置を、前の絵の羽ばたきで揺らさない）
+    public virtual float ThrownSize => 1f;    // 投げた武器の絵の大きさ（当たりは変えない）
     public virtual bool Symmetric => false;   // 左右が同じ体（武器を持たない動物）
     protected abstract double Stride { get; } // 1 歩の長さ（ドット）
 

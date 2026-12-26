@@ -73,6 +73,11 @@ public abstract class LanternFigure : CodeFigure
     {
         P k = Spine(uTip - .1); Limb(On(uTip - .1, -2.2, 1), On(uTip - .1, 2.2, 1), 1.6, 1.6, Rope);
         for (int i = 0; i < 7; i++) { double a = -.35 + Vary(4, .5) - i * .24 - leanNow * .5 + nod * .5 + hemSway * .06, L = 6 + i * 1.1 + Hash(i, 3) * 2; P m = new P(k.x + Math.Sin(a * .6) * L * .5, k.y + 1 + Math.Cos(a * .6) * L * .5, k.z), e = new P(m.x + Math.Sin(a * 1.25) * L * .6, m.y + Math.Cos(a * 1.25) * L * .6, k.z); Line(new P(k.x, k.y + 1, k.z), m, i % 2 == 0 ? Straw : StrawDark); Line(m, e, i % 3 == 0 ? StrawLight : i % 3 == 1 ? Straw : StrawDark); }
+        Face(uFace, size, light);
+    }
+    // 顔：暗いすき間と、奥の目だけ
+    protected void Face(double uFace, double size, double light)
+    {
         P s = Spine(uFace); double r = size;
         P F(double w, double h, double o) => new P(s.x + o, s.y + h, w);
         Add(s.x + r * .72, s.y + r * .82, -r * .5); Add(s.x + r * .72, s.y + r * .82, r * .5); Add(s.x + r * 1.02, s.y - r * .1, r * .72); Add(s.x + r * 1.02, s.y - r * .8, r * .42); Add(s.x + r * 1.02, s.y - r * .8, -r * .42); Add(s.x + r * 1.02, s.y - r * .1, -r * .72);

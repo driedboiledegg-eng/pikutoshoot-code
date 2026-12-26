@@ -14,11 +14,16 @@ public class ThrownLook : MonoBehaviour
     SpriteRenderer shadow;
     Vector3 shadowOffset;
 
-    public static void Attach(GameObject proj, bool enemy)
+    public static void Attach(GameObject proj, bool enemy, float size = 1f)
     {
         if (proj == null || proj.GetComponent<ThrownLook>() != null) return;
         SpriteRenderer sr = proj.GetComponentInChildren<SpriteRenderer>();
         if (sr == null || sr.sprite == null) return;
+        if (size != 1f)   // 絵だけ小さく・大きくする（当たりの大きさは同じまま）
+        {
+            proj.transform.localScale *= size;
+            foreach (BoxCollider2D b in proj.GetComponentsInChildren<BoxCollider2D>()) { b.size /= size; b.offset /= size; }
+        }
         proj.AddComponent<ThrownLook>().Setup(sr, enemy);
     }
 

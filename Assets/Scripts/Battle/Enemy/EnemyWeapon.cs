@@ -299,7 +299,7 @@ public class EnemyWeapon : MonoBehaviour
             wp.Launch(dir, damage, 0f, projectileSpeed);
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
-            if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true);   // ★ 2026-12-08 投げた武器を見やすく
+            if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true, CodeFigureView.ThrownSizeOf(GetComponentInParent<EnemyController>()));   // ★ 2026-12-08 投げた武器を見やすく
         }
     }
 
@@ -427,7 +427,7 @@ public class EnemyWeapon : MonoBehaviour
             }
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
-            if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true);   // ★ 2026-12-08 投げた武器を見やすく
+            if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true, CodeFigureView.ThrownSizeOf(GetComponentInParent<EnemyController>()));   // ★ 2026-12-08 投げた武器を見やすく
         }
     }
 

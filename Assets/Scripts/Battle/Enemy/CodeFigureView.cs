@@ -48,6 +48,7 @@ public class CodeFigureView : MonoBehaviour
     public static bool WillDraw(EnemyController e) => Preview != 0 && e != null && FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim()) != null;
     // ★ 2026-12-26 登場の芝居（BossEntranceAct が毎コマ入れる）：始まってからの秒（していない間は負）・霧に沈む暗さ（0〜1）
     [System.NonSerialized] public float grip = -1f; [System.NonSerialized] public bool awake;   // ボスの構え直し（BossMovement.Regrip）
+    public static float ThrownSizeOf(EnemyController e) { CodeFigureView v = For(e); return v != null ? v.figure.ThrownSize : 1f; }
     public static bool ShowCost;   // 描くのにかかった時間を戦闘に出す（デバッグの画面で切り替える）
     public Vector3 Feet => shown;
     [System.NonSerialized] public float enterAt = -1f, hide, enterAlpha = 1f;   // enterAlpha：影が霧の中に浮かんでくる時の透け具合
@@ -57,7 +58,7 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
     static CodeFigure Islander(string name, int kind)
     {
-        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民") return null;
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり") return null;
         int chapter = StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
         // 1 章の 1 日（docs/CHAPTER1_REWORK.md §2）：1〜8 面は明るいので灯りは消えている。9 面の日暮れからまた灯す
@@ -65,7 +66,7 @@ public class CodeFigureView : MonoBehaviour
         bool shore = stage == 1, day = chapter == 1 && stage <= 8;
         string key = name + chapter + (shore ? "s" : day ? "d" : "n") + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
-        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "木こり" ? new WoodcutterFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
         l.Inland = chapter == 1; l.Dawn = day; l.Kind = kind;
         figures[key] = l;
         return l;
