@@ -755,7 +755,7 @@ public class EnemyDeathEffect : MonoBehaviour
                 // 手が離れた後、突き立った剣がゆっくり倒れる
                 actWeapon.velocity = new Vector3(actDir * 0.45f, 0.2f, 0f);
                 actWeapon.spin = -actDir * 200f;
-                plantCenter = new Vector3(centerX + actDir * 0.3f, groundY + weaponLength * 0.42f, 0f);
+                plantCenter = new Vector3(centerX + actDir * (act == BossDeathAct.SwordPlant && CodeFigureView.Draws("村長") ? 0.97f : 0.3f), groundY + weaponLength * 0.42f, 0f);   // コードで描く村長は、剣を体の前に突き立てる
                 if (act == BossDeathAct.Cool)
                 {
                     plantCenter.x = centerX + actDir * 0.55f;   // 輪は幅があるので、体を隠さないよう横へ
@@ -819,7 +819,7 @@ public class EnemyDeathEffect : MonoBehaviour
 
         if (act == BossDeathAct.Prayer)
         {
-            prayPoint = handsMid + new Vector3(actDir * 0.04f, 0.12f, 0f);
+            prayPoint = CodeFigureView.Draws("聖職者_礼拝堂") ? new Vector3(centerX + actDir * 0.3f, groundY + 1.36f, 0f) : handsMid + new Vector3(actDir * 0.04f, 0.12f, 0f);   // コードで描くルチアは、胸の火
             actGlow = MakeActFx("PrayerLight", SkillFx.Glow, prayPoint, 0.55f, 3);
         }
         else if (act == BossDeathAct.LastCast)

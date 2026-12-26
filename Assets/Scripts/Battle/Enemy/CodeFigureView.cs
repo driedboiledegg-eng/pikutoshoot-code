@@ -48,6 +48,10 @@ public class CodeFigureView : MonoBehaviour
     public static bool WillDraw(EnemyController e) => Preview != 0 && e != null && FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim()) != null;
     // ★ 2026-12-26 登場の芝居（BossEntranceAct が毎コマ入れる）：始まってからの秒（していない間は負）・霧に沈む暗さ（0〜1）
     [System.NonSerialized] public float grip = -1f; [System.NonSerialized] public bool awake;   // ボスの構え直し（BossMovement.Regrip）
+    // 倒れる芝居（EnemyDeathEffect）が、描いた体に合わせて剣・灯りを置くため
+    public static bool Draws(string name) => Preview != 0 && FigureFor(name) != null;
+    float headTop;   // 描いた頭の上の高さ（足元から。ユニット）
+    public static float HeadOf(EnemyController e) { CodeFigureView v = e != null ? For(e) : null; return v != null && v.drawn && v.headTop > 0f ? v.shown.y + v.headTop * v.grow - e.transform.position.y : 0f; }
     public static float ThrownSizeOf(EnemyController e) { CodeFigureView v = For(e); return v != null ? v.figure.ThrownSize : 1f; }
     public static bool ShowCost;   // 描くのにかかった時間を戦闘に出す（デバッグの画面で切り替える）
     public Vector3 Feet => shown;
@@ -58,7 +62,7 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
     static CodeFigure Islander(string name, int kind)
     {
-        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり" && name != "盾兵" && name != "見張り番" && name != "草刈りの娘" && name != "羊飼い") return null;
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり" && name != "盾兵" && name != "見張り番" && name != "草刈りの娘" && name != "羊飼い" && name != "聖職者") return null;
         int chapter = StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
         // 1 章の 1 日（docs/CHAPTER1_REWORK.md §2）：1〜8 面は明るいので灯りは消えている。9 面の日暮れからまた灯す
@@ -66,7 +70,7 @@ public class CodeFigureView : MonoBehaviour
         bool shore = stage == 1, day = chapter == 1 && stage <= 8;
         string key = name + chapter + (shore ? "s" : day ? "d" : "n") + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
-        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "木こり" ? new WoodcutterFigure() : name == "盾兵" ? new ShieldFigure() : name == "見張り番" ? new SlingWatchFigure() : name == "草刈りの娘" ? new ReaperFigure() : name == "羊飼い" ? new ShepherdFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "木こり" ? new WoodcutterFigure() : name == "盾兵" ? new ShieldFigure() : name == "見張り番" ? new SlingWatchFigure() : name == "草刈りの娘" ? new ReaperFigure() : name == "羊飼い" ? new ShepherdFigure() : name == "聖職者" ? new ClericFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
         l.Inland = chapter == 1; l.Dawn = day; l.Kind = kind;
         figures[key] = l;
         return l;
@@ -99,6 +103,8 @@ public class CodeFigureView : MonoBehaviour
             case "狼": f = new WolfFigure(); break;
             case "熊": f = new BearFigure(); break;
             case "村の門番": f = new GatekeeperFigure(); break;
+            case "村長": f = new ChiefFigure(); break;
+            case "聖職者_礼拝堂": f = new MothFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -123,7 +129,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, ralliedAt = -10f, prayedAt = -10f, lastStrike = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
     bool aiming, hopping, howling;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed; float restFoot;
@@ -314,7 +320,8 @@ public class CodeFigureView : MonoBehaviour
         if (!now && aiming) loweredAt = clock;
         aiming = now;
         bool melee = visual.GetHeldSwing(0, out float struck);   // 近接：構え → 一撃の瞬間に突き切る
-        if (melee && !input.melee) meleeAt = clock;
+        if (melee && !input.melee) { meleeAt = clock; input.strikes = 0; lastStrike = struck; }
+        if (melee && struck > lastStrike) { lastStrike = struck; input.strikes++; }   // 三連の何太刀目か
         if (!melee && input.melee) loweredAt = clock;
         input.melee = melee; input.sinceStrike = Time.time - struck;
 
@@ -351,6 +358,13 @@ public class CodeFigureView : MonoBehaviour
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
         howling = howl; input.sinceHowl = clock - howledAt;
+        bool rally = parts.PoseNow == EnemyPartsVisual.SkillPose.Rally, rallied = rally && parts.PoseReleased;   // 村長：号令
+        if (rallied && input.rally > 0) ralliedAt = clock;
+        input.rally = rally && !rallied ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;
+        bool pray = parts.PoseNow == EnemyPartsVisual.SkillPose.Pray, prayed = pray && parts.PoseReleased;       // 聖職者：祈りの灯
+        if (prayed && input.pray > 0) prayedAt = clock;
+        input.pray = pray && !prayed ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sincePray = clock - prayedAt;
+        if (figure is ChiefFigure) Kin(dt);
         bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
         if (hop && !hopping) hoppedAt = clock;
         hopping = hop; input.sinceHop = clock - hoppedAt; input.ear = parts.earPerk;
@@ -367,6 +381,16 @@ public class CodeFigureView : MonoBehaviour
         input.time = clock; input.idle = clock - idleAt;
         input.aiming = aiming; input.pull = pull; input.want = want;
         input.sinceAim = clock - (melee ? meleeAt : aimAt); input.sinceRelease = clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
+    }
+
+    // 村長：妻（聖職者ルチア）が祈ると、板の溝がともる。先に倒れると、二度とともらない
+    bool hadKin;
+    void Kin(float dt)
+    {
+        CodeFigureView wife = null; foreach (CodeFigureView v in views.Values) if (v != null && v.figure is MothFigure) { wife = v; break; }
+        if (wife != null) hadKin = true; input.widowed = hadKin && wife == null;
+        float lit = wife == null ? 0f : wife.input.pray > 0 ? (float)wife.input.pray : wife.input.sincePray < 2.5 ? 1f : 0f;
+        input.kin = Mathf.MoveTowards((float)input.kin, lit, dt / 0.5f);
     }
 
     void Face(float to)
@@ -400,10 +424,10 @@ public class CodeFigureView : MonoBehaviour
     SpriteRenderer roofTop; int roofRow = -1; float roofIn;
     void OverRoof()
     {
-        bool past = figure.Heavy && body.enabled && StageScenery.Gate(out float foot, out float eaves) && shown.y < foot + (roofIn > 0f ? 0.8f : 0f);   // 一度抜けたら、のけぞって少し戻っても手前のまま
+        bool past = figure.Heavy && body.enabled && StageScenery.Gate(shown.y, out float foot, out float eaves) && shown.y < foot + (roofIn > 0f ? 0.8f : 0f);   // 一度抜けたら、のけぞって少し戻っても手前のまま
         roofIn = past ? Mathf.MoveTowards(roofIn, 1f, Time.deltaTime / 0.25f) : 0f;
         int row = 0;
-        if (past) { StageScenery.Gate(out _, out eaves); row = Mathf.Clamp(Mathf.FloorToInt((eaves - transform.position.y) / grow * ppu) + CodeFigure.H - CodeFigure.GroundY, 0, CodeFigure.H); }
+        if (past) { StageScenery.Gate(shown.y, out _, out eaves); row = Mathf.Clamp(Mathf.FloorToInt((eaves - transform.position.y) / grow * ppu) + CodeFigure.H - CodeFigure.GroundY, 0, CodeFigure.H); }
         if (!past || row >= CodeFigure.H) { if (roofTop != null) roofTop.enabled = false; return; }
         if (roofTop == null) { roofTop = new GameObject("OverRoof").AddComponent<SpriteRenderer>(); roofTop.transform.SetParent(transform, false); RenderLayers.Set(roofTop, StageScenery.OverLayer); roofTop.sortingOrder = StageScenery.OverOrder + 1; }
         if (row != roofRow)
@@ -457,6 +481,7 @@ public class CodeFigureView : MonoBehaviour
         texture.LoadRawTextureData(figure.Pixels);
         texture.Apply(false, false);
         CodeFigure.P m = figure.Muzzle;
+        headTop = (float)(CodeFigure.GroundY - figure.Eye.y + (figure.Heavy ? 34 : 12)) / ppu;
         muzzle = new Vector3((float)(m.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - m.y) / ppu, 0f);
         if (lantern != null) { lamp = new Vector2((float)(lantern.Lamp.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - lantern.Lamp.y) / ppu); lampLight = (float)lantern.LampLight; }
         watch.Stop();

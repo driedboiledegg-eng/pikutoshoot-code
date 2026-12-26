@@ -413,7 +413,7 @@ public partial class BossMovement : MonoBehaviour
         }
         CameraShake.Shake(strong ? 0.2f : 0.12f, strong ? 0.35f : 0.25f);
         SlowMotion.Request(this, strong ? 0.25f : 0.35f);
-        CodeFigureView gate = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null;   // ★ 2026-12-26 門番：うなだれて光が消える → 伸び上がり、鐘のひびが開く（その後は少し開いたまま）
+        CodeFigureView gate = pattern == Pattern.GateGuard || pattern == Pattern.Swordsman ? CodeFigureView.For(enemy) : null;   // ★ 2026-12-26 門番：うなだれて光が消える → 伸び上がり、鐘のひびが開く（その後は少し開いたまま）
         Transform pl = PlayerTransform;
         Vector3 away = pl != null ? transform.position - pl.position : Vector3.up; away.z = 0f;
         away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.up;

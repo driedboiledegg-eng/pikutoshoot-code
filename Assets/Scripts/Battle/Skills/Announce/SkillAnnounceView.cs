@@ -254,6 +254,7 @@ public class SkillAnnounceView : MonoBehaviour
     // 頭の上の高さ（絵の上の端 ＋ 少し）
     static float HeadHeight(Transform t)
     {
+        float drawn = CodeFigureView.HeadOf(t.GetComponentInParent<EnemyController>()); if (drawn > 0f) return Mathf.Clamp(drawn, 0.5f, 3.2f) + 0.4f;   // ★ 2026-12-26 コードで描く敵は、描いた頭の上
         float top = t.position.y + 0.8f;
         bool any = false;
         foreach (SpriteRenderer sr in t.GetComponentsInChildren<SpriteRenderer>())

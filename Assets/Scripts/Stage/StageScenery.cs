@@ -71,11 +71,12 @@ public class StageScenery : MonoBehaviour
 
     // ★ 2026-12-26 終わりの 1 枚の門（layout.txt の gate 足元の y・軒の下の y。絵の上から）：通り抜けた背の高い敵は、屋根より手前に見せる（CodeFigureView）
     float gateFoot = -1f, gateEaves;
-    public static bool Gate(out float foot, out float eaves)
+    //   くり返す 1 枚だけの面（1 章 8 面の村長の家）では、y から見て手前にある、いちばん近い 1 枚の家
+    public static bool Gate(float at, out float foot, out float eaves)
     {
         foot = eaves = 0f;
-        if (current == null || current.gateFoot < 0f || current.lastTile == int.MaxValue) return false;
-        float y = current.origin.y + current.lastTile * current.length;
+        if (current == null || current.gateFoot < 0f || (HasLast && current.lastTile == int.MaxValue)) return false;
+        float y = current.origin.y + (HasLast ? current.lastTile : Mathf.Ceil((current.transform.InverseTransformPoint(new Vector3(0f, at, 0f)).y - current.origin.y - current.gateFoot) / current.length)) * current.length;
         foot = current.transform.TransformPoint(new Vector3(0f, y + current.gateFoot, 0f)).y; eaves = current.transform.TransformPoint(new Vector3(0f, y + current.gateEaves, 0f)).y;
         return true;
     }

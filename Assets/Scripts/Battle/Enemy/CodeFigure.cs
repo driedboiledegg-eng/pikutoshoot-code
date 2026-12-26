@@ -68,6 +68,9 @@ public abstract class CodeFigure
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
+        public double rally, sinceRally, pray, sincePray;   // 村長の号令・聖職者の祈りの灯：構えの進み（0〜1。していない間は 0）・放ってからの秒
+        public double kin; public bool widowed;         // 村長：妻の祈りの明るさ（0〜1）・妻が先に倒れたか
+        public int strikes;                             // 近接の攻撃：この攻撃で当てた数（三連の何太刀目か）
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
     // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）

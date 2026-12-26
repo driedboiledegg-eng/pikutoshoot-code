@@ -129,6 +129,49 @@ public abstract class BrushFigure : CodeFigure
             }
     }
 
+    // ★ 2026-12-26 古い布 1 枚（村長の上着・蛾の翅）：上の線 top から下の線 low へ、ひだを 1 本ずつ垂らす
+    //   folds：ひだの数、jag：裾のほつれ（ドット）、hang：1＝まっすぐ、小さいほど裾が外へ流れる、side：右へ行くほど暗く（負なら左へ）
+    //   holes：虫食い（u, v, 半径 の組）、patch：継ぎ当て（u0, u1, v0, v1）と、その色。下に重なる物へ影を落とす
+    protected double hidden;  // 上の段に隠れて見えない所（v）は塗らない
+    protected bool edgeLit;   // 上の線を明るく縁取る（翅の前の縁）
+    int layer; readonly int[] stamp = new int[W * H];
+    protected void Cloth(Rgb[] ramp, double tone, int seed, double folds, double jag, double hang, double side, P[] top, P[] low, double[] holes = null, double[] patch = null, Rgb[] patchRamp = null)
+    {
+        layer++; double wt = 0, wl = 0; for (int i = 1; i < top.Length; i++) wt += Far(top[i], top[i - 1]); for (int i = 1; i < low.Length; i++) wl += Far(low[i], low[i - 1]);
+        int n = (int)(Math.Max(wt, wl) * 1.22) + 2; double sway0 = (Hash(seed, 1) - .5) * 5;
+        for (int c = 0; c <= n; c++)
+        {
+            double u = c / (double)n; P a = Along(u, top), b = Along(u, low); double dx = b.x - a.x, dy = b.y - a.y, L = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), w = Mix(wt, wl, .6);
+            double q = folds * (u + .075 * Math.Sin(u * 6 + seed) + .03 * Math.Sin(u * 14 + seed * 2)), id = Math.Floor(q), fr = q - id, h = Hash(id, seed), from = .34 * Hash(id, seed + 5), amp = .9 + .9 * h, ridge = Math.Sin(fr * 2 * Math.PI);
+            double tq = q * 1.8 + seed * .37, ti = Math.Floor(tq), tf = tq - ti, cut = jag * (Math.Abs(tf - .5) * 1.7 * (.35 + Hash(ti, seed + 9)) + (1 - ridge) * .28), end = 1 - Math.Min(.7, cut / L), thread = Hash(c / 2, seed + 4);
+            double flat = tone - (u - .35) * 1.3 * side + (h - .5) * .7 + (thread > .86 ? .35 : thread < .14 ? -.35 : 0); int m = (int)(L * 1.12) + 1; bool curl = ridge > .15;
+            for (int r = (int)(hidden * m); r <= m; r++)
+            {
+                double v = r / (double)m; if (v > end) break;
+                double x = a.x + dx * v * (hang + (1 - hang) * v) + sway0 * v * (1 - v) * 4 * .5, y = a.y + dy * v, s = .15 + .95 * Clamp((v - from) * 2), t = flat + ridge * amp * s * 1.25, e = (end - v) * L; Rgb[] use = ramp;
+                if (fr > .84) t -= 1.7 * s; if (edgeLit) { if (v * L < 2.2) t += 1.2; } else if (v * L < 3) t -= 1.6; else if (v * L < 7) t -= .7;
+                if (patch != null && u > patch[0] && u < patch[1] && v > patch[2] && v < patch[3])
+                {
+                    double pe = Math.Min(Math.Min(u - patch[0], patch[1] - u) * w, Math.Min(v - patch[2], patch[3] - v) * L); use = patchRamp;
+                    if (pe < 1) t = .4; else if (pe < 3.2 && ((int)((u * w + v * L) / 1.6) & 3) == 0) { use = Thread; t = 3; }   // 縫い目
+                }
+                if (curl) { double lip = 1.4 + 2.6 * ridge; if (e < lip) t = e < 1 ? tone - .3 : .7; else if (e < lip + 1.5) t = tone + 1.4; } else if (e < 1.5) t = tone + .5;   // めくれた裾：裏は暗く、ふちが光る
+                if (holes != null) for (int i = 0; i < holes.Length; i += 3)
+                    {
+                        double hu = (u - holes[i]) * w, hv = (v - holes[i + 1]) * L * .8, d = hu * hu + hv * hv, R = holes[i + 2]; if (d > (R + 1.6) * (R + 1.6)) continue;
+                        d = Math.Sqrt(d) + (Hash(Math.Floor(hu * .7 + 9), Math.Floor(hv * .7 + 9) + i) - .5) * 1.1; if (d < R) { use = Thread; t = 0; } else if (d < R + 1) t = Math.Max(t, tone) + .9;
+                    }
+                Put2(x, y, Pick(use, t));
+            }
+            // 裾の下に落ちる影
+            for (int s = 1; s <= 4; s++) { int x = Round(a.x + dx * end - .5), y = Round(a.y + dy * end + s - .5); if (x < 0 || y < 0 || x >= W || y >= H) break; int i = (H - 1 - y) * W + x; if (stamp[i] == layer || Pixels[i * 4 + 3] == 0) continue; stamp[i] = layer; for (int j = 0; j < 3; j++) Pixels[i * 4 + j] = (byte)(Pixels[i * 4 + j] * (s < 3 ? .5 : .72)); }
+        }
+    }
+    protected static readonly Rgb[] Thread = Ramp(0x120d0f, 0x4a382c, 0x8a6e52, 0xb8987a);
+    protected static double Far(P a, P b) => Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+    void Put2(double x, double y, Rgb c) { int X = Round(x - .5), Y = Round(y - .5); Put(X, Y, c); if (X >= 0 && Y >= 0 && X < W && Y < H) stamp[(H - 1 - Y) * W + X] = layer; }
+    protected static P[] Blend(double u, P[] a, P[] b) { P[] r = new P[a.Length]; for (int i = 0; i < r.Length; i++) r[i] = Lerp(a[i], b[i], u); return r; }
+
     // 絵の外側を 1 ドットの暗い線で縁取る
     protected void Outline()
     {

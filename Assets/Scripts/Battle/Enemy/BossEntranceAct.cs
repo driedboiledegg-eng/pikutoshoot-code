@@ -899,6 +899,8 @@ public class BossEntranceAct : MonoBehaviour
     void SwordDraw()
     {
         Bounds b = parts.BodyBounds;
+        gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描く村長：同じ時刻で、描いた体が剣を抜く（ChiefFigure.Enter）
+        if (gate != null) gate.enterAt = t;
         float px = 1f / 16f;
         Vector3 hip = new Vector3(b.center.x - face * 0.16f, b.center.y - b.extents.y * 0.3f, 0f);
         float sheathDeg = face > 0f ? -115f : -65f;            // 鞘の向き（下・相手と反対へ）
@@ -942,7 +944,7 @@ public class BossEntranceAct : MonoBehaviour
             if (!climaxed)
             {
                 climaxed = true;
-                Vector3 tip = raised + Dir(raiseDeg) * half * 0.85f;
+                Vector3 tip = gate != null ? gate.Feet + new Vector3(face * 1.28f, 2.95f, 0f) : raised + Dir(raiseDeg) * half * 0.85f;
                 Burst(tip, SkillFx.Glow, 1.6f, 0.2f, Color.white, 0.18f, 0.95f);
                 Burst(tip, SkillFx.Ring, 0.2f, 1.8f, Gold, 0.35f, 0.85f);
                 Rays(tip, 10, 0.35f, 1.3f, Gold, 0.25f);
@@ -980,6 +982,8 @@ public class BossEntranceAct : MonoBehaviour
     void Prayer()
     {
         Bounds b = parts.BodyBounds;
+        gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描くルチア：翅がひらき、胸の火が高く燃える（MothFigure）
+        if (gate != null) gate.enterAt = t;
         float px = 1f / 16f;
         Vector3 chest = new Vector3(b.center.x, b.center.y + b.extents.y * 0.12f, 0f);
         parts.actWeapon = false;
@@ -988,7 +992,7 @@ public class BossEntranceAct : MonoBehaviour
         parts.actRightHand = Vector3.Lerp(chest + new Vector3(0.3f, -0.2f, 0f), chest + new Vector3(0.03f, 0f, 0f), inK);
         parts.actLeftHand = Vector3.Lerp(chest + new Vector3(-0.3f, -0.2f, 0f), chest + new Vector3(-0.03f, 0f, 0f), inK);
         parts.actRootOffset = new Vector3(0f, -Mathf.Round(1f * inK) * px, 0f);   // 少しうつむく
-        Vector3 lampAt = chest + new Vector3(0f, 0.06f, 0f);
+        Vector3 lampAt = gate != null ? gate.Muzzle + new Vector3(0f, 0.12f, 0f) : chest + new Vector3(0f, 0.06f, 0f);
         if (t >= 0.45f && t < climax)
         {
             // 手の間に灯りがともって、ゆらぎながら大きくなる
@@ -1015,7 +1019,7 @@ public class BossEntranceAct : MonoBehaviour
             }
             // 灯りが村長へ飛ぶ（いなければ、上へのぼって消える）
             float k = Ease(K(climax + 0.15f, 1.85f, t));
-            Vector3 to = chief != null ? chief.transform.position + new Vector3(0f, 0.35f, 0f) : lampFrom + new Vector3(0f, 2.2f, 0f);
+            Vector3 to = chief != null ? chief.transform.position + new Vector3(0f, CodeFigureView.For(chief) != null ? 0.9f : 0.35f, 0f) : lampFrom + new Vector3(0f, 2.2f, 0f);
             Vector3 mid = (lampFrom + to) * 0.5f + new Vector3(0f, 0.9f, 0f);
             Vector3 p = Vector3.Lerp(Vector3.Lerp(lampFrom, mid, k), Vector3.Lerp(mid, to, k), k);
             if (lamp != null)
@@ -1663,7 +1667,8 @@ public class BossEntranceAct : MonoBehaviour
     {
         bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
         wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
-        if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.25f; lift = 1.3f; }   // 門番：背が高いので角の先まで入れる
+        if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.25f; lift = 1.3f; }
+        if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; }   // 門番：背が高いので角の先まで入れる
     }
     void MistEnter(float at)
     {

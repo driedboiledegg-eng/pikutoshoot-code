@@ -112,6 +112,7 @@ public abstract class LanternFigure : CodeFigure
         Box(10, 11.4, 4.2, 4.2, Iron.Mul(1.3));
         P m = D(hang + 6.4 * size, 0); keep = false; Lamp = At(m.x, m.y, m.z); LampLight = light;
     }
+    protected void Glim(P at, double light) { Lamp = At(at.x, at.y, at.z); LampLight = light; }   // 竿の灯りの代わりに、体の中の灯り（聖職者）
     // 武器を持つ所に掛かる蓑。手は見せない
     protected void Sleeve(P sh, P hand, double sway)
     {
