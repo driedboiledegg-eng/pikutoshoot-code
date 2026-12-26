@@ -134,7 +134,7 @@ if __name__=='__main__':
     for a in(f,g):a[...,3]=np.round(a[...,3])
     for n,a in(('last',f),('strip',g)):Image.fromarray(np.round(a).astype('uint8')).save(OUT+n+'.png')
     ds=lambda a,b_:np.abs(a[-1,:,:3]-b_[0,:,:3]).mean();print('つなぎ目（下→上）',[round(float(ds(a,c)),1) for a,c in((f,g),(g,g))],'ふつうの隣の行',round(float(np.abs(np.diff(f[:60,:,:3],axis=0)).mean()),1))
-    open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 214 160 0.12\nfog 196 164 160 0.16\nstill\nnodepth\n')
+    open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nhome 544\nlight 255 214 160 0.12\nfog 196 164 160 0.16\nstill\nnodepth\n')
     SC=R+'Assets/Resources/Scenery/'
     def meta(p,src):
         if not os.path.exists(p+'.meta'):t=open(src).read().split('\n',2)[2];open(p+'.meta','w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+t)

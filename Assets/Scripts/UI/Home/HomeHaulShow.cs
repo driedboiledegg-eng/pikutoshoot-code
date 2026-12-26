@@ -17,7 +17,7 @@ public static class HomeHaulShow
     static GameObject current;
     public static bool Playing => current != null;
 
-    const float StripY = 872f, StripH = 200f;
+    const float StripH = 200f;
     const int MaxIcons = 6;
 
     public static void Play(RectTransform menuRoot, Button equipButton)
@@ -44,9 +44,12 @@ public static class HomeHaulShow
         current = layer.gameObject;
 
         // 帯
-        Image strip = HomeKit.Plate(menuRoot, Pix.Shape.Frame, UITheme.Gold, "HaulStrip");
-        HomeKit.Bottom(strip.rectTransform, 1800f - StripY - StripH, StripH, 24f, 24f);   // ★ 2026-11-28 ホームの下半分と同じく下から（縦に長い画面でも棚の上）   // ★ 2026-11-27 幅は画面に合わせる（細い画面ではみ出さない）
-        float stripW = menuRoot.rect.width > 100f ? menuRoot.rect.width - 48f : 1032f;
+        float stripW = Mathf.Floor(((menuRoot.rect.width > 100f ? menuRoot.rect.width : 1080f) - 48f) / HomeSkin.Dot) * HomeSkin.Dot;   // ★ 2026-11-27 幅は画面に合わせる
+        Image strip = BattleSkin.Picture(menuRoot, BattleSkin.Board((int)(stripW / HomeSkin.Dot), (int)(StripH / HomeSkin.Dot)), "HaulStrip");   // ★ 2026-12-26 木の板。面の名前のすぐ上
+        RectTransform sr = strip.rectTransform;
+        sr.anchorMin = sr.anchorMax = sr.pivot = new Vector2(0.5f, 0f);
+        sr.sizeDelta = new Vector2(stripW, StripH);
+        sr.anchoredPosition = new Vector2(0f, HomeMenuView.LowerTop + 12f);
         CanvasGroup sg = strip.gameObject.AddComponent<CanvasGroup>();
         sg.blocksRaycasts = false; sg.interactable = false;
         UiFx.FadeIn(strip.gameObject, 0.2f);
@@ -154,12 +157,13 @@ public static class HomeHaulShow
     static void SendMoney(RectTransform layer, Transform canvasRoot, Image from, string walletName, string icon,
         float delay, int amount, System.Action<int> setHidden)
     {
-        Transform wallet = FindDeep(canvasRoot, walletName);
+        Transform home = HomeWallet.Target(icon);   // ホームの財布（無ければ、上の帯の窓）
+        Transform wallet = home != null ? home : FindDeep(canvasRoot, walletName);
         Sprite sprite = PixIcons.Get(icon);
         const int count = 8;
         if (wallet != null && from != null && sprite != null)
         {
-            Transform chip = wallet.parent != null ? wallet.parent : wallet;
+            Transform chip = home == null && wallet.parent != null ? wallet.parent : wallet;
             for (int i = 0; i < count; i++)
             {
                 Vector3 start = from.transform.position + new Vector3(Random.Range(-18f, 18f), Random.Range(-18f, 18f), 0f) * layer.lossyScale.x;

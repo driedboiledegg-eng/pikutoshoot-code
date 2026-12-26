@@ -4,13 +4,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ ホーム（2026-11-27 作り直し。docs/UI_REBUILD.md §4 拠点）
-//   目の流れ：上から「今の自分（魔王と回る武器）」→「強さ（HP・MP・攻撃力）」→「次に行く所」→「出発」
-//   ・魔王の周り：枠を付けず星空の上に軌道の点の輪。今の武器が回る（見るだけ。押せない）
-//   ・次の札：n章と大陸の名前・進み具合 a/12・ステージの番号と名前。琥珀色の「出発」＝次のステージの詳細へ直行
-//     横の「マップ」＝地図を開く（ほかのステージ・世界）。全部クリア済みの時は「出発」も地図を開く
-//   ・下の段：装備・店・図鑑（押す回数の多い順に左から。親指の届く所）
-//   ・帰った時：持ち帰った物の帯が魔王の下に出て、コインは上の財布へ、物は「装備」へ飛ぶ（HomeHaulShow）
+// ★ ホーム（2026-12-26 作り直し。docs/UI_REBUILD.md §4-1）
+//   「最後に戦った場所で立ち止まっている所」。目の流れ：景色の中の魔王と回る武器 → 次に行く面 →「出発」→ 準備の 3 つ
+//   ・背景：最後に倒した面の景色（StageScenery）。絵の無い面は、その前でいちばん近い、絵のある面。戦闘と同じカメラの見え方
+//   ・次に行く面：章と大陸・番号と名前・12 個の印（済み＝金、ボス＝赤、今＝囲み）
+//   ・「出発」＝灯りの板。次のステージの詳細へ直行。横の「マップ」は、戻れる面ができてから（1 章 1 面の後）
+//   ・準備：装備・店・図鑑（戦闘のスキルと同じ丸い木のボタン）。開いた物だけ出す。場所は決まっていて、開いた時に現れる
+//   ・印は「することがある」の赤い丸だけ。HP・MP・攻撃力は装備の画面
+//   ・上の段（財布・歯車）は HomeWallet。帰った時：持ち帰った物の帯 → 財布と「装備」へ飛ぶ（HomeHaulShow）
 //   ExpeditionPanel（討伐タブの紙）に付ける。案内（HomeUI）が使う名前：MapButton・EquipButton・ShopButton・CodexButton
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class HomeMenuView : MonoBehaviour
@@ -21,41 +22,51 @@ public class HomeMenuView : MonoBehaviour
     public Button ShopButton { get; private set; }
     public Button CodexButton { get; private set; }
 
-    const string SeenMapFlag = "seen_map_";
-    const float HeroH = 940f, StatsY = 1096f, NextY = 1200f, NextH = 340f, NavH = 208f;
-    const float ShelfY = 948f, ShelfH = 136f;   // ★ 2026-11-28 戦果の棚（案 C）
-    // ★ 2026-11-28 下半分（棚・強さ・次の札）は下から置く（縦に長い画面では、空いた分が上の地図と魔王に回る）。基準の高さは 1800
-    const float BaseH = 1800f;
-    static float FromBottom(float top, float h) => BaseH - top - h;
-    static readonly float LowerTop = FromBottom(ShelfY, ShelfH) + ShelfH;   // 棚の上の端（下から）
+    // 下から置く（1 ドット＝4 単位）
+    const float ChapterY = 794f, StageY = 706f, PipY = 664f, GoY = 402f, GoH = 208f, RoundY = 146f, RoundS = 204f, LabelY = 82f;
+    public const float LowerTop = 860f;   // 文字の上の端。持ち帰りの帯はこの上
+    const float Side = 40f;
 
     bool built;
     float refreshTimer, haulWait;
-    RectTransform root;
+    RectTransform root, scenery;
+    WeaponPreview preview;
+    HomeWallet wallet;
     StageSelectManager stageSelect;
     EquipmentPanelUI equipPanel;
-    TextMeshProUGUI hpText, mpText, atkText, chapterText, progressText, stageText;
-    GameObject mapMark, equipMark, shopMark, codexMark, equipNewMark;
-    int equipNew;
-    int codexNew = -1;   // 図鑑の印に出している NEW の数
-    CanvasGroup shopGroup, codexGroup;
+    TextMeshProUGUI chapterText, stageText;
+    RectTransform pips;
+    string pipKey;
+    GameObject equipMark, shopMark, codexMark;
     StageData nextStage;
-    bool wideDepart;
+    ContinentData atContinent;
+    StageData focusStage;
+    float placedWidth;
+    bool placedMap;
 
     void Awake() => Build();
 
     void OnEnable()
     {
         Build();
+        placedWidth = 0f;
         Refresh();
+        ShowHome();
         haulWait = 0f;
         HideUnseenHaul();
     }
 
-    void OnDisable() => HomeHaulShow.Cancel();
+    void OnDisable()
+    {
+        HomeHaulShow.Cancel();
+        if (scenery != null) scenery.gameObject.SetActive(false);
+        if (wallet != null) wallet.Show(false);
+    }
 
     void Update()
     {
+        ShowHome();
+        Place();
         UpdateHaul();
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer > 0f) return;
@@ -81,239 +92,175 @@ public class HomeMenuView : MonoBehaviour
         root = HomeKit.Rect(transform, "HomeMenu");
         HomeKit.Fill(root);
 
-        // ⓪ 後ろに魔法陣の祭壇と次のボスの影（2026-11-29。試しの 2 回目。地図は目立ちすぎたのでやめた）。押しても何も起きない
-        backdrop = HomeAltarBackdrop.Create(root, LowerTop + 8f);
+        // ① 景色と、その中の魔王・回る武器。画面いっぱい（星空のすぐ手前）に置くので、上の帯や切り欠きの下まで続く
+        Canvas canvas = GetComponentInParent<Canvas>(true);
+        canvas = canvas != null ? canvas.rootCanvas : null;
+        scenery = HomeKit.Rect(canvas != null ? canvas.transform : root, "HomeScenery");
+        HomeKit.Fill(scenery);
+        Transform back = canvas != null ? canvas.transform.Find("ThemeBackground") : null;
+        scenery.SetSiblingIndex(back != null ? back.GetSiblingIndex() + 1 : 0);
+        preview = WeaponPreview.Attach(scenery);
+        RawImage raw = preview.GetComponent<RawImage>();
+        if (raw != null) raw.raycastTarget = false;
+        Transform hint = preview.transform.Find("Hint");
+        if (hint != null) hint.gameObject.SetActive(false);
+        Image low = BattleSkin.Picture(scenery, HomeSkin.Shade(96, 14, 168), "ShadeLow");
+        HomeKit.Bottom(low.rectTransform, 540f, 420f);
+        Image foot = BattleSkin.Picture(scenery, BattleSkin.White, "ShadeFoot");
+        foot.color = new Color32(8, 12, 16, 168);
+        HomeKit.Bottom(foot.rectTransform, 0f, 540f);
+        Image high = BattleSkin.Picture(scenery, HomeSkin.Shade(42, 8, 100), "ShadeHigh");
+        HomeKit.Top(high.rectTransform, 0f, 168f);
+        high.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+        high.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        high.rectTransform.anchoredPosition = new Vector2(0f, -84f);
+        wallet = HomeWallet.Attach(canvas);
 
-        // ① 魔王と、周りを回る今の武器（枠なし。星空の上に軌道の点）
-        RectTransform hero = HomeKit.Rect(root, "Orbit");
-        // ★ 2026-11-27 細い画面（iPhone など。キャンバスの幅が 1080 より狭い）でも真ん中に来るよう、上の真ん中に固定の大きさで置く
-        // ★ 2026-11-28 上の端から棚の上までの真ん中に（縦に長い画面でも真ん中）
-        hero.anchorMin = new Vector2(0.5f, 0f); hero.anchorMax = new Vector2(0.5f, 1f);
-        hero.pivot = new Vector2(0.5f, 0.5f);
-        hero.offsetMin = new Vector2(-540f, LowerTop + 8f); hero.offsetMax = new Vector2(540f, 0f);
-        // 軌道の点の輪は、後ろの魔法陣の輪が代わりになる（2026-11-29）
-        RectTransform window = HomeKit.Rect(hero, "Window");
-        HomeKit.Fill(window, 24f, 4f, 24f, 4f);
-        WeaponPreview preview = WeaponPreview.Attach(window, 0f);
-        if (preview != null)
-        {
-            RawImage raw = preview.GetComponent<RawImage>();
-            if (raw != null) raw.raycastTarget = false;
-            Transform hint = preview.transform.Find("Hint");
-            if (hint != null) hint.gameObject.SetActive(false);
-        }
+        // ② 次に行く面
+        chapterText = Label(root, 36f, HomeSkin.Dim, "Chapter");
+        HomeKit.Bottom(chapterText.rectTransform, ChapterY, 48f, 48f, 48f);
+        stageText = Label(root, 72f, HomeSkin.Text, "Stage");
+        HomeKit.Bottom(stageText.rectTransform, StageY, 88f, 48f, 48f);
+        stageText.enableAutoSizing = true; stageText.fontSizeMin = 40f; stageText.fontSizeMax = 72f;
+        pips = HomeKit.Rect(root, "Pips");
+        HomeKit.Bottom(pips, PipY - 30f, 60f, 52f, 40f);
 
-        // ①' 戦果の棚（案 C。2026-11-28）：最近手に入れた物・図鑑の数・章の進み。押すとそれぞれの画面
-        BuildShelf();
+        // ③「出発」と「マップ」（幅は画面に合わせて Place で決める）
+        MapButton = Board("MapButton", Depart, out Image _);
+        TextMeshProUGUI go = HomeKit.Text(MapButton.transform, "出発", 92f, HomeSkin.Dark, TextAlignmentOptions.Center, "Label");
+        HomeKit.Fill(go.rectTransform);
+        OpenMapButton = Board("OpenMapButton", OpenMap, out Image _);
+        Image mi = BattleSkin.Picture(OpenMapButton.transform, PixIcons.Get("map"), "Icon");
+        mi.rectTransform.sizeDelta = new Vector2(80f, 80f);
+        mi.rectTransform.anchoredPosition = new Vector2(0f, 34f);
+        TextMeshProUGUI ml = Label(OpenMapButton.transform, 36f, HomeSkin.Text, "Label", TextAlignmentOptions.Center);
+        ml.text = "マップ";
+        HomeKit.Bottom(ml.rectTransform, 42f, 44f);
 
-        // ② 強さ：HP・MP・攻撃力
-        RectTransform stats = HomeKit.Rect(root, "Stats");
-        HomeKit.Bottom(stats, FromBottom(StatsY, 84f), 84f, 24f, 24f);   // 幅は画面に合わせる
-        hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
-        mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
-        atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
-
-        // ③ 次に行く所と「出発」
-        Image next = HomeKit.Plate(root, Pix.Shape.Frame, UITheme.Panel, "NextStage");
-        HomeKit.Bottom(next.rectTransform, FromBottom(NextY, NextH), NextH, 24f, 24f);
-        chapterText = HomeKit.Text(next.transform, "", 32f, UITheme.SubText, TextAlignmentOptions.Left, "Chapter", true);
-        HomeKit.Top(chapterText.rectTransform, 14f, 50f, 28f, 240f);
-        progressText = HomeKit.Text(next.transform, "", 34f, UITheme.Gold, TextAlignmentOptions.Right, "Progress", true);
-        HomeKit.TR(progressText.rectTransform, 28f, 14f, 200f, 50f);
-        Image line = HomeKit.Box(next.transform, UITheme.Line, "Line");
-        HomeKit.Top(line.rectTransform, 70f, 3f, 24f, 24f);
-        stageText = HomeKit.Text(next.transform, "", 52f, UITheme.Text, TextAlignmentOptions.Left, "Stage", true);
-        HomeKit.Top(stageText.rectTransform, 82f, 84f, 28f, 28f);
-        stageText.enableAutoSizing = true; stageText.fontSizeMin = 30f; stageText.fontSizeMax = 52f;
-
-        MapButton = HomeKit.Button(next.transform, "出発", HomeKit.Btn.Primary, Depart, 64f, "MapButton");
-        HomeKit.Top((RectTransform)MapButton.transform, 180f, 136f, 24f, 260f);
-        mapMark = Mark(MapButton.transform);
-        OpenMapButton = HomeKit.Button(next.transform, "マップ", HomeKit.Btn.Normal, OpenMap, 40f, "OpenMapButton");
-        HomeKit.TR((RectTransform)OpenMapButton.transform, 24f, 180f, 220f, 136f);
-
-        // ④ 装備・店・図鑑（同じ大きさ）
-        EquipButton = Small(root, 0, "装備", "nav_strengthen", OpenEquip, "EquipButton");
-        ShopButton = Small(root, 1, "店", "nav_shop", () => Go(HomeTab.Shop), "ShopButton");
-        CodexButton = Small(root, 2, "図鑑", "nav_codex", () => Go(HomeTab.Encyclopedia), "CodexButton");
+        // ④ 準備の 3 つ
+        EquipButton = Round(0, "装備", "sword", OpenEquip, "EquipButton");
+        ShopButton = Round(1, "店", "bag", () => Go(HomeTab.Shop), "ShopButton");
+        CodexButton = Round(2, "図鑑", "book", () => Go(HomeTab.Encyclopedia), "CodexButton");
         equipMark = Mark(EquipButton.transform);
-        shopGroup = ShopButton.gameObject.AddComponent<CanvasGroup>();
         shopMark = Mark(ShopButton.transform);   // 入荷（品が替わった）
-        codexGroup = CodexButton.gameObject.AddComponent<CanvasGroup>();
+        codexMark = Mark(CodexButton.transform);
     }
 
-    // ━━━ 戦果の棚 ━━━
-    HomeAltarBackdrop backdrop;
-    ContinentData atContinent;
-    StageData focusStage;
-    RectTransform lootIcons;
-    TextMeshProUGUI codexCount, chapterLabel, chapterCount;
-    Image codexFill;
-    RectTransform chapterPips;
-    string lootKey, pipKey;
-
-    void BuildShelf()
+    static TextMeshProUGUI Label(Transform parent, float size, Color color, string name, TextAlignmentOptions align = TextAlignmentOptions.Left)
     {
-        RectTransform shelf = HomeKit.HRow(root, ShelfH, 12f, TextAnchor.MiddleLeft, 0, 0, "Shelf");
-        HomeKit.Bottom(shelf, FromBottom(ShelfY, ShelfH), ShelfH, 24f, 24f);
-        shelf.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
-
-        RectTransform loot = ShelfCard(shelf, "戦利品", OpenEquip, 1.25f);
-        lootIcons = HomeKit.HRow(loot, 72f, 6f, TextAnchor.MiddleLeft, 0, 0, "Icons");
-        HomeKit.Bottom(lootIcons, 12f, 72f, 14f, 10f);
-
-        RectTransform codex = ShelfCard(shelf, "図鑑", () => Go(HomeTab.Encyclopedia), 1f);
-        codexCount = HomeKit.Text(codex, "", 36f, UITheme.Text, TextAlignmentOptions.Left, "Count", true);
-        HomeKit.Bottom(codexCount.rectTransform, 30f, 48f, 16f, 12f);
-        codexCount.enableAutoSizing = true; codexCount.fontSizeMin = 22f; codexCount.fontSizeMax = 36f;
-        codexFill = HomeKit.Meter(codex, 10f, UITheme.Gold, "Meter");
-        HomeKit.Bottom((RectTransform)codexFill.transform.parent, 14f, 10f, 16f, 16f);
-
-        RectTransform chap = ShelfCard(shelf, "", OpenMap, 1f);
-        chapterLabel = chap.Find("Label").GetComponent<TextMeshProUGUI>();
-        chapterCount = HomeKit.Text(chap, "", 36f, UITheme.Text, TextAlignmentOptions.Left, "Count", true);
-        HomeKit.Bottom(chapterCount.rectTransform, 30f, 48f, 16f, 12f);
-        chapterPips = HomeKit.Rect(chap, "Pips");
-        HomeKit.Bottom(chapterPips, 12f, 14f, 16f, 12f);
+        TextMeshProUGUI t = HomeKit.Text(parent, "", size, color, align, name);
+        t.outlineWidth = 0.2f; t.outlineColor = new Color32(9, 13, 14, 255);
+        return t;
     }
 
-    static RectTransform ShelfCard(RectTransform shelf, string label, UnityEngine.Events.UnityAction onTap, float weight)
+    Button Press(Image face, UnityEngine.Events.UnityAction onClick)
     {
-        Image card = HomeKit.Plate(shelf, Pix.Shape.Well, UITheme.PanelSunken, "Shelf_" + label, true);
-        HomeKit.Size(card, 0f, -1f, weight);
-        Button b = card.gameObject.AddComponent<Button>();
-        b.targetGraphic = card;
-        b.onClick.AddListener(onTap);
+        Button b = face.gameObject.AddComponent<Button>();
+        b.targetGraphic = face;
         b.onClick.AddListener(() => Sound.Play(Sound.UiTap, 0.6f));
-        ButtonPress.Add(card.gameObject, 0.97f);
-        TextMeshProUGUI t = HomeKit.Text(card.transform, label, 22f, UITheme.SubText, TextAlignmentOptions.Left, "Label", true);
-        HomeKit.Top(t.rectTransform, 8f, 32f, 16f, 12f);
-        return card.rectTransform;
-    }
-
-    void RefreshShelf()
-    {
-        if (lootIcons == null) return;
-        GameObject shelfGo = lootIcons.parent.parent.gameObject;
-        if (shelfGo.activeSelf != StoryProgress.TutorialDone) shelfGo.SetActive(StoryProgress.TutorialDone);   // 0 章の間は出さない
-        if (!StoryProgress.TutorialDone) return;
-        // 戦利品：最近手に入れた物（無ければ持ち物の新しい方）
-        var items = new List<(Sprite icon, int rarity)>();
-        foreach (HomeHaul.Item it in HomeHaul.Recent) items.Add((it.icon, it.rarity));
-        InventoryManager inv = InventoryManager.Instance;
-        if (items.Count == 0 && inv != null)
-        {
-            for (int i = inv.WeaponInventory.Count - 1; i >= 0 && items.Count < 2; i--)
-            { InventoryItem w = inv.WeaponInventory[i]; if (w != null && w.weaponData != null) items.Add((HomeKinds.IconOf(w), (int)w.weaponData.rarity)); }
-            for (int i = inv.SkillInventory.Count - 1; i >= 0 && items.Count < 3; i--)
-            { SkillInventoryItem k = inv.SkillInventory[i]; if (k != null && k.skillData != null) { items.Add((k.skillData.iconSprite, k.skillData.rarity)); break; } }
-        }
-        string key = "";
-        foreach (var it in items) key += (it.icon != null ? it.icon.name : "-") + ",";
-        if (key != lootKey)
-        {
-            lootKey = key;
-            HomeKit.Clear(lootIcons);
-            int n = 0;
-            foreach (var it in items)
-            {
-                RectTransform f = HomeKit.IconFrame(lootIcons, it.icon, it.rarity, 72f, 0, "Loot");
-                HomeKit.Size(f, 72f, 72f);
-                UiFx.Pop(f, 0.6f, 0.22f, 0.06f * n++);
-            }
-        }
-
-        // 図鑑：見つけた数／全部
-        int known = 0, total = 0;
-        foreach (var e in EncyclopediaDatabase.Enemies) { total++; if (EncyclopediaDatabase.IsKnown(e)) known++; }
-        foreach (var w in EncyclopediaDatabase.Weapons) { total++; if (EncyclopediaDatabase.IsKnown(w)) known++; }
-        foreach (var k in EncyclopediaDatabase.Skills) { total++; if (EncyclopediaDatabase.IsKnown(k)) known++; }
-        foreach (var a in EncyclopediaDatabase.Accessories) { total++; if (EncyclopediaDatabase.IsKnown(a)) known++; }
-        string cc = total > 0 ? $"{known}<size=60%><color=#{HomeKit.Hex(UITheme.SubText)}>/{total}</color></size>" : "—";
-        if (codexCount.text != cc) codexCount.text = cc;
-        HomeKit.SetMeter(codexFill, total > 0 ? known / (float)total : 0f);
-
-        // 章：倒した数と 12 の玉（倒した＝金、ボス＝赤い縁）
-        ContinentData c = atContinent;
-        string label = c != null ? $"{c.continentNumber}章" : "";
-        if (chapterLabel.text != label) chapterLabel.text = label;
-        int cleared = 0, count = c != null && c.stages != null ? c.stages.Count : 0;
-        string pk = label;
-        if (c != null) foreach (StageData st in c.stages) { bool d = st != null && StageProgress.IsCleared(st); if (d) cleared++; pk += d ? "1" : "0"; }
-        string ct = count > 0 ? $"{cleared}<size=60%><color=#{HomeKit.Hex(UITheme.SubText)}>/{count}</color></size>" : "—";
-        if (chapterCount.text != ct) chapterCount.text = ct;
-        if (pk != pipKey)
-        {
-            pipKey = pk;
-            HomeKit.Clear(chapterPips);
-            for (int i = 0; i < count; i++)
-            {
-                StageData st = c.stages[i];
-                bool d = st != null && StageProgress.IsCleared(st), boss = StageSelectManager.IsBossStage(st);
-                Image pip = HomeKit.Box(chapterPips, d ? UITheme.Gold : boss ? new Color(0.45f, 0.16f, 0.13f) : new Color(0.20f, 0.24f, 0.38f), "Pip");
-                pip.color = d ? UITheme.Gold : boss ? new Color(0.45f, 0.16f, 0.13f) : new Color(0.20f, 0.24f, 0.38f);
-                RectTransform pr = pip.rectTransform;
-                pr.anchorMin = new Vector2(i / (float)count, 0f); pr.anchorMax = new Vector2((i + 1) / (float)count, 1f);
-                pr.offsetMin = new Vector2(1f, 0f); pr.offsetMax = new Vector2(-1f, 0f);
-            }
-        }
-    }
-
-    static TextMeshProUGUI Stat(RectTransform row, int index, string label, Color color)
-    {
-        Image chip = HomeKit.Box(row, HomeKit.Paper, "Stat_" + label);
-        RectTransform rt = chip.rectTransform;
-        rt.anchorMin = new Vector2(index / 3f, 0f); rt.anchorMax = new Vector2((index + 1) / 3f, 1f);
-        rt.offsetMin = new Vector2(index == 0 ? 0f : 6f, 0f); rt.offsetMax = new Vector2(index == 2 ? 0f : -6f, 0f);
-        TextMeshProUGUI name = HomeKit.Text(chip.transform, label, 26f, color, TextAlignmentOptions.Left, "Name", true);
-        HomeKit.Fill(name.rectTransform, 18f, 0f, 8f, 0f);
-        TextMeshProUGUI value = HomeKit.Text(chip.transform, "", 34f, HomeKit.Ink, TextAlignmentOptions.Right, "Value", true);
-        HomeKit.Fill(value.rectTransform, 8f, 0f, 18f, 0f);
-        return value;
-    }
-
-    static Button Small(RectTransform root, int index, string label, string icon, UnityEngine.Events.UnityAction onClick, string name)
-    {
-        Button b = HomeKit.Button(root, label, HomeKit.Btn.Normal, onClick, 40f, name);
-        RectTransform rt = (RectTransform)b.transform;
-        rt.anchorMin = new Vector2(index / 3f, 0f); rt.anchorMax = new Vector2((index + 1) / 3f, 0f);
-        rt.pivot = new Vector2(0.5f, 0f);
-        rt.offsetMin = new Vector2(index == 0 ? 24f : 8f, 24f); rt.offsetMax = new Vector2(index == 2 ? -24f : -8f, 24f + NavH);
-        Sprite s = UIArt.Get("Icons/" + icon);
-        TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (s != null)
-        {
-            Image img = UIArt.Icon(b.transform, s, "Icon");
-            RectTransform ir = img.rectTransform;
-            ir.anchorMin = new Vector2(0.24f, 0.36f); ir.anchorMax = new Vector2(0.76f, 0.94f);
-            ir.offsetMin = ir.offsetMax = Vector2.zero;
-            img.raycastTarget = false;
-            if (t != null)
-            {
-                RectTransform lr = t.rectTransform;
-                lr.anchorMin = new Vector2(0f, 0.04f); lr.anchorMax = new Vector2(1f, 0.36f);
-                lr.offsetMin = lr.offsetMax = Vector2.zero;
-            }
-        }
+        b.onClick.AddListener(onClick);
+        ButtonPress.Add(face.gameObject, 0.96f);
         return b;
     }
 
-    // ボタンの右上の印（丸）
+    Button Board(string name, UnityEngine.Events.UnityAction onClick, out Image face)
+    {
+        face = BattleSkin.Picture(root, null, name, true);
+        return Press(face, onClick);
+    }
+
+    Button Round(int index, string label, string icon, UnityEngine.Events.UnityAction onClick, string name)
+    {
+        Image face = BattleSkin.Picture(root, HomeSkin.Round, name, true);
+        RectTransform rt = face.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.185f + index * 0.315f, 0f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(RoundS, RoundS);
+        rt.anchoredPosition = new Vector2(0f, RoundY + RoundS * 0.5f);
+        Image ic = BattleSkin.Picture(rt, PixIcons.Get(icon), "Icon");
+        ic.rectTransform.sizeDelta = new Vector2(112f, 112f);
+        TextMeshProUGUI t = Label(rt, 44f, HomeSkin.Text, "Label", TextAlignmentOptions.Center);
+        t.text = label;
+        HomeKit.Bottom(t.rectTransform, LabelY - RoundY, 56f, -40f, -40f);
+        Button b = Press(face, onClick);
+        HitPad.Add(rt, 30f, 76f, 30f, 10f);   // 名前の所を押してもよい
+        return b;
+    }
+
+    // ボタンの右上の印（することがある）
     static GameObject Mark(Transform button)
     {
-        Image dot = HomeKit.Dot(button, UITheme.Danger, 34f, "Mark");
+        Image dot = BattleSkin.Picture(button, HomeSkin.Mark, "Mark");
         RectTransform rt = dot.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(34f, 34f);
-        rt.anchoredPosition = new Vector2(-14f, -14f);
-        Image ring = HomeKit.Dot(dot.transform, HomeKit.Light, 16f, "In");
-        RectTransform ir = ring.rectTransform;
-        ir.anchorMin = ir.anchorMax = new Vector2(0.5f, 0.5f);
-        ir.sizeDelta = new Vector2(16f, 16f);
-        ir.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(44f, 44f);
+        rt.anchoredPosition = new Vector2(-28f, -20f);
         dot.gameObject.SetActive(false);
         return dot.gameObject;
+    }
+
+    // ━━━ 幅に合わせて置く（板の絵は 1 ドット単位で描くので、幅が変わった時だけ作り直す）━━━
+    void Place()
+    {
+        float w = root.rect.width;
+        bool map = OpenMapButton.gameObject.activeSelf;
+        if (w < 100f || (Mathf.Approximately(w, placedWidth) && map == placedMap)) return;
+        placedWidth = w; placedMap = map;
+        const float mapW = 248f, gap = 24f;
+        int dots = Mathf.FloorToInt((w - Side * 2f - (map ? mapW + gap : 0f)) / HomeSkin.Dot);
+        BoardAt(MapButton, HomeSkin.Lit(dots, 52), Side, dots * HomeSkin.Dot);
+        if (map) BoardAt(OpenMapButton, BattleSkin.Board(62, 52), w - Side - mapW, mapW);
+    }
+    static void BoardAt(Button b, Sprite s, float x, float w)
+    {
+        b.image.sprite = s;
+        RectTransform rt = (RectTransform)b.transform;
+        rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(w, GoH);
+        rt.anchoredPosition = new Vector2(x + w * 0.5f, GoY + GoH * 0.5f);
+    }
+
+    // ━━━ 景色と上の段は、ホームがそのまま見えている間だけ ━━━
+    void ShowHome()
+    {
+        bool on = OnTop();
+        if (scenery != null && scenery.gameObject.activeSelf != on) scenery.gameObject.SetActive(on);
+        if (wallet != null) wallet.Show(on);
+        if (!on || preview == null) return;
+        // 魔王は、上の段と文字の間の真ん中あたり（縦に長い画面では下から 6 割）
+        float h = scenery.rect.height;
+        if (h > 100f) preview.ShowScenery(PlaceStage(), Mathf.Max(0.603f, (LowerTop + 380f) / h));
+    }
+
+    // ─── 最後に倒した面（背景）───
+    const string WonFlag = "HomeAt:";
+    public static void NoteStageWon(StageData stage)
+    {
+        foreach (string f in StoryProgress.GetFlags()) if (f.StartsWith(WonFlag)) StoryProgress.ClearFlag(f);
+        if (stage != null) StoryProgress.SetFlag(WonFlag + stage.name.Replace("(Clone)", ""));
+    }
+    StageData placeStage;
+    string placeKey;
+    StageData PlaceStage()
+    {
+        string won = null;
+        foreach (string f in StoryProgress.GetFlags()) if (f.StartsWith(WonFlag)) won = f.Substring(WonFlag.Length);
+        string key = won ?? "-" + StageProgress.GetClearedNames().Count;
+        if (key == placeKey) return placeStage;
+        placeKey = key;
+        // 0 章から順に見て、その面までで最後に絵のあった面。印が無いセーブは、倒した中でいちばん先の面まで
+        List<StageData> all = new List<StageData>();
+        if (Chapter0.Continent != null) all.AddRange(Chapter0.Continent.stages);
+        int chapter0 = all.Count;
+        StageSelectManager select = Select();
+        if (select != null && select.continents != null)
+            foreach (ContinentData c in select.continents) if (c != null && c.stages != null) all.AddRange(c.stages);
+        int at = won != null ? all.FindIndex(s => s != null && s.name == won) : all.FindLastIndex(s => StageProgress.IsCleared(s));
+        if (at < 0) at = chapter0 - 1;
+        placeStage = null;
+        for (int i = at; i >= 0 && placeStage == null; i--) if (StageScenery.Has(all[i])) placeStage = all[i];
+        if (placeStage == null) placeStage = all.Find(StageScenery.Has);
+        return placeStage;
     }
 
     // ━━━ 押した時 ━━━
@@ -326,7 +273,6 @@ public class HomeMenuView : MonoBehaviour
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home == null || home.stageSelectPanel == null) return;
         StageData stage = nextStage;
-        StoryProgress.SetFlag(SeenMapFlag + stage.name);
         home.stageSelectPanel.SetActive(true);
         StageSelectManager select = Select();
         if (select != null)
@@ -342,7 +288,6 @@ public class HomeMenuView : MonoBehaviour
         if (!StoryProgress.TutorialDone) return;
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home == null || home.stageSelectPanel == null) return;
-        if (nextStage != null) StoryProgress.SetFlag(SeenMapFlag + nextStage.name);
         home.stageSelectPanel.SetActive(true);
         StageSelectManager select = Select();
         if (select != null)
@@ -380,7 +325,13 @@ public class HomeMenuView : MonoBehaviour
     // ホームがそのまま見えている時だけ（地図・装備・案内の間は待つ）
     bool MenuVisible()
     {
-        if (!isActiveAndEnabled || !StoryProgress.TutorialDone || TutorialGate.Guiding || Time.timeScale <= 0f) return false;
+        return StoryProgress.TutorialDone && !TutorialGate.Guiding && Time.timeScale > 0f && OnTop();
+    }
+
+    // 地図・装備・ほかのタブが重なっていない
+    bool OnTop()
+    {
+        if (!isActiveAndEnabled) return false;
         HomeSceneManager home = HomeSceneManager.Instance;
         if (home == null || home.CurrentTab != HomeTab.Expedition) return false;
         if (home.stageSelectPanel != null && home.stageSelectPanel.activeSelf) return false;
@@ -418,40 +369,73 @@ public class HomeMenuView : MonoBehaviour
     void Refresh()
     {
         if (!built) return;
-        hpText.text = $"{HomeKinds.PlayerMaxHp():0}";
-        mpText.text = $"{HomeKinds.PlayerMaxMp():0}";
-        atkText.text = $"+{AttackPowerCalc.BonusRate() * 100f:0}%";
-
+        if (EncyclopediaDatabase.Enemies.Count == 0) EncyclopediaDatabase.Build();   // ボスの面と図鑑の印に使う（起動して最初のホームではまだ無い）
         RefreshStage();
-        if (backdrop != null) backdrop.Show(StoryProgress.TutorialDone ? atContinent : null, focusStage);
-        RefreshShelf();
-        // ★ 2026-12-07 NEW の物があれば数（無ければ、枠を上げられる時の赤い点）
-        int fresh = StoryProgress.TutorialDone ? Mathf.Min(HomeKinds.NewCount(), 99) : 0;
-        if (fresh != equipNew)
-        {
-            equipNew = fresh;
-            if (equipNewMark != null) Destroy(equipNewMark);
-            equipNewMark = fresh > 0 ? EquipSheets.Mark(EquipButton.transform, fresh.ToString()) : null;
-        }
-        equipMark.SetActive(fresh == 0 && (SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon)
-                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Skill)
-                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory)));
-        // まだ開いていない機能は、場所を変えずに薄くしておく
-        shopGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Shop) ? 1f : 0.4f;
-        shopMark.SetActive(ShopSheets.Arrival && HomeSceneManager.IsTabOpen(HomeTab.Shop));
-        codexGroup.alpha = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? 1f : 0.4f;
 
-        // 図鑑の印：NEW の数（数が変わった時だけ作り直す）
-        //   ★ 2026-11-30 受け取れる実績がある時は、数ではなく赤い点（記録のしおりで受け取る）
-        int n = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia) ? Mathf.Min(EncyclopediaDatabase.NewCount(), 99) : 0;
-        if (HomeSceneManager.IsTabOpen(HomeTab.Achievement) && Achievements.Ready().Count > 0) n = -2;
-        if (n != codexNew)
+        // 開いた物だけ出す。初めて出る時は、ふくらんで現れる
+        bool shop = HomeSceneManager.IsTabOpen(HomeTab.Shop), codex = HomeSceneManager.IsTabOpen(HomeTab.Encyclopedia);
+        Reveal(OpenMapButton, StoryProgress.TutorialDone && AnyCleared());
+        Reveal(ShopButton, shop);
+        Reveal(CodexButton, codex);
+
+        // 印：装備＝新しい物か、上げられる枠がある／店＝入荷／図鑑＝新しい記事か、受け取れる記録がある
+        equipMark.SetActive(StoryProgress.TutorialDone && HomeKinds.NewCount() > 0
+                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Weapon)
+                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Skill)
+                            || SlotLevels.AnyCanLevelUp(SlotLevels.Kind.Accessory));
+        shopMark.SetActive(shop && ShopSheets.Arrival);
+        codexMark.SetActive(codex && (EncyclopediaDatabase.NewCount() > 0
+                            || HomeSceneManager.IsTabOpen(HomeTab.Achievement) && Achievements.Ready().Count > 0));
+    }
+
+    static void Reveal(Button b, bool open)
+    {
+        if (b.gameObject.activeSelf != open) b.gameObject.SetActive(open);
+        if (!open) return;
+        string flag = "home_shown_" + b.name;
+        if (StoryProgress.HasFlag(flag)) return;
+        StoryProgress.SetFlag(flag);
+        UiFx.Pop(b.transform, 0.3f, 0.4f, 0.5f);
+    }
+
+    // 戻れる面があるか（0 章は数えない）
+    bool AnyCleared()
+    {
+        StageSelectManager select = Select();
+        if (select == null || select.continents == null) return false;
+        foreach (ContinentData c in select.continents)
+            if (c != null && c.stages != null && c.stages.Exists(s => s != null && StageProgress.IsCleared(s))) return true;
+        return false;
+    }
+
+    // 章の中の面の印
+    void RefreshPips()
+    {
+        ContinentData c = atContinent;
+        int count = c != null && c.stages != null ? c.stages.Count : 0;
+        string key = c != null ? c.name + (focusStage != null ? focusStage.name : "") : "";
+        for (int i = 0; i < count; i++) key += StageProgress.IsCleared(c.stages[i]) ? "1" : "0";
+        if (key == pipKey) return;
+        pipKey = key;
+        HomeKit.Clear(pips);
+        for (int i = 0; i < count; i++)
         {
-            codexNew = n;
-            if (codexMark != null) Destroy(codexMark);
-            codexMark = n == -2 ? Mark(CodexButton.transform) : n > 0 ? EquipSheets.Mark(CodexButton.transform, n.ToString()) : null;
-            if (n == -2) codexMark.SetActive(true);   // Mark は隠して作るので
+            StageData s = c.stages[i];
+            bool done = StageProgress.IsCleared(s), boss = StageSelectManager.IsBossStage(s);
+            float x = 16f + i * 52f;
+            Image p = Pip(HomeSkin.Pip(boss ? 4 : 2), x);
+            p.color = done ? new Color32(226, 176, 80, 255) : boss ? new Color32(200, 64, 50, 255) : new Color32(120, 128, 116, 255);
+            if (s == focusStage) Pip(HomeSkin.PipFrame, x);
         }
+    }
+    Image Pip(Sprite s, float x)
+    {
+        Image i = BattleSkin.Picture(pips, s, "Pip");
+        RectTransform r = i.rectTransform;
+        r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
+        r.sizeDelta = s.rect.size * HomeSkin.Dot;
+        r.anchoredPosition = new Vector2(x, 0f);
+        return i;
     }
 
     // ★ 2026-12-15 出発で出すステージ（開発者「さっきクリアしたステージが初めてなら次のステージ、周回しているなら前回と同じステージ」）
@@ -473,7 +457,7 @@ public class HomeMenuView : MonoBehaviour
     void RefreshStage()
     {
         nextStage = null;
-        string chapter = "", progress = "", title = "";
+        string chapter = "", title = "";
         bool tutorialDone = StoryProgress.TutorialDone;
         StageSelectManager select = Select();
         if (tutorialDone && select != null && select.continents != null)
@@ -507,27 +491,13 @@ public class HomeMenuView : MonoBehaviour
             atContinent = at; focusStage = nextStage;
             if (nextStage != null && at != null)
             {
-                int cleared = 0;
-                foreach (StageData s in at.stages) if (s != null && StageProgress.IsCleared(s)) cleared++;
                 chapter = $"{at.continentNumber}章　{at.continentName}";
-                progress = $"{cleared}/{at.stages.Count}";
                 title = $"{index + 1}　{nextStage.stageName}";
             }
-            mapMark.SetActive(fresh && !StoryProgress.HasFlag(SeenMapFlag + nextStage.name));
             if (!fresh) nextStage = null;   // 全部クリア済み：「出発」は地図を開く
         }
-        else mapMark.SetActive(false);
         if (chapterText.text != chapter) chapterText.text = chapter;
-        if (progressText.text != progress) progressText.text = progress;
         if (stageText.text != title) stageText.text = title;
-
-        // 0 章の間は地図が無い：「マップ」を隠して「出発」を広げる
-        bool wide = !tutorialDone;
-        if (wide != wideDepart || OpenMapButton.gameObject.activeSelf == wide)
-        {
-            wideDepart = wide;
-            OpenMapButton.gameObject.SetActive(!wide);
-            UITheme.PlaceTopLeft((RectTransform)MapButton.transform, 24f, 180f, wide ? 984f : 748f, 136f);
-        }
+        RefreshPips();
     }
 }

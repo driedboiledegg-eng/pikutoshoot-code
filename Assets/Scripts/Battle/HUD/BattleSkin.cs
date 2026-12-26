@@ -51,6 +51,9 @@ public static class BattleSkin
         return a.Make(name);
     }
 
+    // BattlePaint で描いた物を、名前を付けて使い回す（ホームの部品 HomeSkin など）
+    public static Sprite Of(string key, System.Func<BattlePaint> paint) => Cached(key, () => Make(paint(), "battle_" + key));
+
     // 木の輪（スキルのボタン）
     public static Sprite WoodDisc => Cached("wood", () => Make(BattlePaint.Ring(47, 3.6f, BattlePaint.Wood, false, true, 6), "battle_wood"));
     // 白い丸（色は Image で付ける。中の面・待ち時間の扇・光）

@@ -371,6 +371,7 @@ public class ResultManager : MonoBehaviour
         bool firstClear = !StageProgress.IsCleared(currentStage);   // ★ 判子の演出は初めてクリアした時だけ（2026-10-25）
         firstClearNow = firstClear;
         StageProgress.MarkCleared(currentStage);
+        HomeMenuView.NoteStageWon(currentStage);   // ★ 2026-12-26 ホームの背景＝最後に倒した面
         // ★ 2026-11-30 章クリアの強化は、実績の「踏破」を受け取った時に入る（結果の画面の上の札。ShowResult → AchievementClaimCard）
 
         // ★ 0章のステージをクリア（最後のステージなら0章を終えた）

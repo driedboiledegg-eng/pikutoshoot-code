@@ -39,6 +39,28 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     // ★ 2026-11-04 今の写す範囲（画面の半分の高さ＝この値の世界の単位）。装備の画面が軌道の輪を重ねる時に使う
     public float CameraSize => previewCamera != null ? previewCamera.orthographicSize : targetCameraSize;
 
+    // ★ 2026-12-26 ホーム：戦った面の景色の上に出す。写す範囲は戦闘に近い広さで、1 ドットが画面の整数倍になるよう選ぶ
+    //   stage＝景色の面、at＝自機の高さ（画面の下から 0〜1）
+    StageScenery scenery;
+    StageData sceneryStage;
+    float playerAt = 0.5f;
+    public void ShowScenery(StageData stage, float at)
+    {
+        if (!Mathf.Approximately(at, playerAt)) { playerAt = at; targetCameraSize = CameraSizeFor(weapons); PlaceCamera(); }
+        if (stage == sceneryStage || stage == null) return;
+        if (scenery != null) Destroy(scenery.gameObject);
+        sceneryStage = stage;
+        targetCameraSize = CameraSizeFor(weapons);
+        PlaceCamera();
+        scenery = StageScenery.SpawnHome(world.transform, stage, previewCamera, player);
+    }
+    void PlaceCamera()
+    {
+        if (sceneryStage == null) return;
+        previewCamera.orthographicSize = targetCameraSize;
+        previewCamera.transform.localPosition = new Vector3(0f, (0.5f - playerAt) * 2f * targetCameraSize, -10f);
+    }
+
     // 枠の中いっぱいにプレビューを作る（もう作ってあれば、それを返す）
     public static WeaponPreview Attach(RectTransform area, float inset = 0f)
     {
@@ -131,6 +153,7 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
             RefreshWeapons();
         }
 
+        if (sceneryStage != null) { PlaceCamera(); return; }
         previewCamera.orthographicSize = Mathf.Lerp(previewCamera.orthographicSize, targetCameraSize,
             1f - Mathf.Exp(-CameraZoomSpeed * Time.unscaledDeltaTime));
     }
@@ -141,8 +164,8 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         Canvas canvas = image.canvas;
         float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
         Vector2 size = image.rectTransform.rect.size * scale;
-        int w = Mathf.Clamp(Mathf.RoundToInt(size.x), 64, 1024);
-        int h = Mathf.Clamp(Mathf.RoundToInt(size.y), 64, 1024);
+        int w = Mathf.Clamp(Mathf.RoundToInt(size.x), 64, sceneryStage != null ? 4096 : 1024);
+        int h = Mathf.Clamp(Mathf.RoundToInt(size.y), 64, sceneryStage != null ? 4096 : 1024);
         if (texture != null && texture.width == w && texture.height == h) return;
 
         if (texture != null)
@@ -218,6 +241,15 @@ public class WeaponPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     float CameraSizeFor(List<WeaponBase> list)
     {
         WeaponPreviewSettings settings = WeaponPreviewSettings.Instance;
+        if (sceneryStage != null && texture != null)
+        {
+            float need = 0f;   // 押せないので、ふだんの軌道が入ればよい
+            foreach (WeaponBase w in list) if (w != null && w.weaponData != null) need = Mathf.Max(need, w.weaponData.defaultRadius);
+            need = (need + 0.6f) * texture.height / texture.width;
+            int dot = Mathf.Max(1, Mathf.RoundToInt(texture.height / 585f));
+            while (dot > 1 && texture.height / (64f * dot) < need) dot--;
+            return Mathf.Max(texture.height / (64f * dot), need);
+        }
         float radius = settings != null ? settings.fixedViewRadius : 3.5f;
         foreach (WeaponBase w in list)
         {

@@ -8,6 +8,7 @@ using UnityEngine;
 //     strip.png  … 上下がつながる 1 枚絵（木・石碑・杭・縄まで描いてある。透明度＝水の深さ）
 //     first.png  … あれば、始まりの 1 枚だけこれを使う（0 章 1 面の封印の紋様のように、くり返すと困る物。上下は strip とつながる）
 //     last.png   … あれば、最後の波で着く終わりの 1 枚（0 章 3 面の昔の岸）。StageScrollManager が、始まりの高さまで早送りして止める
+//     home の行  … ホームの背景にした時に、自機が立つ高さ（絵の下から。layout.txt の中）
 //     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、
 //                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
 //   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
@@ -69,6 +70,21 @@ public class StageScenery : MonoBehaviour
         if (!s.Build(Folder(GameManager.Instance.currentStageData))) Destroy(s.gameObject);
     }
 
+    // ─── ホームの背景（2026-12-26。HomeMenuView → WeaponPreview）───
+    // この面に、流れる背景の絵があるか
+    public static bool Has(StageData s) => s != null && Resources.Load<TextAsset>(Folder(s) + "layout") != null;
+    // 戦いが終わった所の景色を、止まったまま出す。自機の立つ高さは layout.txt の home（絵の下から。無ければ始まりの高さ）
+    public static StageScenery SpawnHome(Transform world, StageData stage, Camera camera, Transform player)
+    {
+        StageScenery s = new GameObject("HomeScenery").AddComponent<StageScenery>();
+        s.transform.SetParent(world, false);
+        s.home = true; s.cam = camera; s.player = player;
+        if (s.Build(Folder(stage))) return s;
+        Destroy(s.gameObject);
+        return null;
+    }
+    bool home;
+
     bool Build(string folder)
     {
         Texture2D strip = Resources.Load<Texture2D>(folder + "strip");
@@ -79,7 +95,7 @@ public class StageScenery : MonoBehaviour
             Debug.LogWarning($"StageScenery：{folder} の絵かシェーダーが読めません");
             return false;
         }
-        cam = Camera.main;
+        if (!home) cam = Camera.main;
         block = new MaterialPropertyBlock();
         Texture2D once = Resources.Load<Texture2D>(folder + "first");
         Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f);
@@ -91,6 +107,7 @@ public class StageScenery : MonoBehaviour
         {
             string[] w = line.Trim().Split(' ');
             if (w[0] == "strip") { start = Num(w[3]); continue; }
+            if (w[0] == "home") { if (home) start = Num(w[1]); continue; }
             if (w[0] == "nodepth")
             {
                 GameObject depth = GameObject.Find("DepthOverlay");   // シーンの物なので、次の戦闘ではまた出る
@@ -111,8 +128,8 @@ public class StageScenery : MonoBehaviour
         }
 
         // 自機の始まりの高さを、絵の「始まり」に合わせる。左右の真ん中はカメラの真ん中
-        GameObject found = GameObject.FindGameObjectWithTag("Player");
-        player = found != null ? found.transform : null;
+        GameObject found = home ? null : GameObject.FindGameObjectWithTag("Player");
+        if (!home) player = found != null ? found.transform : null;
         Vector3 p = transform.InverseTransformPoint(player != null ? player.position : Vector3.zero);
         float cx = cam != null ? transform.InverseTransformPoint(cam.transform.position).x : 0f;
         origin = new Vector2(cx, p.y - start / Ppu);
@@ -120,7 +137,8 @@ public class StageScenery : MonoBehaviour
         ground = Make(strip);
         first = Make(once);
         last = Make(Resources.Load<Texture2D>(folder + "last"));
-        current = this;
+        if (home) { first = null; if (last != null) lastTile = 0; }   // 始まりの 1 枚は出さず、終わりの 1 枚があればそこに立つ
+        else current = this;
         for (int i = 0; i < strips.Length; i++)
         {
             strips[i] = Add("Strip" + i, transform, ground, water, 0);
@@ -185,7 +203,7 @@ public class StageScenery : MonoBehaviour
 
     void LateUpdate()
     {
-        if (cam == null) cam = Camera.main;
+        if (cam == null && !home) cam = Camera.main;
         if (cam == null || block == null) return;
         float half = cam.orthographicSize;
         Vector3 c = cam.transform.position;

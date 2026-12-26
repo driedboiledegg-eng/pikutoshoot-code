@@ -39,7 +39,7 @@ public class BuildScreen : MonoBehaviour
     void Layout()
     {
         bool show = ShowCompare;
-        float y = 72f + EqH + 8f;
+        float y = 72f + EqH + 8f + StatsH + 8f;
         compare.gameObject.SetActive(show);
         if (show) { HomeKit.Top(compare, y, CmpH[tab]); y += CmpH[tab] + 8f; }
         HomeKit.Top(chipRow, y, ChipRowH);
@@ -55,6 +55,8 @@ public class BuildScreen : MonoBehaviour
     const float ChipRowH = 84f, ChipFont = 28f;
     static Button TallChip(Button b) { if (b != null) HomeKit.Size(b, -1f, ChipRowH); return b; }
     const float SlotS = 150f;   // 装備中の枠（★ 2026-11-13 120→150）
+    const float StatsH = 52f;   // ★ 2026-12-26 HP・MP・攻撃力（ホームから移した。変わるのは装備を替えた時なので）
+    TextMeshProUGUI hpText, mpText, atkText;
     const float EqH = 12f + SlotS;   // ★ 2026-11-26 「装備中」の文字と数を無くした（数は種類の札へ）。前は 36 + SlotS
 
     // 横に送れる1列（ビルドの札・装備中・絞り込み）
@@ -181,9 +183,16 @@ public class BuildScreen : MonoBehaviour
         HomeKit.TR((RectTransform)slotButton.transform, 10f, 16f, 112f, SlotS - 20f);
         slotMark = EquipSheets.Mark(slotButton.transform, null);
 
+        // 今の強さ
+        RectTransform stats = HomeKit.Rect(body, "Stats");
+        HomeKit.Top(stats, 72f + EqH + 8f, StatsH);
+        hpText = Stat(stats, 0, "HP", HomeKit.HpCol);
+        mpText = Stat(stats, 1, "MP", HomeKit.MpCol);
+        atkText = Stat(stats, 2, "攻撃力", HomeKit.Atk);
+
         // 見比べ
         compare = HomeKit.Rect(body, "Compare");
-        HomeKit.Top(compare, 72f + EqH + 8f, CmpH[0]);
+        HomeKit.Top(compare, 72f + EqH + 8f + StatsH + 8f, CmpH[0]);
         Image cmpBg = HomeKit.Box(compare, HomeKit.Paper2, "Bg");
         HomeKit.Fill(cmpBg.rectTransform);
         if (BuildArt.Apply(cmpBg, "compare_board", 1f, new Vector4(40f, 40f, 40f, 40f))) { cmpT = 30f; cmpR = 34f; }   // 木の縁の板
@@ -301,6 +310,19 @@ public class BuildScreen : MonoBehaviour
         }
     }
 
+    static TextMeshProUGUI Stat(RectTransform row, int index, string label, Color color)
+    {
+        Image chip = HomeKit.Box(row, HomeKit.Paper2, "Stat_" + label);
+        RectTransform rt = chip.rectTransform;
+        rt.anchorMin = new Vector2(index / 3f, 0f); rt.anchorMax = new Vector2((index + 1) / 3f, 1f);
+        rt.offsetMin = new Vector2(index == 0 ? 0f : 4f, 0f); rt.offsetMax = new Vector2(index == 2 ? 0f : -4f, 0f);
+        TextMeshProUGUI name = HomeKit.Text(chip.transform, label, 26f, color, TextAlignmentOptions.Left, "Name", true);
+        HomeKit.Fill(name.rectTransform, 16f, 0f, 8f, 0f);
+        TextMeshProUGUI value = HomeKit.Text(chip.transform, "", 32f, HomeKit.Ink, TextAlignmentOptions.Right, "Value", true);
+        HomeKit.Fill(value.rectTransform, 8f, 0f, 16f, 0f);
+        return value;
+    }
+
     // ━━━ 描き直す ━━━
     public void Refresh()
     {
@@ -312,6 +334,9 @@ public class BuildScreen : MonoBehaviour
         if (focused != null && (HomeKinds.EquippedOf(focused) || !StillOwned(focused))) { if (HomeKinds.EquippedOf(focused)) baseItem = focused; focused = null; }
         if (baseItem == null) basePicked = false;
         Layout();
+        hpText.text = $"{HomeKinds.PlayerMaxHp():0}";
+        mpText.text = $"{HomeKinds.PlayerMaxMp():0}";
+        atkText.text = $"+{AttackPowerCalc.BonusRate() * 100f:0}%";
         RefreshTabCounts();
         EquipSheets.BuildRow(sheetRow, 0, Close, out backButton, out sheetSegs);
         backButton.name = "CloseButton";
