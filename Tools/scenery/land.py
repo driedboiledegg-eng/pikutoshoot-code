@@ -61,3 +61,7 @@ def blades(im,gm,lt,sea,groups,c0,c1):                     # 草：(種, 本数,
             for t in range(int(L.max())+1 if m else 0):
                 f=t/L;py=np.round(y+M+w*H-t*.86).astype(int);px=np.round(x+ln*L*f*f*.9).astype(int);o=(f<=1)&(py>=0)&(py<HH)&(px>=0)&(px<W);A.append(np.column_stack([py[o],px[o],(y+w*H)[o],c[o]*(.66+.52*f[o])[:,None]]))
     A=np.vstack(A);A=A[np.argsort(A[:,2],kind='stable')];im[A[:,0].astype(int),A[:,1].astype(int)]=A[:,3:]
+def flat(c,step=11.,size=3,keep=None):                               # 色の面をそろえる：細かなにじみを消し、明るさを段にする（2 章 4 面の水や岸と同じ、平らな面の見え方）
+    from scipy import ndimage as nd
+    m=np.dstack([nd.median_filter(c[...,i],size=size,mode='wrap') for i in range(3)]);v=m@np.array([.299,.587,.114]);q=np.round(v/step)*step;o=m*(q/np.maximum(v,1))[...,None]
+    return o if keep is None else np.where(keep[...,None],c,o)
