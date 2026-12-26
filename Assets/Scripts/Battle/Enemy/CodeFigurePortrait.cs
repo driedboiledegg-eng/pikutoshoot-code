@@ -37,7 +37,7 @@ public class CodeFigurePortrait
     void Draw(float dt)
     {
         CodeFigure.Input i = new CodeFigure.Input { time = clock, idle = clock, awake = awake, dead = -1, bite = -1, grip = -1, enter = -1 };
-        i.sincePuff = i.sinceTrick = i.sinceCaw = i.sinceHowl = i.sinceHop = i.sinceRush = i.sinceAim = i.sinceRelease = i.sinceLower = i.sinceVolley = i.sinceStrike = 10 + clock;
+        i.sincePuff = i.sinceTrick = i.sinceCaw = i.sinceHowl = i.sinceRear = i.sinceHop = i.sinceRush = i.sinceAim = i.sinceRelease = i.sinceLower = i.sinceVolley = i.sinceStrike = 10 + clock;
         CodeFigure.Shot shot = mover.Step(figure.Motion(i), dt);
         long k = shot.Key();
         if (drawn && k == key) return;
