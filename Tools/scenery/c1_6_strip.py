@@ -26,7 +26,7 @@ edge=lambda u,y:np.abs(u-112)-(196+16*np.sin(y*T*3+np.sign(u-112))+9*np.sin(y*T*
 dw=lambda u,y:np.hypot(u-WX,(((y-WY+8+H/2)%H)-H/2)/GY)
 wd=dw(cu_,cy_);gone=(rnd[:,0]<.045)|(edge(cu_,cy_)+(rnd[:,1]-.5)*34>0)|((np.abs(wd-75)<9)&(rnd[:,1]<.60));loose=np.clip((edge(cu_,cy_)+60)/60,0,1)
 gone&=~((np.abs(cu_-112)<62)&(rnd[:,1]>.35)&(np.abs(wd-75)>9))
-cov=ss((N(13,60,70,3,4.)+(N(41,12,12,2)-.5)*.35-.50)*7);st=~gone[ID];half=np.clip((gapd-(1.3+loose[ID]*2.+cov*2.4))/1.6,0,1);stone=st&(half>.0)      # cov＝土をかぶって、石がまばらに見える所;quiet=np.exp(-((U-112)/84)**4)
+cov=ss((N(13,60,70,3,4.)+(N(41,12,12,2)-.5)*.35-.50)*7);st=~gone[ID];half=np.clip((gapd-(1.3+loose[ID]*2.+cov*1.3))/1.6,0,1);stone=st&(half>.0)      # cov＝土をかぶって、石がまばらに見える所
 quiet=np.exp(-((U-112)/84)**4)
 # ── 高さ：石は少し丸く、1 枚ずつ傾く。井戸の周りは丸ごと 1 段沈む ──
 DW=dw(U,SY)+(N(41,10,10,2)-.5)*13;sink=ss((80-DW)/7);inside=wd<74
@@ -46,15 +46,22 @@ band=np.clip((N(29,170,150,3,2.)-.56)*8,0,1)                                    
 # ── 色 ──
 l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W];l=l-l.mean();big=N(29,60,76,3)-.5;f1=N(41,3,3.6,2)-.5;f2=N(13,7,8,2,5.)-.5
 tint=np.array([[.99,.98,.92],[.95,.97,.96],[1.04,.97,.86],[.93,.97,.98]])[(rnd[:,1]*3.99).astype(int)];v=134+big*22+(rnd[ID,0]-.5)*(20-9*quiet)+f1*20+f2*16+l*.14
-stc=v[...,None]*tint[ID];stc=stc*(1-.07*(half<.6))[...,None]                                                   # 石の縁
-soil=(100+big*20+f1*26+f2*18)[...,None]*np.array([1.09,.90,.70]);col=np.where(stone[...,None],stc,np.where(st[...,None],soil*(1.02+.10*quiet[...,None]),soil))
-wear=ss((N(13,34,44,3,9.)-.52)*5)*(1-quiet*.4);k_=(wear*.22+cov*.42)[...,None];col=col*(1-k_)+soil*1.16*k_                                                       # 踏まれて土をかぶった石
+# 石 1 枚ずつを塗る（開発者「情報量のある、陰影のついた塗り」）：左上の縁が光り、右下が影、面の折れ・割れ・欠け。色は 7 段で、影は冷たく光は暖かい
+gd=nd.gaussian_filter(gapd,1.1);ey,ex=np.gradient(gd);en=np.hypot(ex,ey)+1e-6;e_=(ex*.55+ey*.83)/en;rw=np.exp(-np.clip(gapd-1.6-loose[ID]*2,0,99)/3.4)
+th=rnd[ID,2]*math.pi*2;al_=dxs*np.cos(th)+djs*np.sin(th);wob=(N(41,7,7,2)-.5)*5;face=np.tanh((al_+wob+(rnd[ID,3]-.5)*7)/1.2)                            # 面の折れ
+ck=np.where(rnd[ID,4]<.34,np.abs(dxs*np.sin(th*1.7)-djs*np.cos(th*1.7)+wob*1.1),9.);ck2=np.where(rnd[ID,4]<.34,dxs*np.sin(th*1.7)-djs*np.cos(th*1.7)+wob*1.1,9.)
+pit=(N(41,2.4,2.4,1,3.)>.80)&(gapd>4);chip=(N(29,6,6,2,1.)>.66)&(gapd<5.5)
+Lp=(rnd[ID,0]-.5)*.20+e_*rw*.34-(dxs*.55+djs*.83)*.0105+face*.050*np.sign(np.cos(th-.98)*-1)+f2*.20+f1*.10-.24*(ck<.75)+.13*((ck2>.75)&(ck2<1.9))-.15*pit-.13*chip
+Lp=.55+big*.16+Lp*(1-.42*quiet);RP=np.array([(44,42,50),(69,67,72),(95,93,94),(121,118,113),(147,143,132),(174,168,151),(202,195,172)],float)
+q7=np.round(np.clip(Lp,0,1)*6.99-.5+(N(41,2.2,2.2,1,5.)-.5)*.35).clip(0,6).astype(int);stc=RP[q7]*tint[ID]
+soil=(100+big*20+f1*26+f2*18)[...,None]*np.array([1.09,.90,.70]);col=np.where(stone[...,None],stc,np.where(st[...,None],soil*(.60+.16*quiet[...,None]+.30*np.clip(gapd/3,0,1)[...,None]*0+.34*cov[...,None]),soil))
+wear=ss((N(13,34,44,3,9.)-.52)*5)*(1-quiet*.4);k_=(wear*.10+cov*.20)[...,None];col=col*(1-k_)+soil*1.16*k_                                                       # 踏まれて土をかぶった石
 E_=edge(U,SY);gm=np.clip((N(13,20,24,3,8.)-.5)*1.5+.10+np.clip(E_/26+.6,0,1)*.62,0,.92);gm=np.where(stone,gm*np.clip((N(5,14,16,2,4.)-.70)*5,0,.5)*(1-quiet),gm*(1-.55*quiet)*np.where(st,.62,1.));gm=np.where(hole|(np.abs(sink-.5)<.30),0,gm)
 gc=np.stack([104+f1*30+big*24,112+f1*34+big*24,58+f1*20+big*10],-1);col=col*(1-gm[...,None]*.85)+gc*gm[...,None]*.85
 back=np.clip((SY-WY+8)/-34+.45,0,1)+np.clip((WX-20-U)/60,0,1)*.5;rim=np.clip(1-np.abs(sink-.5)*2.2,0,1)*np.clip(back+(N(41,9,9,2,3.)-.5)*1.3,0,1);col=col*(1-.62*rim)[...,None];sk=(sink*.16*(DW>30))[...,None];col=col*(1-sk)+soil*.9*sk            # 沈んだ所：奥の縁だけ影になり、手前は土に溶ける
 wetd=np.clip(1-np.abs(DW-30)/16,0,1)*.24;col=col*(1-wetd)[...,None];col=np.where(hole[...,None],np.array([62,52,44.]),col)
 lit=(.20+.80*dif)*(1-sh*.60)-occ;lit*=(1-band*.24)*(1-np.clip((np.abs(U-112)-150)/160,0,1)*.24);lit=np.clip(lit,0,1)
-top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,gm,lit]);top[...,:3]=land.flat(top[...,:3],9.,3,hole)
+top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,gm,lit]);top[...,:3]=land.flat(top[...,:3],7.,3,hole|stone)
 im=np.zeros((H+M*2+140,W,6));xs=np.arange(W);sy=SY-z*HZ+M+60
 for j in range(D-1):
     a=np.round(sy[j]).astype(int);n_=np.maximum(np.round(sy[j+1]).astype(int)-a,1)

@@ -244,3 +244,57 @@ The space between the posts around the bell shows only flat magenta.
 Weathered grey-brown wood with clear grooves and knots drawn as shapes, not as blur. Clear light and shadow in 5 or 6 flat tones. Daylight at noon from the top-left, crisp square pixels of one single size, as if the stand were about 56 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT a church bell tower, NOT a temple bell, no letters or patterns on the bell, no shiny gold, no red, no paper charms, no lantern, no people, NOT cute, no glow, no sparkles, no flowers, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
 ```
+
+## 1 章 6 面「市の立つ広場」①屋台 6 種（3×2）
+夕方の市。店の人は、さっきまでここにいた。下絵＝`Tools/scenery/c1_6_guides.py`（①②③とも）。塗りの細かさは、届いている大門・鐘とそろえる。
+見る所：①布の縞・しわ・すその影が、絵として塗られているか（3D の模型のつるつるした陰になっていないか）　②布の屋根の上の面が、下絵と同じ広さで見えるか　③品物が 1 つずつ読めるか　④6 つの大きさとドットの細かさがそろっているか　⑤赤・文字・看板が無いか
+見本：ArtSource/raw/ch1/pose/market_stalls_guide.png, ArtSource/raw/ch1/pose/market_ref.png
+→ `ArtSource/raw/ch1/market_stalls.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One market stall per cell, nothing touching or crossing the cell edges, wide magenta gaps between stalls.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape and CAMERA of every stall. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art from the same game: a wooden gate, a bell stand and the stone ground where these stalls will stand. Match its hand-painted brushwork, wood colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera, the same for all six: orthographic, looking down from above at a steep angle, no perspective. The upper side of every cloth roof is clearly visible and takes up more than half of the stall's height.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: an evening market in a small farming village on an island where the earth shakes often. The sellers left a moment ago. Everything is old, mended by hand and still used every day.
+Row 1: a stall with an ochre and cream striped roof, a basket of yellow pears, loaves of bread, and one small square lantern with a warm pale-yellow light standing on the right end of the counter; a stall with a moss-green and cream striped roof, baskets of cabbages and pears; a stall with a cream and dull blue striped roof, loaves of bread on the left, an empty place in the middle, a basket of pears on the right.
+Row 2: a stall with a plain dull blue roof and rolled cloth on both ends of the counter; a stall with a plain cream linen roof with one sewn patch, clay pots and bread; a collapsed stall: the right posts have broken, the green and cream striped cloth has slid down to the ground on the right, clay pots are still on the counter on the left, one broken pole lies in front.
+Cloth: heavy woven fabric that hangs between the poles, with painted folds, darker valleys, light ridges, small worn holes, stitched seams, a scalloped hem and a clear dark shadow under the hem. Counter: rough split planks of uneven width with grooves, cracks and knots drawn as shapes. Posts: thin logs with bark, tied with pale straw rope. The space behind the counter is deep dark brown shadow. The front of the counter is solid wood, no gaps.
+Clear light and shadow in 5 or 6 flat tones for each material. Warm late-afternoon light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each stall were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, no toy look, no people, no animals, no signboard, no letters, no price tags, no flags, no emblem, no red, no gold, no glow halo around the lantern, no sparkles, no vines, no flowers, no text, no numbers, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 6 面「市の立つ広場」②沈んで傾いた井戸
+この面の見せ場。地震で足元の地面が沈み、井戸ごと右へ傾いた。村の人は今も使っている。沈んだ地面と地割れはコードで描く。
+見る所：①石が 1 つずつ違う形で、割れ・欠け・苔・光の当たる縁まで塗られているか　②井戸の丸い口が縦 6 割の楕円で、中の水が見えるか　③板屋根の上の面が見えるか　④右へ傾いたままか（まっすぐに直されていないか）
+見本：ArtSource/raw/ch1/pose/market_well_guide.png, ArtSource/raw/ch1/pose/market_ref.png
+→ `ArtSource/raw/ch1/market_well.png`
+```
+Pixel art game scenery object, ONE old stone village well with a small plank roof, on a flat magenta (#FF00FF) background, square image, magenta margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions, TILT and CAMERA. Keep the round stone wall, the dark round opening, the two posts, the rope roller, the crank, the plank roof with one missing plank at the same place, the same size and the same angle as in image 1. The smooth round stones and tubes are only placeholders: turn them into real rough stones and old wood. IMAGE 2 shows finished art from the same game: a wooden gate, a bell stand and the stone ground where this well will stand. Match its hand-painted brushwork, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective. The opening is a wide ellipse and the dark water inside is visible. The upper side of the roof is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no smooth balls.
+Story: an island where the earth shakes often. The ground under the well sank and the whole well leans to the right. The villagers never straightened it. They still draw water here every day.
+Wall: about three rows of heavy field stones, every stone a different angular shape, with flat worn tops, chipped corners, thin cracks, deep dark gaps, a little dry moss low on the wall. Each stone has a light upper-left edge and a dark lower-right side. Two stones are missing from the top row at the front. Inside the opening, darker inner stones and still dark blue-grey water with one pale reflection.
+Wood: rough log posts with bark, grooves and knots, bound to the roller with many turns of thick pale straw rope. A worn roller with rope wound around it, and one rope hanging into the water. A simple bent wooden crank on the right. Roof of split planks of uneven length, one plank missing, one replaced with paler wood.
+The space between the posts, above the stone wall, shows only flat magenta.
+Clear light and shadow in 5 or 6 flat tones for each material. Warm late-afternoon light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if the well were about 100 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a wishing well from a fairy tale, not straight, no bucket, no people, no animals, no ruins, no vines, no flowers, no red, no gold, no glow, no sparkles, no letters, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
+```
+
+## 1 章 6 面「市の立つ広場」③市の小物 9 種（3×3）
+屋台のすぐ横に並ぶので、塗りがそろうように小物も同じ絵でそろえる。7・8 面でも使う。
+見る所：①9 つのドットの細かさがそろっているか　②木目・たが・割れが形として描かれているか　③上の面が見えているか
+見本：ArtSource/raw/ch1/pose/market_props_guide.png, ArtSource/raw/ch1/pose/market_ref.png
+→ `ArtSource/raw/ch1/market_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, square image: a grid of 3 columns and 3 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art from the same game: match its hand-painted brushwork, wood colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera, the same for all nine: orthographic, looking down from above at a steep angle, no perspective. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces.
+Row 1: a closed wooden barrel with dark iron hoops; an open empty barrel, dark inside; a wooden bucket lying on its side.
+Row 2: a closed crate of rough slats; an open crate full of yellow pears; an open crate full of small green cabbages.
+Row 3: a plain wooden bench with a thick worn seat; the same bench knocked over on its side, legs pointing back; a woven basket tipped over with yellow pears rolling out to the right.
+Wood: weathered brown planks with long grooves, cracks, dents and knots drawn as shapes, not as blur, a lighter worn edge on the upper left and a dark side on the lower right. Fruit and cabbages are single readable shapes with a light side and a dark side.
+Clear light and shadow in 5 or 6 flat tones for each material. Warm late-afternoon light from the top-left, slightly cool shadows, crisp square pixels of the same single size in all nine cells, as if each cell were about 70 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, no toy look, no people, no animals, no letters, no labels, no red, no gold, no glow, no sparkles, no vines, no flowers, no text, no numbers, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
