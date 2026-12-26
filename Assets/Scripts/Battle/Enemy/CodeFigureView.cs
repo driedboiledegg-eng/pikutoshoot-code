@@ -101,6 +101,21 @@ public class CodeFigureView : MonoBehaviour
     static string report = "";
     GUIStyle label;
 
+    // 今見えている体の絵（敵の詳細の窓に写す）と、その中で描かれている所の広さ（ワールド）
+    public SpriteRenderer Picture => body;
+    public Bounds PictureBounds
+    {
+        get
+        {
+            int l = CodeFigure.W, r = 0, b = CodeFigure.H, t = 0;
+            for (int y = 0; y < CodeFigure.H; y++) for (int x = 0; x < CodeFigure.W; x++)
+                if (figure.Pixels[(y * CodeFigure.W + x) * 4 + 3] != 0) { if (x < l) l = x; if (x > r) r = x; if (y < b) b = y; if (y > t) t = y; }
+            if (r <= l) return body.bounds;
+            Vector3 lo = transform.TransformPoint(new Vector3((l - CodeFigure.CenterX) / ppu, (b - (CodeFigure.H - CodeFigure.GroundY)) / ppu)), hi = transform.TransformPoint(new Vector3((r + 1 - CodeFigure.CenterX) / ppu, (t + 1 - (CodeFigure.H - CodeFigure.GroundY)) / ppu));
+            Bounds o = new Bounds(lo, Vector3.zero); o.Encapsulate(hi); return o;
+        }
+    }
+
     public static void TryAttach(EnemyController e)
     {
         if (Preview == 0 || e == null || For(e) != null) return;

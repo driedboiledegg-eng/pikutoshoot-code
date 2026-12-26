@@ -393,7 +393,7 @@ public class NoCrossRopeSkill : DragSkillBase
     public override void Describe(List<(string label, string value)> o, SkillLevelData lv, int level)
     {
         int i = I(level);
-        o.Add(("線", $"指でなぞった線（長さ{minLength:0.#}〜{maxLength:0.#}）に縄"));
+        o.Add(("範囲", "狙った高さに横いっぱい"));
         o.Add(("触れた敵", $"{Sec(BindSec[i])}縛る"));
         o.Add(("締まる", $"{KnotsNeeded[i]}回触れるか{Sec(HoldSec[i])}で、威力{burstRate:0.#}倍（触れた回数ごとに+{perKnot * 100f:0}%）"));
         o.Add(("CT", "縄が締まってから"));

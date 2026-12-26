@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 戦闘の画面の部品の絵（2026-12-26。docs/UI_USABILITY_STUDY.md §7）
-//   黒っぽい青緑の面。自分の物は木と縄、敵の物は赤みのある鉄。1 ドット＝4 単位（Dot）
+//   暗い古い板の面。自分の物は流木と縄と苔、敵の物は焼けた赤い木。1 ドット＝4 単位（Dot）。描き方は BattlePaint
 //   触る物は丸、見るだけの物は四角。全部コードで描いて、使い回す
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class BattleSkin
@@ -13,14 +13,10 @@ public static class BattleSkin
 
     static Color32 C(byte r, byte g, byte b, byte a = 255) => new Color32(r, g, b, a);
     public static readonly Color32 Face = C(15, 26, 29), Ink = C(7, 13, 15), Text = C(236, 232, 214), TextDim = C(130, 146, 140);
-    static readonly Color32 Edge = C(58, 82, 82), Hi = C(120, 146, 138), Clear = C(0, 0, 0, 0), Empty = C(30, 24, 24);
-    static readonly Color32 W1 = C(74, 52, 35), W2 = C(112, 81, 52), W3 = C(158, 120, 78);
-    static readonly Color32 R0 = C(84, 68, 44), R1 = C(150, 126, 84), R2 = C(200, 176, 124);
-    static readonly Color32 IronFace = C(24, 17, 20), IronEdge = C(120, 58, 54), IronHi = C(186, 104, 90);
     // バーの 3 色（上のつや・中・下のかげ）
-    public static readonly Color32[] Green = { C(130, 224, 104), C(66, 172, 70), C(30, 108, 56) };
-    public static readonly Color32[] Red = { C(236, 112, 84), C(196, 58, 48), C(126, 30, 36) };
-    public static readonly Color32[] Blue = { C(120, 176, 244), C(52, 108, 200), C(26, 58, 130) };
+    public static readonly Color32[] Green = { C(130, 214, 104), C(66, 152, 66), C(28, 88, 52) };
+    public static readonly Color32[] Red = { C(230, 112, 82), C(176, 52, 44), C(100, 24, 32) };
+    public static readonly Color32[] Blue = { C(120, 176, 234), C(52, 104, 184), C(24, 52, 112) };
 
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
@@ -47,78 +43,71 @@ public static class BattleSkin
         return cache[key] = make();
     }
 
-    // 四角い板（ふち 1 ドット＋内側の墨）
-    static void Box(Art a, int x, int y, int w, int h, Color32 face, Color32 edge, Color32 hi)
+    // BattlePaint（左上が 0,0）を絵にする
+    static Sprite Make(BattlePaint b, string name)
     {
-        a.R(x + 1, y, w - 2, h, Ink); a.R(x, y + 1, w, h - 2, Ink);
-        a.R(x + 1, y + 1, w - 2, h - 2, edge); a.R(x + 2, y + 1, w - 4, 1, hi);
-        a.R(x + 2, y + 2, w - 4, h - 4, face); a.R(x + 2, y + 2, w - 4, 1, Ink);
-    }
-    static void Well(Art a, int x, int y, int w, int h) { a.R(x, y, w, h, Ink); a.R(x + 1, y + 1, w - 2, h - 2, Empty); }
-    static void Rope(Art a, int x, int y)
-    {
-        for (int k = 0; k < 6; k++)
-            for (int r = 0; r < 8; r++) { int v = (k + r) % 4; a.P(x + k, y + r, r == 0 || r == 7 ? Ink : v < 1 ? R0 : v < 3 ? R2 : R1); }
+        Art a = new Art(b.w, b.h);
+        for (int y = 0; y < b.h; y++) for (int x = 0; x < b.w; x++) a.P(x, y, b.px[y * b.w + x]);
+        return a.Make(name);
     }
 
-    // 木のふちの丸（スキルのボタン）
-    public static Sprite WoodDisc => Cached("wood", () => Disc(47, W1, W2, W3, Face));
+    // 木の輪（スキルのボタン）
+    public static Sprite WoodDisc => Cached("wood", () => Make(BattlePaint.Ring(47, 3.6f, BattlePaint.Wood, false, true, 6), "battle_wood"));
     // 白い丸（色は Image で付ける。中の面・待ち時間の扇・光）
-    public static Sprite WhiteDisc => Cached("white", () => { Art a = new Art(39, 39); for (int y = 0; y < 39; y++) for (int x = 0; x < 39; x++) if ((x - 19) * (x - 19) + (y - 19) * (y - 19) <= 19.4f * 19.4f) a.P(x, y, C(255, 255, 255)); return a.Make("battle_disc"); });
+    public static Sprite WhiteDisc => Cached("white", () => { Art a = new Art(37, 37); for (int y = 0; y < 37; y++) for (int x = 0; x < 37; x++) if ((x - 18) * (x - 18) + (y - 18) * (y - 18) <= 18.3f * 18.3f) a.P(x, y, C(255, 255, 255)); return a.Make("battle_disc"); });
     // 赤い丸（やめる所）
-    public static Sprite RedDisc => Cached("red", () => Disc(39, IronEdge, C(160, 68, 56), IronHi, C(36, 17, 20, 230)));
-    static Sprite Disc(int n, Color32 dark, Color32 mid, Color32 light, Color32 face)
-    {
-        Art a = new Art(n, n); float c = (n - 1) / 2f;
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                float dx = x - c, dy = y - c, r = Mathf.Sqrt(dx * dx + dy * dy), e = n / 2f - r, s = (-dx - dy) / (r + 0.01f);
-                if (e <= 0f) continue;
-                a.P(x, y, e <= 1f ? Ink : e <= 3.3f ? (s > 0.55f ? light : s > -0.6f ? mid : dark) : e <= 4.3f ? Ink : face);
-            }
-        return a.Make("battle_disc_" + n);
-    }
+    public static Sprite RedDisc => Cached("red", () => Make(BattlePaint.Ring(39, 3.2f, BattlePaint.Char, true, false, 8), "battle_red"));
 
-    // 自分の HP・MP の板（108×55 ドット）。溝の場所は下の数値
-    public const int MeW = 108, MeH = 55;
-    public static readonly RectInt HpWell = new RectInt(6, 19, 96, 12), MpWell = new RectInt(42, 34, 60, 9);
-    static readonly string[] Heart = { "01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000" };
-    static readonly string[] Drop = { "0001000", "0011100", "0011100", "0111110", "0111110", "0111110", "0011100" };
-    static void Pat(Art a, int x, int y, string[] m, Color32 c) { for (int j = 0; j < m.Length; j++) for (int i = 0; i < m[j].Length; i++) if (m[j][i] == '1') a.P(x + i, y + j, c); }
+    // 自分の HP・MP の板（108×58 ドット）。溝の場所は下の数値
+    public const int MeW = 108, MeH = 58;
+    public static readonly RectInt HpWell = new RectInt(9, 24, 90, 11), MpWell = new RectInt(40, 39, 59, 9);
+    static readonly Color32[] HeartC = { C(92, 20, 30), C(140, 34, 38), C(190, 54, 48), C(226, 92, 72), C(250, 170, 140) };
+    static readonly Color32[] DropC = { C(24, 48, 104), C(40, 80, 156), C(66, 122, 206), C(116, 174, 240), C(206, 232, 252) };
+    static readonly string[] Heart = { "009909900", "094494390", "945443329", "944433329", "943333219", "094332190", "009321900", "000919000", "000090000" };
+    static readonly string[] Drop = { "0009000", "0094900", "0094900", "0943390", "9453329", "9433329", "9433219", "0932190", "0099900" };
     public static Sprite MePlate => Cached("me", () =>
     {
-        Art a = new Art(MeW, MeH);
-        a.R(0, 0, MeW, MeH, Ink); a.R(1, 1, MeW - 2, MeH - 2, W2); a.R(1, 1, MeW - 2, 1, W3); a.R(1, MeH - 2, MeW - 2, 1, W1); a.R(3, 3, MeW - 6, MeH - 6, Face);
-        Pat(a, 7, 8, Heart, C(232, 74, 64)); Pat(a, 8, 35, Drop, C(96, 156, 244));
-        Well(a, HpWell.x, HpWell.y, HpWell.width, HpWell.height); Well(a, MpWell.x, MpWell.y, MpWell.width, MpWell.height);
-        Rope(a, 0, 0); Rope(a, MeW - 6, 0); Rope(a, 0, MeH - 8); Rope(a, MeW - 6, MeH - 8);
-        return a.Make("battle_me");
+        BattlePaint a = BattlePaint.Frame(MeW, MeH, false, 3);
+        a.Well(HpWell.x, HpWell.y, HpWell.width, HpWell.height, BattlePaint.Wood); a.Well(MpWell.x, MpWell.y, MpWell.width, MpWell.height, BattlePaint.Wood);
+        a.Stamp(12, 12, Heart, HeartC); a.Stamp(12, 39, Drop, DropC);
+        return Make(a, "battle_me");
     });
+    public static Sprite DropIcon => Cached("drop", () => { BattlePaint a = new BattlePaint(7, 9); a.Stamp(0, 0, Drop, DropC); return Make(a, "battle_drop"); });
+    static readonly string[] Glass = { "9999999", "9444329", "0953190", "0094900", "0094900", "0921290", "9254329", "9999999" };
+    public static Sprite GlassIcon => Cached("glass", () => { BattlePaint a = new BattlePaint(7, 8); a.Stamp(0, 0, Glass, new[] { C(84, 68, 46), C(124, 103, 70), C(170, 140, 90), C(214, 186, 126), C(244, 228, 180) }); return Make(a, "battle_glass"); });
 
-    // 敵の板（154×21 ドット）
-    public const int FoeW = 154, FoeH = 21;
-    public static readonly RectInt FoeWell = new RectInt(3, 11, 129, 7);
-    public static Sprite FoePlate => Cached("foe", () => { Art a = new Art(FoeW, FoeH); Box(a, 0, 0, FoeW, FoeH, IronFace, IronEdge, IronHi); Well(a, FoeWell.x, FoeWell.y, FoeWell.width, FoeWell.height); a.R(134, 3, 17, 15, Ink); return a.Make("battle_foe"); });
-    // ただの板（w×h ドット）。iron＝敵・戦いの条件（赤みの鉄）
-    public static Sprite Board(int w, int h, bool iron = false) => Cached("board" + w + "_" + h + iron, () => { Art a = new Art(w, h); Box(a, 0, 0, w, h, iron ? IronFace : Face, iron ? IronEdge : Edge, iron ? IronHi : Hi); return a.Make("battle_board"); });
-    // 上の小さなボタン（w×21 ドットの丸い札）。on＝ふつうと違う設定の時（こはくのふち）
-    public static Sprite Pill(int w, bool on = false) => Cached("pill" + w + on, () =>
+    // 敵の板（154×23 ドット）
+    public const int FoeW = 154, FoeH = 23;
+    public static readonly RectInt FoeWell = new RectInt(5, 13, 127, 6);
+    public static Sprite FoePlate => Cached("foe", () => { BattlePaint a = BattlePaint.Slim(FoeW, FoeH, true, 2); a.Well(FoeWell.x, FoeWell.y, FoeWell.width, FoeWell.height, BattlePaint.Char); a.Well(134, 5, 16, 13, BattlePaint.Char); return Make(a, "battle_foe"); });
+    // ただの板（w×h ドット）。大きい物は丸太の枠と縄、小さい物は細い枠。iron＝敵・戦いの条件（焼けた赤い木）
+    public static Sprite Board(int w, int h, bool iron = false) => Cached("board" + w + "_" + h + iron, () => Make(h >= 50 ? BattlePaint.Frame(w, h, iron, w + h) : BattlePaint.Slim(w, h, iron, w + h), "battle_board"));
+    // スキルの詳細の板（説明の上に仕切り）
+    public const int SkillW = 260, SkillH = 112;
+    public static Sprite SkillPlate => Cached("skillplate", () => { BattlePaint a = BattlePaint.Frame(SkillW, SkillH, false, 9); a.Groove(68, 246, 37); a.Groove(13, 247, 85); return Make(a, "battle_skill"); });
+    // 敵の詳細の板（姿の窓・HP の溝・持ち物の上に仕切り）
+    public const int EnemyW = 260, EnemyH = 104, EnemyTalkH = 125;
+    public static readonly RectInt EnemyWindow = new RectInt(12, 12, 80, 80), EnemyWell = new RectInt(98, 43, 149, 11);
+    public static Sprite EnemyPlate(bool talk) => Cached("enemyplate" + talk, () =>
     {
-        const int h = 21; Art a = new Art(w, h);
-        Color32[] cs = { Ink, on ? C(214, 160, 72) : Edge, Face };
-        for (int i = 0; i < 3; i++)
-        {
-            float r = 10.5f - i, cx0 = 10f, cx1 = w - 11f, cy = 10f;
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float dx = x < cx0 ? x - cx0 : x > cx1 ? x - cx1 : 0f, dy = y - cy; if (dx * dx + dy * dy <= r * r) a.P(x, y, cs[i]); }
-        }
-        return a.Make("battle_pill");
+        BattlePaint a = BattlePaint.Frame(EnemyW, talk ? EnemyTalkH : EnemyH, true, 5);
+        a.Window(EnemyWindow.x, EnemyWindow.y, EnemyWindow.width, EnemyWindow.height, BattlePaint.Char, 4);
+        a.Well(EnemyWell.x, EnemyWell.y, EnemyWell.width, EnemyWell.height, BattlePaint.Char);
+        if (talk) a.Groove(13, 247, 95);
+        return Make(a, "battle_enemy");
     });
-    // 消費の札（19×10 ドット。白で描いて Image の色で染める）
-    public static Sprite CostTag => Cached("cost", () => { Art a = new Art(19, 10); a.R(1, 0, 17, 9, Ink); a.R(0, 1, 19, 8, Ink); a.R(1, 1, 17, 8, C(225, 225, 225)); a.R(2, 1, 15, 1, C(255, 255, 255)); return a.Make("battle_cost"); });
+    // 四角い枠の上に重ねる光るふち（色は Image で付ける）
+    public static Sprite Rim(int w, int h) => Cached("rim" + w + "_" + h, () => { Art a = new Art(w, h); a.R(1, 0, w - 2, 2, C(255, 255, 255)); a.R(1, h - 2, w - 2, 2, C(255, 255, 255)); a.R(0, 1, 2, h - 2, C(255, 255, 255)); a.R(w - 2, 1, 2, h - 2, C(255, 255, 255)); return a.Make("battle_rim"); });
+    // 上の小さなボタン（w×21 ドットの丸い札）。on＝ふつうと違う設定の時（明るい縄の色のふち）
+    public static Sprite Pill(int w, bool on = false) => Cached("pill" + w + on, () => Make(BattlePaint.Pill(w, 21, on, w), "battle_pill"));
+    // 札（白で描いて Image の色で染める）
+    public static Sprite Tag(int w, int h) => Cached("tag" + w + "_" + h, () => Make(BattlePaint.Tag(w, h), "battle_tag"));
+    public static Sprite CostTag => Tag(19, 10);
+    // ドットの数字
+    public static Sprite Glyph(char c, bool small) => Cached("glyph" + c + small, () => Make(BattlePaint.Glyph(c, small), "battle_glyph"));
 
-    // バーの中身（縦に 3 色）
-    public static Sprite Bar(Color32[] c) => Cached("bar" + c[1].r + "_" + c[1].g, () => { Art a = new Art(4, 8); a.R(0, 0, 4, 2, c[0]); a.R(0, 2, 4, 4, c[1]); a.R(0, 6, 4, 2, c[2]); return a.Make("battle_bar"); });
+    // 棒の中身（溝の大きさに合わせて描く）
+    public static Sprite Bar(Color32[] c, RectInt well) => Cached("bar" + c[1].r + "_" + c[1].g + "_" + well.width + "_" + well.height, () => Make(BattlePaint.Liquid(well.width - 2, well.height - 2, c, well.width), "battle_bar"));
     public static Sprite White => Cached("flat", () => { Art a = new Art(4, 4); a.R(0, 0, 4, 4, C(255, 255, 255)); return a.Make("battle_white"); });
 
     // 狙っている所だけ明るく残す暗幕（穴の半径＝半分の辺の HoleRate 倍）
@@ -143,7 +132,7 @@ public static class BattleSkin
     public static Image Fill(RectTransform plate, RectInt well, Sprite s, string name)
     {
         Image i = Picture(plate, s, name);
-        TopLeft(i.rectTransform, (well.x + 2) * Dot, (well.y + 2) * Dot, (well.width - 4) * Dot, (well.height - 4) * Dot);
+        TopLeft(i.rectTransform, (well.x + 1) * Dot, (well.y + 1) * Dot, (well.width - 2) * Dot, (well.height - 2) * Dot);
         i.type = Image.Type.Filled; i.fillMethod = Image.FillMethod.Horizontal; i.fillOrigin = 0;
         return i;
     }

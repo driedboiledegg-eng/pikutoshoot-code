@@ -36,7 +36,8 @@ public class HPBarUI : MonoBehaviour
 
     RectTransform hud, plate, info;
     Image hpFill, hpLag, hpFlash, mpFill;
-    TextMeshProUGUI hpText, hpMaxText, mpText, infoTitle, infoBody;
+    BattleNumber hpText, hpMaxText, mpText;
+    TextMeshProUGUI infoTitle, infoBody;
     StatusIconRow statusRow;
     readonly List<Image> ticks = new List<Image>();
     readonly Vector3[] corners = new Vector3[4];
@@ -93,14 +94,14 @@ public class HPBarUI : MonoBehaviour
         plate.sizeDelta = new Vector2(PlateW, PlateH);
         hpLag = BattleSkin.Fill(plate, BattleSkin.HpWell, BattleSkin.White, "Lag");
         hpLag.color = new Color(0.96f, 0.89f, 0.71f);
-        hpFill = BattleSkin.Fill(plate, BattleSkin.HpWell, BattleSkin.Bar(BattleSkin.Green), "HP");
+        hpFill = BattleSkin.Fill(plate, BattleSkin.HpWell, BattleSkin.Bar(BattleSkin.Green, BattleSkin.HpWell), "HP");
         hpFlash = BattleSkin.Fill(plate, BattleSkin.HpWell, BattleSkin.White, "Flash");
-        mpFill = BattleSkin.Fill(plate, BattleSkin.MpWell, BattleSkin.Bar(BattleSkin.Blue), "MP");
+        mpFill = BattleSkin.Fill(plate, BattleSkin.MpWell, BattleSkin.Bar(BattleSkin.Blue, BattleSkin.MpWell), "MP");
         foreach (float r in new[] { 0.25f, 0.5f, 0.75f }) Tick(BattleSkin.HpWell, r, "Notch");
-        hpText = Text(plate, 64f, TextAlignmentOptions.Right, 60f, 6f, 214f, 76f);
-        hpMaxText = Text(plate, 34f, TextAlignmentOptions.Left, 280f, 24f, 128f, 50f);
-        hpMaxText.color = BattleSkin.TextDim;
-        mpText = Text(plate, 48f, TextAlignmentOptions.Right, 62f, 128f, 96f, 58f);
+        hpText = Num(plate, false, 1f, 24, 11, 48, 12);
+        hpMaxText = Num(plate, true, 0f, 73, 14, 28, 9);
+        hpMaxText.Tint = BattleSkin.TextDim;
+        mpText = Num(plate, true, 1f, 19, 39, 19, 9);
 
         BuildRow();
         BuildInfo();
@@ -109,6 +110,14 @@ public class HPBarUI : MonoBehaviour
         foreach (Graphic g in hud.GetComponentsInChildren<Graphic>(true))
             if (AutoRow == null || !g.transform.IsChildOf(AutoRow)) g.raycastTarget = false;
         PlaceSides();
+    }
+
+    // ドットの数字（場所はドット）
+    static BattleNumber Num(RectTransform parent, bool small, float align, int x, int y, int w, int h)
+    {
+        BattleNumber n = BattleNumber.Create(parent, small, align);
+        BattleSkin.TopLeft(n.Rect, x * D, y * D, w * D, h * D);
+        return n;
     }
 
     static TextMeshProUGUI Text(RectTransform parent, float size, TextAlignmentOptions align, float x, float y, float w, float h)
@@ -124,7 +133,7 @@ public class HPBarUI : MonoBehaviour
     {
         Image t = BattleSkin.Picture(plate, BattleSkin.White, n);
         t.color = BattleSkin.Ink;
-        BattleSkin.TopLeft(t.rectTransform, (well.x + 2 + Mathf.Round((well.width - 4) * r)) * D, (well.y + 1) * D, D, (well.height - 2) * D);
+        BattleSkin.TopLeft(t.rectTransform, (well.x + 1 + Mathf.Round((well.width - 2) * r)) * D, (well.y + 1) * D, D, (well.height - 2) * D);
         return t;
     }
 
@@ -250,15 +259,15 @@ public class HPBarUI : MonoBehaviour
         else if ((lagWait -= dt) <= 0f) lag = Mathf.MoveTowards(lag, ratio, dt * 0.5f);
         hpLag.fillAmount = lag;
         int hp = Mathf.CeilToInt(Mathf.Max(0f, player.CurrentHP)), max = Mathf.RoundToInt(player.MaxHP);
-        if (hp != shownHp) { shownHp = hp; hpText.text = hp.ToString(); }
-        if (max != shownMax) { shownMax = max; hpMaxText.text = "/ " + max; }
+        if (hp != shownHp) { shownHp = hp; hpText.Set(hp.ToString()); }
+        if (max != shownMax) { shownMax = max; hpMaxText.Set("/" + max); }
 
         bool low = ratio <= LowRatio && player.CurrentHP > 0f;
         beat = low ? (beat + dt * Mathf.Lerp(1.2f, 2.2f, 1f - ratio / LowRatio)) % 1f : 0f;
         float pulse = low ? 0.5f + 0.5f * Mathf.Sin(beat * Mathf.PI * 2f) : 0f;
-        Sprite bar = BattleSkin.Bar(low ? BattleSkin.Red : BattleSkin.Green);
+        Sprite bar = BattleSkin.Bar(low ? BattleSkin.Red : BattleSkin.Green, BattleSkin.HpWell);
         if (hpFill.sprite != bar) hpFill.sprite = bar;
-        hpText.color = low ? Color.Lerp(new Color(1f, 0.5f, 0.4f), Color.white, pulse) : (Color)BattleSkin.Text;
+        hpText.Tint = low ? Color.Lerp(new Color(1f, 0.5f, 0.4f), Color.white, pulse) : (Color)BattleSkin.Text;
 
         // スキルの光（払った時）と、板の脈（リスクの印）
         Color fc = flashColor; fc.a = 0f; hpFlash.fillAmount = ratio;
@@ -272,7 +281,7 @@ public class HPBarUI : MonoBehaviour
         // MP
         mpFill.fillAmount = player.MPRatio;
         int mp = Mathf.FloorToInt(Mathf.Max(0f, player.CurrentMP));
-        if (mp != shownMp) { shownMp = mp; mpText.text = mp.ToString(); }
+        if (mp != shownMp) { shownMp = mp; mpText.Set(mp.ToString()); }
         if ((tickRefresh -= dt) <= 0f) { tickRefresh = 1f; RefreshTicks(); }
     }
 
@@ -289,7 +298,7 @@ public class HPBarUI : MonoBehaviour
             ticks[i].gameObject.SetActive(i < costs.Count);
             if (i >= costs.Count) continue;
             RectInt w = BattleSkin.MpWell;
-            ticks[i].rectTransform.anchoredPosition = new Vector2((w.x + 2 + Mathf.Round((w.width - 4) * costs[i] / player.MaxMP)) * D, -(w.y + 1) * D);
+            ticks[i].rectTransform.anchoredPosition = new Vector2((w.x + 1 + Mathf.Round((w.width - 2) * costs[i] / player.MaxMP)) * D, -(w.y + 1) * D);
             ticks[i].raycastTarget = false;
         }
     }

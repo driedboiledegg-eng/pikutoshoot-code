@@ -4,19 +4,15 @@ using UnityEngine.UI;
 public class EnemyHPBar : MonoBehaviour
 {
     [Header("=== HPバーのUI ===")]
-    public Image hpBarFill;      // HPバーの中身（緑→赤）
+    public Image hpBarFill;      // HPバーの中身（赤）
     public Image hpBarBackground; // HPバーの背景（黒）
-
-    [Header("=== 色設定 ===")]
-    public Color highHPColor    = Color.green;              // HP多い：緑
-    public Color middleHPColor  = Color.yellow;             // HP中：黄
-    public Color lowHPColor     = Color.red;                // HP少ない：赤
 
     [Header("=== 設定 ===")]
     public float hideDelay = 3f; // ダメージ後に非表示になるまでの秒数
 
     private float hideTimer = 0f;
     private bool isVisible  = false;
+    private EnemyController owner;
 
     // ★ 2026-10-28：HPバーにタップの当たり判定を持たせない。
     //   バーは敵の上の UI（ワールドの Canvas）なので、当たり判定があると「UI の上を押した」扱いになり、
@@ -59,18 +55,12 @@ public class EnemyHPBar : MonoBehaviour
         // バーの幅を変える
         hpBarFill.fillAmount = ratio;
 
-        // HPに応じて色を変える
-        if (ratio > 0.5f)
-            hpBarFill.color = Color.Lerp(
-                middleHPColor, highHPColor,
-                (ratio - 0.5f) * 2f);
-        else
-            hpBarFill.color = Color.Lerp(
-                lowHPColor, middleHPColor,
-                ratio * 2f);
+        // ★ 2026-12-26 敵の HP は赤（自分は緑）。減るほど暗い赤へ
+        hpBarFill.color = Color.Lerp(new Color(0.6f, 0.13f, 0.14f), new Color(0.84f, 0.27f, 0.2f), ratio);
 
-        // 表示してタイマーをリセット
-        SetVisible(true);
+        // 表示してタイマーをリセット。上の板に出ているボスは、板だけで見せる
+        if (owner == null) owner = GetComponentInParent<EnemyController>();
+        SetVisible(!BossHealthHUD.IsShowing(owner));
         hideTimer = 0f;
     }
 

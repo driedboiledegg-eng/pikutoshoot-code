@@ -48,7 +48,8 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
 
     bool built, wasReady = true, hpCost, selected;
     Image icon, ring, costTag;
-    TextMeshProUGUI costText, stockText;
+    BattleNumber costText, coolText;
+    TextMeshProUGUI stockText;
     float readyFlash, refuse;
     int shownCost = -1;
 
@@ -64,7 +65,7 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         Image disc = BattleSkin.Picture(root, BattleSkin.WoodDisc, "Disc");
         UITheme.Stretch(disc.rectTransform);
         Image window = BattleSkin.Picture(disc.transform, BattleSkin.WhiteDisc, "Window");
-        window.rectTransform.anchorMin = new Vector2(0.09f, 0.09f); window.rectTransform.anchorMax = new Vector2(0.91f, 0.91f);
+        window.rectTransform.anchorMin = new Vector2(5f / 47f, 5f / 47f); window.rectTransform.anchorMax = new Vector2(42f / 47f, 42f / 47f);
         window.rectTransform.offsetMin = window.rectTransform.offsetMax = Vector2.zero;
         window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         Image img = BattleSkin.Picture(window.transform, data != null ? data.iconSprite : null, "Icon");
@@ -100,8 +101,8 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         cooldownOverlay.fillOrigin = (int)Image.Origin360.Top;
         UITheme.Stretch(cooldownOverlay.rectTransform);
 
-        cooldownText = NewText(root, 64f, Color.white, TextAlignmentOptions.Center);
-        UITheme.Stretch(cooldownText.rectTransform, 0f, 10f, 0f, 0f);
+        coolText = BattleNumber.Create(root, false, 0.5f, "Seconds");
+        UITheme.Stretch(coolText.Rect, 0f, 10f, 0f, 0f);
 
         hpCost = skill.hpCostRatio > 0f;
         costTag = BattleSkin.Picture(root, BattleSkin.CostTag, "Cost");
@@ -109,9 +110,9 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0f);
         cr.sizeDelta = new Vector2(76f, 40f);
         cr.anchoredPosition = new Vector2(0f, 20f);
-        costText = NewText(cr, 32f, BattleSkin.Text, TextAlignmentOptions.Center);
-        UITheme.Stretch(costText.rectTransform);
-        if (hpCost) costText.text = Mathf.RoundToInt(skill.hpCostRatio * 100f) + "%";
+        costText = BattleNumber.Create(cr, true, 0.5f);
+        UITheme.Stretch(costText.Rect);
+        if (hpCost) costText.Set(Mathf.RoundToInt(skill.hpCostRatio * 100f) + "%");
         costTag.gameObject.SetActive(hpCost || skill.mpCost > 0);
 
         // ストック（2 以上貯まるスキルだけ）
@@ -146,16 +147,16 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         cooldownOverlay.fillAmount = waiting ? cd : 1f - skill.EffectProgress;
         cooldownOverlay.color = waiting ? new Color(0.03f, 0.05f, 0.06f, 0.72f) : new Color(0.3f, 0.62f, 1f, 0.42f);
         string sec = waiting ? Mathf.CeilToInt(cd * skill.cooldown).ToString() : "";
-        if (cooldownText.text != sec) cooldownText.text = sec;
+        coolText.Set(sec);
 
         icon.color = Color.Lerp(icon.color, usable || working ? Color.white : IconOff, 1f - Mathf.Exp(-14f * dt));
         if (!hpCost)
         {
             int cost = PlayerSkillCaster.CostNow(skill.mpCost);
-            if (cost != shownCost) { shownCost = cost; costText.text = cost.ToString(); }
+            if (cost != shownCost) { shownCost = cost; costText.Set(cost.ToString()); }
         }
         costTag.color = hpCost ? CostHp : lack ? CostOff : CostMp;
-        costText.color = lack ? new Color(1f, 0.45f, 0.36f) : (Color)BattleSkin.Text;
+        costText.Tint = lack ? new Color(1f, 0.45f, 0.36f) : (Color)BattleSkin.Text;
 
         int max = skill.TotalMaxStocks;
         stockText.enabled = max >= 2;

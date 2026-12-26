@@ -376,6 +376,7 @@ public class StoryUI : MonoBehaviour
         UITheme.Stretch(label.rectTransform);
         label.textWrappingMode = TextWrappingModes.NoWrap;
         rt.sizeDelta = new Vector2(Mathf.Clamp(label.GetPreferredValues(label.text).x + 72f, 240f, 1000f), 72f);
+        BattleBoard(back, label, text);
         CanvasGroup group = back.gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         noticeNow = back.gameObject;
@@ -385,6 +386,18 @@ public class StoryUI : MonoBehaviour
             yield return null;
         }
         if (group != null) Destroy(group.gameObject);
+    }
+
+    // ★ 2026-12-26 戦闘の中の知らせは、ほかの部品と同じ木の札に載せる
+    static void BattleBoard(Image back, TextMeshProUGUI label, string text)
+    {
+        if (PlayerController.Current == null) return;
+        RectTransform rt = back.rectTransform;
+        int w = Mathf.CeilToInt((label.GetPreferredValues(text).x + 56f) / BattleSkin.Dot), h = Mathf.RoundToInt(rt.sizeDelta.y / BattleSkin.Dot);
+        back.gameObject.AddComponent<PaperSkinned>();
+        back.sprite = BattleSkin.Board(w, h); back.type = Image.Type.Simple; back.color = Color.white;
+        rt.sizeDelta = new Vector2(w, h) * BattleSkin.Dot;
+        label.text = text; label.color = BattleSkin.Text;
     }
 
     // 敵・盾などの横に出す知らせ（頭の上の小さな吹き出しと同じ形。自動で消える）
@@ -400,6 +413,7 @@ public class StoryUI : MonoBehaviour
         label.textWrappingMode = TextWrappingModes.NoWrap;
         UITheme.Stretch(label.rectTransform, 14f, 6f, 14f, 6f);
         bubble.rectTransform.sizeDelta = new Vector2(Mathf.Clamp(label.GetPreferredValues(text).x + 48f, 120f, 760f), 62f);
+        BattleBoard(bubble, label, text);
         WorldFollower follower = bubble.gameObject.AddComponent<WorldFollower>();
         follower.Init(target, worldOffset, lifetime, 0f);
     }
@@ -618,7 +632,16 @@ public class StoryUI : MonoBehaviour
         Image frame = UITheme.NewPanel(root, HintFillColor, "Frame");
         UITheme.Stretch(frame.rectTransform);
         Sprite tag = Art("hint_tag");
-        if (tag != null)
+        bool battle = PlayerController.Current != null;
+        if (battle)   // ★ 2026-12-26 戦闘の中では、ほかの部品と同じ木の札
+        {
+            int w = Mathf.RoundToInt(root.sizeDelta.x / BattleSkin.Dot), h = Mathf.RoundToInt(root.sizeDelta.y / BattleSkin.Dot);
+            root.sizeDelta = new Vector2(w, h) * BattleSkin.Dot;
+            frame.gameObject.AddComponent<PaperSkinned>();
+            frame.sprite = BattleSkin.Board(w, h); frame.type = Image.Type.Simple; frame.color = Color.white;
+            glow.color = new Color(1f, 0.85f, 0.45f, 0.4f);
+        }
+        else if (tag != null)
         {
             frame.sprite = tag; frame.type = Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 0.22f; frame.color = Color.white;
             UITheme.Stretch(frame.rectTransform, -34f, -14f, -34f, -14f);
@@ -636,6 +659,7 @@ public class StoryUI : MonoBehaviour
         label.enableAutoSizing = true; label.fontSizeMin = 30f; label.fontSizeMax = 50f;   // 長い文は少し小さく
         label.outlineWidth = 0.22f;
         label.outlineColor = new Color(0.05f, 0.03f, 0.08f, 1f);
+        if (battle) label.color = BattleSkin.Text;
         UITheme.Stretch(label.rectTransform);
 
         HintHandle handle = root.gameObject.AddComponent<HintHandle>();

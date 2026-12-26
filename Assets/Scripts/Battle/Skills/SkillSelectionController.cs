@@ -28,18 +28,9 @@ public class SkillSelectionController : MonoBehaviour
     // スキルの並びの上、左下の詳細の板
     FocusPanel detailPanel;
     RectTransform detailRoot;
-    Image detailRarityPill;
-    TextMeshProUGUI detailRarity;
-    TextMeshProUGUI detailName;
-    TextMeshProUGUI detailLevel;
-    TextMeshProUGUI detailCost;
-    TextMeshProUGUI detailBigLabel;
-    TextMeshProUGUI detailBig;
-    TextMeshProUGUI detailSide;
-    TextMeshProUGUI detailDesc;
-    TextMeshProUGUI detailHint;
+    SkillDetailCard detailCard;
 
-    const float PanelHeight = 440f;
+    const float PanelHeight = BattleSkin.SkillH * BattleSkin.Dot;
     const string Red = "#FF5C4D";     // ダメージ・デバフ
     const string Green = "#7CE07A";   // 回復
 
@@ -122,87 +113,7 @@ public class SkillSelectionController : MonoBehaviour
         detailPanel = FocusPanel.Create(canvasRect, "SkillDetail", PanelHeight);
         detailPanel.SetAccent(FocusPanel.SkillAccent);
         detailRoot = detailPanel.Rect;
-        // ★ 2026-12-26 自機の上に重なるので、演出が透けない板を敷く
-        Image board = BattleSkin.Picture(detailRoot, BattleSkin.Board(178, 110), "Board");
-        UITheme.Stretch(board.rectTransform);
-
-        detailRarityPill = UITheme.NewPanel(detailRoot, Color.gray, "RarityPill");
-        detailRarityPill.sprite = null;
-        FocusPanel.Place(detailRarityPill.rectTransform, 28f, 26f, 64f, 40f);
-        detailRarity = UITheme.NewText(detailRarityPill.rectTransform, "", 24f,
-            Color.white, TextAlignmentOptions.Center, "Label");
-        GameFonts.UseHeavy(detailRarity);
-        UITheme.Stretch(detailRarity.rectTransform, 2f, 0f, 2f, 0f);
-
-        detailLevel = detailPanel.NewText("Level", 30f, UITheme.Gold, true, TextAlignmentOptions.Left);
-        FocusPanel.Place(detailLevel.rectTransform, 104f, 24f, 120f, 44f);
-
-        detailCost = detailPanel.NewText("Cost", 24f, FocusPanel.Sub, false, TextAlignmentOptions.Left);
-        FocusPanel.Place(detailCost.rectTransform, 214f, 28f, 360f, 36f);
-
-        // 大きな名前（拡大は左下を中心に）
-        detailName = detailPanel.NewText("Name", 64f, Color.white, true, TextAlignmentOptions.BottomLeft);
-        detailName.enableAutoSizing = true;
-        detailName.fontSizeMin = 36f;
-        detailName.fontSizeMax = 64f;
-        FocusPanel.Outline(detailName, 0.22f, new Color(0f, 0.1f, 0.14f));
-        RectTransform nr = detailName.rectTransform;
-        nr.anchorMin = new Vector2(0f, 1f);
-        nr.anchorMax = new Vector2(1f, 1f);
-        nr.pivot = new Vector2(0f, 0f);
-        nr.offsetMin = new Vector2(28f, -152f);
-        nr.offsetMax = new Vector2(-FocusPanel.RightPad, -72f);
-        detailPanel.AddSlam(nr);
-
-        // いちばん大事な数字（ダメージは赤、回復は緑）。式は小さく横に
-        detailBigLabel = detailPanel.NewText("BigLabel", 28f, FocusPanel.RedColor, true, TextAlignmentOptions.Left);
-        detailBigLabel.richText = true;
-        FocusPanel.Place(detailBigLabel.rectTransform, 30f, 162f, 300f, 36f);
-
-        detailBig = detailPanel.NewText("Big", 92f, FocusPanel.RedColor, true, TextAlignmentOptions.BottomLeft);
-        detailBig.richText = true;
-        FocusPanel.Outline(detailBig, 0.2f, new Color(0.2f, 0f, 0f));
-        RectTransform br = detailBig.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
-        br.pivot = new Vector2(0f, 0f);
-        br.sizeDelta = new Vector2(420f, 100f);
-        br.anchoredPosition = new Vector2(26f, -312f);
-        detailPanel.AddSlam(br);
-
-        // 効果（範囲・持続・デバフなど。デバフは赤）
-        detailSide = detailPanel.NewText("Side", 28f, FocusPanel.Text, false, TextAlignmentOptions.TopLeft);
-        detailSide.richText = true;
-        detailSide.textWrappingMode = TextWrappingModes.Normal;
-        detailSide.enableAutoSizing = true;
-        detailSide.fontSizeMin = 18f;
-        detailSide.fontSizeMax = UITheme.Readable(28f);
-        detailSide.lineSpacing = -6f;
-
-        // 効果の説明（下の方、幅いっぱい）
-        detailDesc = detailPanel.NewText("Description", 23f, new Color(0.86f, 0.84f, 0.9f), false, TextAlignmentOptions.BottomLeft);
-        detailDesc.textWrappingMode = TextWrappingModes.Normal;
-        detailDesc.enableAutoSizing = true;
-        detailDesc.fontSizeMin = 17f;
-        detailDesc.fontSizeMax = UITheme.Readable(23f);
-        RectTransform dr = detailDesc.rectTransform;
-        dr.anchorMin = new Vector2(0f, 0f);
-        dr.anchorMax = new Vector2(1f, 0f);
-        dr.pivot = new Vector2(0f, 0f);
-        dr.offsetMin = new Vector2(28f, 18f);
-        dr.offsetMax = new Vector2(-FocusPanel.RightPad, 104f);
-
-        // 使い方のヒント（いちばん下。自動スキルの時は、右下に切り替えのボタンが出る）
-        detailHint = detailPanel.NewText("Hint", 19f, new Color(0.6f, 0.58f, 0.66f), false, TextAlignmentOptions.Left);
-        detailHint.text = "";
-        detailHint.enableAutoSizing = true;
-        detailHint.fontSizeMin = 14f;
-        detailHint.fontSizeMax = UITheme.Readable(19f);
-        RectTransform hr = detailHint.rectTransform;
-        hr.anchorMin = new Vector2(0f, 0f);
-        hr.anchorMax = new Vector2(1f, 0f);
-        hr.pivot = new Vector2(0f, 0f);
-        hr.offsetMin = new Vector2(28f, 14f);
-        hr.offsetMax = new Vector2(-FocusPanel.RightPad, 44f);
+        detailCard = SkillDetailCard.Create(detailPanel);   // ★ 2026-12-26 板と中身
 
         detailRoot.gameObject.SetActive(false);
         SetRaycastOff(detailRoot);
@@ -479,19 +390,18 @@ public class SkillSelectionController : MonoBehaviour
 
     void ShowAutoToggle(bool show)
     {
-        if (detailHint != null) detailHint.gameObject.SetActive(!show);
         if (!show) { if (autoToggle != null) autoToggle.gameObject.SetActive(false); return; }
         if (autoToggle == null)
         {
             RectTransform rt = UITheme.NewRect("AutoToggle", detailRoot);
             autoToggleImage = rt.gameObject.AddComponent<Image>();
+            rt.gameObject.AddComponent<PaperSkinned>();
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.sizeDelta = new Vector2(340f, 56f);
-            rt.anchoredPosition = new Vector2(-FocusPanel.RightPad + 8f, 12f);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+            rt.sizeDelta = new Vector2(66f, 13f) * BattleSkin.Dot;
+            rt.anchoredPosition = new Vector2(-13f, -23f) * BattleSkin.Dot;   // MP・待ち時間の右
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null || autoShown.IsPassive) return;   // ★ 常時のスキルは切り替えない
@@ -507,12 +417,11 @@ public class SkillSelectionController : MonoBehaviour
     void RefreshAutoToggle()
     {
         if (autoToggle == null || autoShown == null) return;
-        bool off = autoShown.AutoOff;
-        if (autoShown.IsPassive)
-            UITheme.StyleButton(autoToggle, UITheme.PanelRaised, UITheme.Text, 26f, "常に効いている");
-        else
-        UITheme.StyleButton(autoToggle, off ? UITheme.PanelRaised : UITheme.Accent,
-            off ? UITheme.Text : Color.white, 26f, off ? "自動で発動：しない" : "自動で発動：する");
+        bool off = autoShown.AutoOff, passive = autoShown.IsPassive;
+        autoToggleImage.sprite = BattleSkin.Tag(66, 13);
+        autoToggleImage.color = passive ? new Color32(70, 84, 82, 255) : off ? new Color32(104, 66, 54, 255) : new Color32(74, 124, 62, 255);
+        autoToggleLabel.text = passive ? "常時" : off ? "自動：切" : "自動：入";
+        autoToggleLabel.color = BattleSkin.Text;
         foreach (Graphic g in autoToggle.GetComponentsInChildren<Graphic>(true))
             g.raycastTarget = g == autoToggleImage;
     }
@@ -575,29 +484,16 @@ public class SkillSelectionController : MonoBehaviour
         detailPanel.Open();
         if (wasOpen) detailPanel.Restart();   // 別のスキルに選び直した時も、名前をもう一度ドンと置く
         detailPanel.PlaceAboveLane();
-        SelectionFocus.ShowSkill(data);   // 右側にそのスキルを使っていた敵の姿が出る
-
-        detailRarityPill.color = accent;
-        detailRarity.text = ItemCardView.RarityLabel(rarity);
-        detailRarity.color = Luminance(accent) > 0.62f
-            ? new Color(0.14f, 0.1f, 0.03f) : Color.white;
-
-        detailName.text = skill.skillName;
-        detailLevel.text = $"Lv {skill.currentLevel}";
-        detailCost.text = $"MP {skill.mpCost}　CT {skill.cooldown:0.#}秒";
-
-        detailDesc.text = data != null && !string.IsNullOrEmpty(data.description)
-            ? StoryText.ItemText(data.description) : "（説明がまだ書かれていない）";
-
-        FillStats(skill, data);
+        FillStats(skill, data, accent, rarity);
     }
 
     // 数値：いちばん大事な数字（ダメージ・回復）は大きく、ほかの効果は右に1行ずつ（デバフは赤、回復は緑）
-    void FillStats(SkillBase skill, SkillData data)
+    void FillStats(SkillBase skill, SkillData data, Color accent, int rarity)
     {
-        List<string> side = new List<string>();
+        var side = new List<(string label, string value)>();
         SkillLevelData lv = data != null ? data.GetLevelData(skill.currentLevel) : null;
         string bigLabel = null, big = null;
+        Color bigColor = BattleSkin.Text;
 
         if (lv != null)
         {
@@ -608,22 +504,23 @@ public class SkillSelectionController : MonoBehaviour
                 // ★ 2026-10-28：理論火力（今の攻撃力で。号令・鷹の目などの強化がかかっていれば、それも込み）
                 Component me = skill.Caster is PlayerSkillCaster pcs ? pcs.Player : null;
                 float pw = me != null ? SkillStatus.Power(me) : 1f;
-                bigLabel = $"<color={Red}>理論火力</color>" + (pw > 1.001f ? $"<size=70%><color=#E8A69E>（強化 ×{pw:0.##} 込み）</color></size>" : "");
-                big = $"<color={Red}>{skill.PreviewDamage:0}</color>";
-                side.Add($"<color=#E8A69E>{DamageLabel(lv)}</color>");
-                if (heal) side.Add($"<color={Green}>回復 {skill.PreviewHeal:0}</color><size=80%>（{HealLabel(lv)}）</size>");
+                bigLabel = "理論火力"; bigColor = new Color(1f, 0.5f, 0.38f);
+                big = $"{skill.PreviewDamage:0}";
+                side.Add(("計算", DamageLabel(lv) + (pw > 1.001f ? $"　<color=#E8A69E>強化 ×{pw:0.##}</color>" : "")));
+                if (heal) side.Add(("回復", $"<color={Green}>{skill.PreviewHeal:0}</color>（{HealLabel(lv)}）"));
             }
             else if (heal)
             {
-                bigLabel = $"<color={Green}>回復</color>";
-                big = $"<color={Green}>{skill.PreviewHeal:0}</color><size=30%><color=#A8DCA6>　{HealLabel(lv)}</color></size>";
+                bigLabel = "回復"; bigColor = new Color(0.56f, 0.9f, 0.5f);
+                big = $"{skill.PreviewHeal:0}";
+                side.Add(("計算", HealLabel(lv)));
             }
 
             if (!Mathf.Approximately(lv.rangeMultiplier, 1f))
-                side.Add($"範囲 ×{lv.rangeMultiplier:0.##}");
+                side.Add(("範囲", $"×{lv.rangeMultiplier:0.##}"));
 
             if (!Mathf.Approximately(lv.durationMultiplier, 1f))
-                side.Add($"持続 ×{lv.durationMultiplier:0.##}");
+                side.Add(("持続", $"×{lv.durationMultiplier:0.##}"));
         }
 
         // ★ 2026-10-28：使った結果（今の状態に重ねた値）：攻撃・速さ・受けるダメージは「今 → 使うと」、回復は合計とHPの行き先
@@ -632,20 +529,20 @@ public class SkillSelectionController : MonoBehaviour
         {
             SkillStatus st = SkillStatus.Of(pc.Player);
             string Arrow(float now, float mul) => $"×{now:0.##} → <b>×{now * mul:0.##}</b>";
-            if (!Mathf.Approximately(oc.power, 1f)) side.Add($"<color=#C8BFD8>攻撃</color> {Arrow(st.PowerMul, oc.power)}");
-            if (!Mathf.Approximately(oc.speed, 1f)) side.Add($"<color=#C8BFD8>速さ</color> {Arrow(st.SpeedMul, oc.speed)}");
-            if (!Mathf.Approximately(oc.taken, 1f)) side.Add($"<color=#C8BFD8>受けるダメージ</color> {Arrow(st.DamageTakenMul, oc.taken)}");
-            if (oc.crit > 0f) side.Add($"<color=#C8BFD8>会心率</color> +{st.CritBonus * 100f:0}% → <b>+{(st.CritBonus + oc.crit) * 100f:0}%</b>");
-            if (!Mathf.Approximately(oc.magicTaken, 1f)) side.Add($"<color=#C8BFD8>魔法の受けるダメージ</color> {Arrow(st.MagicTakenMul, oc.magicTaken)}");
-            if (oc.mp > 0f) side.Add($"<color=#C8BFD8>MP</color> {pc.Player.CurrentMP:0} → <b>{Mathf.Min(pc.Player.MaxMP, pc.Player.CurrentMP + pc.Player.MaxMP * oc.mp):0}</b>/{pc.Player.MaxMP:0}");
-            if (oc.guard > 0) side.Add($"<color=#C8BFD8>守り</color> よけ {st.DodgeCharges} → <b>{Mathf.Max(st.DodgeCharges, oc.guard)}</b>");
+            if (!Mathf.Approximately(oc.power, 1f)) side.Add(("攻撃", $"{Arrow(st.PowerMul, oc.power)}"));
+            if (!Mathf.Approximately(oc.speed, 1f)) side.Add(("速さ", $"{Arrow(st.SpeedMul, oc.speed)}"));
+            if (!Mathf.Approximately(oc.taken, 1f)) side.Add(("受けるダメージ", $"{Arrow(st.DamageTakenMul, oc.taken)}"));
+            if (oc.crit > 0f) side.Add(("会心率", $"+{st.CritBonus * 100f:0}% → <b>+{(st.CritBonus + oc.crit) * 100f:0}%</b>"));
+            if (!Mathf.Approximately(oc.magicTaken, 1f)) side.Add(("魔法の受けるダメージ", $"{Arrow(st.MagicTakenMul, oc.magicTaken)}"));
+            if (oc.mp > 0f) side.Add(("MP", $"{pc.Player.CurrentMP:0} → <b>{Mathf.Min(pc.Player.MaxMP, pc.Player.CurrentMP + pc.Player.MaxMP * oc.mp):0}</b>/{pc.Player.MaxMP:0}"));
+            if (oc.guard > 0) side.Add(("守り", $"よけ {st.DodgeCharges} → <b>{Mathf.Max(st.DodgeCharges, oc.guard)}</b>"));
             if (Mathf.Abs(oc.heal) >= 0.5f)
             {
                 float hp = pc.Player.HPRatio * pc.Player.MaxHP, max = pc.Player.MaxHP;
                 float after = Mathf.Clamp(hp + oc.heal, 1f, max);
                 side.Add(oc.heal > 0f
-                    ? $"<color={Green}>回復の合計 {oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>/{max:0}"
-                    : $"<color={Red}>HPを払う {-oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>");
+                    ? ("回復の合計", $"<color={Green}>{oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>/{max:0}")
+                    : ("HPを払う", $"<color={Red}>{-oc.heal:0}</color>　HP {hp:0} → <b>{after:0}</b>"));
             }
         }
 
@@ -653,7 +550,7 @@ public class SkillSelectionController : MonoBehaviour
         var info = new List<(string label, string value)>();
         skill.Describe(info, lv, skill.currentLevel);
         foreach (var (label, value) in info)
-            side.Add($"<color=#C8BFD8>{label}</color> {value}");
+            side.Add((label, value));
 
         // このレベルまでに解放されている特殊効果
         if (data != null)
@@ -668,26 +565,20 @@ public class SkillSelectionController : MonoBehaviour
                 {
                     if (shown >= 2) break;
                     string label = EffectLabel(effect.effectType, effect.effectValue);
-                    side.Add(IsHarmful(effect.effectType) ? $"<color={Red}>{label}</color>" : label);
+                    side.Add(("", IsHarmful(effect.effectType) ? $"<color={Red}>{label}</color>" : label));
                     shown++;
                 }
             }
         }
 
-        bool hasBig = big != null;
-        detailBigLabel.gameObject.SetActive(hasBig);
-        detailBig.gameObject.SetActive(hasBig);
-        detailBigLabel.text = bigLabel ?? "";
-        detailBig.text = big ?? "";
-
-        // 効果の欄：大きな数字がある時は右半分、無い時は左から
-        RectTransform r = detailSide.rectTransform;
-        r.anchorMin = new Vector2(hasBig ? 0.5f : 0f, 1f);
-        r.anchorMax = new Vector2(1f, 1f);
-        r.pivot = new Vector2(0f, 1f);
-        r.offsetMin = new Vector2(hasBig ? 0f : 28f, -330f);
-        r.offsetMax = new Vector2(-FocusPanel.RightPad, -162f);
-        detailSide.text = string.Join("\n", side);
+        // 由来の文は図鑑で読む。ここは「何が起きるか」だけ
+        string text = data != null && !string.IsNullOrEmpty(data.description) ? StoryText.ItemText(data.description) : "";
+        int cut = text.IndexOf('\n');
+        if (cut >= 0 && cut < text.Length - 1) text = text.Substring(cut + 1);
+        cut = text.IndexOf("敵が使うと");   // 戦っている間は、自分が使う時の事だけ
+        if (cut > 0) text = text.Substring(0, cut);
+        detailCard.Show(skill, data, accent, ItemCardView.RarityLabel(rarity), Luminance(accent) > 0.62f ? new Color(0.14f, 0.1f, 0.03f) : Color.white,
+            text, bigLabel, big, bigColor, side);
     }
 
     // 相手に与える害（赤文字にする）

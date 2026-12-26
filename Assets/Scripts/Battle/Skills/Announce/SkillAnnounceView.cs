@@ -190,10 +190,11 @@ public class SkillAnnounceView : MonoBehaviour
         RectTransform rt = (RectTransform)g.transform;
         rt.sizeDelta = new Vector2(EmblemSize, EmblemSize);
         CanvasGroup cg = g.AddComponent<CanvasGroup>();
-        Image plate = Pix.Box(rt, Pix.Shape.Solid, SkillFx.WarnColor(c), "Plate");
-        Stretch(plate.rectTransform);
-        Image win = Pix.Box(rt, Pix.Shape.Frame, new Color(0.08f, 0.07f, 0.12f, 0.95f), "Window");
-        win.rectTransform.sizeDelta = new Vector2(EmblemSize - 20f, EmblemSize - 20f);
+        int dots = Mathf.RoundToInt(EmblemSize / BattleSkin.Dot);
+        Stretch(BattleSkin.Picture(rt, BattleSkin.Board(dots, dots, true), "Plate").rectTransform);
+        Image rim = BattleSkin.Picture(rt, BattleSkin.Rim(dots, dots), "Rim");   // 光るふち＝敵が構えている
+        rim.color = SkillFx.WarnColor(c);
+        Stretch(rim.rectTransform);
         Image icon = null;
         if (info.icon != null) icon = Icon(rt, info.icon, EmblemSize - 30f);
         Image flash = Pix.Box(rt, Pix.Shape.Flat, Color.white, "Flash");
@@ -236,7 +237,7 @@ public class SkillAnnounceView : MonoBehaviour
         {
             // 取りやめ：灰色になって落ちる
             Color gray = new Color(0.45f, 0.45f, 0.5f, 1f);
-            plate.color = gray;
+            rim.color = gray;
             if (icon != null) icon.color = new Color(0.6f, 0.6f, 0.6f, 1f);
             Vector2 from = rt.anchoredPosition;
             for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.35f)
@@ -312,11 +313,14 @@ public class SkillAnnounceView : MonoBehaviour
         float tw = Mathf.Min(640f, tmp.GetPreferredValues(info.name).x + 8f);
         float w = 28f + IconS + 16f + tw + 32f;
         rt.sizeDelta = new Vector2(w, H);
-        Image bg = Pix.Box(rt, Pix.Shape.Frame, new Color(0.09f, 0.08f, 0.13f, 0.92f), "Bg");
+        // ★ 2026-12-26 ほかの戦闘の部品と同じ、焼けた赤い木の札
+        int dw = Mathf.CeilToInt(w / BattleSkin.Dot), dh = Mathf.RoundToInt(H / BattleSkin.Dot);
+        rt.sizeDelta = new Vector2(dw, dh) * BattleSkin.Dot;
+        Image bg = BattleSkin.Picture(rt, BattleSkin.Board(dw, dh, true), "Bg");
         Stretch(bg.rectTransform);
-        Stretch(Pix.Box(rt, Pix.Shape.OutlineThick, SkillFx.WarnColor(c), "Rim").rectTransform);
         bg.transform.SetAsFirstSibling();
-        Image slot = Pix.Box(rt, Pix.Shape.Slot, c, "IconSlot");
+        Image slot = BattleSkin.Picture(rt, BattleSkin.White, "IconSlot");
+        slot.color = BattleSkin.Ink;
         slot.rectTransform.sizeDelta = new Vector2(IconS, IconS);
         slot.rectTransform.anchoredPosition = new Vector2(-w / 2f + 28f + IconS / 2f, 0f);
         if (info.icon != null) Icon(slot.rectTransform, info.icon, IconS * 0.8f);

@@ -30,7 +30,7 @@ public class BossHealthHUD : MonoBehaviour
     EnemyController shownEnemy;
     RectTransform root, body;
     Image fill, lag, glow, panel;
-    TextMeshProUGUI nameText, hpText;
+    TextMeshProUGUI nameText; BattleNumber hpText;
     StatusIconRow statusRow;
     RectTransform brkRoot; Image brkBack, brkFill, brkGlow;   // ★ 2026-12-18 崩しのゲージ（板の下の細い金のバー）
     float brkShown;
@@ -86,6 +86,9 @@ public class BossHealthHUD : MonoBehaviour
         return Rank(e) >= 1 && instance != null;
     }
 
+    // この敵の HP が板に出ているか（頭の上の小さなバーと二重にしない）
+    public static bool IsShowing(EnemyController e) => instance != null && e != null && instance.shownEnemy == e;
+
     static void Ensure()
     {
         if (instance != null) return;
@@ -122,27 +125,27 @@ public class BossHealthHUD : MonoBehaviour
         UITheme.Stretch(panel.rectTransform);
 
         nameText = NewText(34f, TextAlignmentOptions.Left);
-        nameText.enableAutoSizing = true; nameText.fontSizeMin = 22f; nameText.fontSizeMax = 34f;
-        Place(nameText.rectTransform, new Vector2(18f, -4f), new Vector2(330f, 40f));
-        hpText = NewText(30f, TextAlignmentOptions.Right);
-        Place(hpText.rectTransform, new Vector2(350f, -4f), new Vector2(172f, 40f));
+        nameText.enableAutoSizing = true; nameText.fontSizeMin = 22f; nameText.fontSizeMax = 30f;
+        Place(nameText.rectTransform, new Vector2(24f, -16f), new Vector2(320f, 34f));
+        hpText = BattleNumber.Create(panel.rectTransform, true, 1f);
+        Place(hpText.Rect, new Vector2(350f, -18f), new Vector2(178f, 32f));
 
         RectInt well = BattleSkin.FoeWell;
         lag = BattleSkin.Fill(panel.rectTransform, well, BattleSkin.White, "Lag");
         lag.color = new Color(0.96f, 0.89f, 0.71f);
-        fill = BattleSkin.Fill(panel.rectTransform, well, BattleSkin.Bar(BattleSkin.Red), "Fill");
+        fill = BattleSkin.Fill(panel.rectTransform, well, BattleSkin.Bar(BattleSkin.Red, well), "Fill");
         for (int i = 0; i < 2; i++) notches.Add(BattleSkin.Picture(panel.rectTransform, BattleSkin.White, "Notch"));
 
         // 次に来る技（右の黒い窓）
         skillIcon = BattleSkin.Picture(panel.rectTransform, null, "Skill");
         skillIcon.preserveAspect = true;
-        Place(skillIcon.rectTransform, new Vector2(538f, -12f), new Vector2(64f, 60f));
+        Place(skillIcon.rectTransform, new Vector2(540f, -24f), new Vector2(56f, 44f));
         skillShade = BattleSkin.Picture(panel.rectTransform, BattleSkin.White, "Cooldown");
         skillShade.type = Image.Type.Filled;
         skillShade.fillMethod = Image.FillMethod.Radial360; skillShade.fillOrigin = (int)Image.Origin360.Top;
-        Place(skillShade.rectTransform, new Vector2(536f, -12f), new Vector2(68f, 60f));
+        Place(skillShade.rectTransform, new Vector2(540f, -24f), new Vector2(56f, 44f));
         skillTime = NewText(44f, TextAlignmentOptions.Center);
-        Place(skillTime.rectTransform, new Vector2(530f, -12f), new Vector2(80f, 60f));
+        Place(skillTime.rectTransform, new Vector2(530f, -16f), new Vector2(80f, 60f));
 
         // ★ 2026-12-18 崩しのゲージ：板のすぐ下に細く。ボスがためている間は光って脈打つ＝当てる時
         brkRoot = UITheme.NewRect("Break", body);
@@ -243,7 +246,7 @@ public class BossHealthHUD : MonoBehaviour
         fill.fillAmount = shownRatio;
         shown = Mathf.MoveTowards(shown, ratio, Time.deltaTime * 0.6f);
         lag.fillAmount = fillIn < 1f ? shownRatio : Mathf.Max(shown, ratio);
-        hpText.text = Mathf.CeilToInt(Mathf.Max(0f, shownEnemy.GetCurrentHP() * Ease(fillIn))).ToString();
+        hpText.Set(Mathf.CeilToInt(Mathf.Max(0f, shownEnemy.GetCurrentHP() * Ease(fillIn))).ToString());
 
         // 詳細を見ている敵なら、板を光らせる
         bool lit = highlighted != null && highlighted == shownEnemy;
@@ -267,7 +270,7 @@ public class BossHealthHUD : MonoBehaviour
         {
             float r = staged ? (i == 0 ? bm.phase2Hp : Mathf.Max(bm.stage3Hp, bm.stage3SkillHpAt)) : (i == 0 ? 0.5f : 0.25f);
             RectInt w = BattleSkin.FoeWell;
-            Place(notches[i].rectTransform, new Vector2((w.x + 2 + Mathf.Round((w.width - 4) * r)) * D, -(w.y + 1) * D), new Vector2(D, (w.height - 2) * D));
+            Place(notches[i].rectTransform, new Vector2((w.x + 1 + Mathf.Round((w.width - 2) * r)) * D, -(w.y + 1) * D), new Vector2(D, (w.height - 2) * D));
             bool passed = staged && bm.Stage > i + 1;
             notches[i].color = passed ? new Color(1f, 0.85f, 0.4f, 0.55f) : staged ? new Color(1f, 0.92f, 0.75f, 0.9f) : new Color(0.04f, 0.03f, 0.06f, 0.7f);
         }
