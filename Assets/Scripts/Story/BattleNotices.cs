@@ -58,8 +58,8 @@ public static class BattleNotices
         SceneManager.sceneLoaded += (s, m) => SlowMotion.Release(slowOwner);   // スローの途中でシーンが変わっても戻す
     }
 
-    // ほかの案内（時間を止める場面）の最中は出さない。次の機会に出す
-    static bool Busy => TutorialGate.Guiding || PlayerController.Current == null || PlayerController.Downed;
+    // ほかの案内（時間を止める場面）の最中と、詳細を見ている間は出さない。次の機会に出す
+    static bool Busy => TutorialGate.Guiding || BattleHudFade.Hiding || PlayerController.Current == null || PlayerController.Downed;
 
     static WeaponBase PlayerDefense(Vector3 near, bool physicalOnly)
     {
@@ -128,7 +128,7 @@ public static class BattleNotices
     static IEnumerator GlowUI(RectTransform target, float seconds)
     {
         UIHighlight h = UIHighlight.On(target);
-        yield return new WaitForSecondsRealtime(seconds);
+        for (float t = 0f; t < seconds && !BattleHudFade.Hiding; t += Time.unscaledDeltaTime) yield return null;   // 詳細を開いたら、印は隠れるので光もやめる
         if (h != null) h.Off();
     }
 }

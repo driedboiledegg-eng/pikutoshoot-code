@@ -365,7 +365,7 @@ public class SkillSelectionController : MonoBehaviour
         if (autoShown == skill) { CloseAutoDetail(); return; }
         if (selected != null) Deselect("自動スキルの詳細を開いた");
         autoShown = skill;
-        if (field != null) field.gameObject.SetActive(true);
+        if (field != null) { field.gameObject.SetActive(true); SkillHandLayout.PutBehind(field.rectTransform); }   // ボタンは押せるまま
         EnterSlowMotion();
         detailCard.HasToggle = true;
         try { ShowDetailFor(skill); }
@@ -395,7 +395,7 @@ public class SkillSelectionController : MonoBehaviour
             autoToggle = rt.gameObject.AddComponent<Button>();
             autoToggleLabel = UITheme.NewText(rt, "", 26f, UITheme.Text, TextAlignmentOptions.Center, "Label");
             UITheme.Stretch(autoToggleLabel.rectTransform);
-            detailCard.Aside.Put(rt, 40f, 220f, 45f * BattleSkin.Dot, 13f * BattleSkin.Dot);   // 線のすぐ下の左
+            detailCard.Aside.Put(rt, 40f, 236f, 45f * BattleSkin.Dot, 13f * BattleSkin.Dot);   // 線のすぐ下の左
             autoToggle.onClick.AddListener(() =>
             {
                 if (autoShown == null || autoShown.IsPassive) return;   // ★ 常時のスキルは切り替えない

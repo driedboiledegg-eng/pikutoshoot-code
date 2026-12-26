@@ -148,7 +148,7 @@ public class SkillAnnounceView : MonoBehaviour
     {
         if (s == null) return null;
         RectTransform r = AutoSkillBadge.Find(s);
-        if (r != null) return r;
+        if (r != null) return BattleHudFade.Hiding ? null : r;   // 詳細を見ている間は印が隠れているので、筋を出さず自機だけ光らせる
         foreach (SkillButtonUI b in FindObjectsByType<SkillButtonUI>(FindObjectsSortMode.None))
             if (b != null && b.skill == s && b.isActiveAndEnabled) return (RectTransform)b.transform;
         return null;

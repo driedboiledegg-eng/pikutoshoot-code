@@ -105,7 +105,7 @@ public class BattleAside : MonoBehaviour
         foreach (Item it in items) Place(it);
         closing = false;
         gameObject.SetActive(true);
-        transform.SetAsLastSibling();
+        SkillHandLayout.PutBehind(Root);
         BattleHudFade.Set(this, true);
         if (!same) changed = Time.unscaledTime;
         Animate();

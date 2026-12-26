@@ -6,12 +6,12 @@ using TMPro;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ スキルの詳細（2026-12-25 枠なしへ作り直し。土台は BattleAside）
 //   絵、その横に 名前 → レア度・Lv・MP・待ち時間 → 端から伸びる線（先に火力の数字）→ 効き目を「名前 … 値」で 1 行ずつ → 何が起きるか
-//   画面の下、スキルのボタンと反対の側に出る（ほかの UI は引っ込むので、盤面と自機は見えたまま）
+//   画面の下、スキルのボタンの横の細い列に出る（ボタンのほかの UI は引っ込む。盤面・自機・ボタンは見えたまま）
 //   使う側：SkillSelectionController（中身を渡す）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SkillDetailCard : MonoBehaviour
 {
-    const float D = BattleSkin.Dot, Left = 40f, LineEnd = 640f, RowTop = 298f, RowStep = 36f;
+    const float D = BattleSkin.Dot, Left = 40f, LineEnd = 470f, TextEnd = 462f, ValueX = 156f, RowTop = 308f, RowStep = 36f;   // スキルのボタン（右から 606 まで）にかからない幅
     const int Rows = 5;
 
     public BattleAside Aside { get; private set; }
@@ -34,21 +34,22 @@ public class SkillDetailCard : MonoBehaviour
     {
         icon = BattleSkin.Picture(Aside.Figure, null, "Icon");
         icon.preserveAspect = true;
-        Aside.Put(icon.rectTransform, 24f, 0f, 204f, 204f);
+        Aside.TextRight = TextEnd;
+        Aside.Put(icon.rectTransform, 20f, 0f, 168f, 168f);
 
-        title = Aside.Label(62f, 252f, 44f, 390f, 76f, true);
-        rarity = Aside.Label(38f, 252f, 132f, 64f, 40f, true);
-        level = Aside.Label(32f, 322f, 132f, 70f, 40f);
+        title = Aside.Label(58f, 204f, 60f, 330f, 76f, true);
+        rarity = Aside.Label(36f, Left, 176f, 64f, 40f, true);
+        level = Aside.Label(31f, 112f, 176f, 70f, 40f);
         level.color = new Color32(224, 190, 116, 255);
-        Aside.Put(Picture(BattleSkin.DropIcon), 402f, 134f, 7 * D, 9 * D);
-        mp = Number(true, 438f, 132f, 80f, 40f);
-        Aside.Put(Picture(BattleSkin.GlassIcon), 522f, 136f, 7 * D, 8 * D);
-        cooldown = Number(true, 558f, 132f, 96f, 40f);
+        Aside.Put(Picture(BattleSkin.DropIcon), 200f, 178f, 7 * D, 9 * D);
+        mp = Number(true, 236f, 176f, 80f, 40f);
+        Aside.Put(Picture(BattleSkin.GlassIcon), 326f, 180f, 7 * D, 8 * D);
+        cooldown = Number(true, 362f, 176f, 96f, 40f);
 
         line = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Line");
-        Aside.PutEdge(line.rectTransform, 0f, 210f, LineEnd, 2 * D);
+        Aside.PutEdge(line.rectTransform, 0f, 222f, LineEnd, 2 * D);
         tab = BattleSkin.Picture(Aside.Info, BattleSkin.White, "Tab");
-        Aside.PutEdge(tab.rectTransform, LineEnd - 236f, 218f, 236f, 60f);
+        Aside.PutEdge(tab.rectTransform, LineEnd - 236f, 230f, 236f, 60f);
         bigLabel = Aside.Label(26f, 0f, 0f, 110f, 60f);
         bigLabel.transform.SetParent(tab.transform, false);
         big = BattleNumber.Create(tab.rectTransform, false, 0.5f);
@@ -58,11 +59,19 @@ public class SkillDetailCard : MonoBehaviour
 
         for (int i = 0; i < Rows; i++)
         {
-            labels[i] = Aside.Label(24f, Left, RowTop + i * RowStep, 132f, RowStep);
+            labels[i] = Fixed(24f, 116f);
             labels[i].color = new Color32(172, 188, 180, 255);
-            values[i] = Aside.Label(27f, 180f, RowTop + i * RowStep, 460f, RowStep);
+            values[i] = Fixed(26f, TextEnd - ValueX);
         }
-        desc = Aside.Label(27f, Left, 0f, 600f, 120f, false, true);
+        desc = Fixed(26f, TextEnd - Left);
+    }
+
+    // 大きさは変えず、長ければ行を足す文字
+    TextMeshProUGUI Fixed(float size, float w)
+    {
+        TextMeshProUGUI t = Aside.Label(size, Left, 0f, w, RowStep, false, true);
+        t.enableAutoSizing = false; t.fontSize = size; t.lineSpacing = -10f;
+        return t;
     }
 
     RectTransform Picture(Sprite s) => BattleSkin.Picture(Aside.Info, s, "Mark").rectTransform;
@@ -99,19 +108,19 @@ public class SkillDetailCard : MonoBehaviour
             bool on = i < n, plain = on && string.IsNullOrEmpty(rows[i].label);   // 名前の無い行（特別な効果）は、左の端から
             labels[i].text = on ? rows[i].label : "";
             values[i].text = on ? rows[i].value : "";
-            // 長い値は小さくせず、2 行にする
-            float wide = plain ? 560f : 420f;
-            bool two = on && values[i].GetPreferredValues(values[i].text, 9999f, 9999f).x * 27f / Mathf.Max(1f, values[i].fontSize) > wide * 1.15f;
-            values[i].textWrappingMode = two ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            values[i].lineSpacing = two ? -12f : 0f;
-            Aside.Put(labels[i].rectTransform, Left, y, 132f, RowStep);
-            Aside.Put(values[i].rectTransform, plain ? Left : 180f, y, wide, two ? RowStep * 1.8f : RowStep);
-            if (on) y += two ? RowStep * 1.8f : RowStep;
+            if (!on) continue;
+            float x = plain ? Left : ValueX, h = Mathf.Max(RowStep, Tall(values[i], TextEnd - x) + 6f);
+            Aside.Put(labels[i].rectTransform, Left, y, 116f, h);
+            Aside.Put(values[i].rectTransform, x, y, TextEnd - x, h);
+            y += h;
         }
         desc.text = text;
-        y += 12f;
-        Aside.Put(desc.rectTransform, Left, y, 560f, 116f);
+        y += 10f;
+        float d = Tall(desc, TextEnd - Left);
+        Aside.Put(desc.rectTransform, Left, y, TextEnd - Left, d + 6f);
 
-        Aside.Open(GameSettings.LeftHand, 64f, y + 130f, 190f, 0.72f);
+        Aside.Open(GameSettings.LeftHand, 28f, y + d + 24f, 190f, 0.52f);
     }
+
+    static float Tall(TextMeshProUGUI t, float w) => t.GetPreferredValues(t.text, w, 9999f).y;
 }

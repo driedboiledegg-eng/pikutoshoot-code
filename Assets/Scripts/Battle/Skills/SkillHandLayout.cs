@@ -38,6 +38,16 @@ public class SkillHandLayout : MonoBehaviour
     RectTransform bar;
     readonly List<SkillButtonUI> cards = new List<SkillButtonUI>();
     public int Count => cards.Count;
+    public static SkillHandLayout Current { get; private set; }
+
+    // 詳細の画面を、スキルのボタンのすぐ後ろに入れる（詳細を開いたまま、ボタンを押せる）
+    public static void PutBehind(RectTransform r)
+    {
+        if (Current == null || r.parent != Current.bar.parent) { r.SetAsLastSibling(); return; }
+        int at = Current.bar.GetSiblingIndex(), now = r.GetSiblingIndex();
+        r.SetSiblingIndex(now < at ? at - 1 : at);
+    }
+    public static Transform Layer => Current != null ? Current.bar.parent : null;
 
     public static SkillHandLayout Attach(RectTransform bar)
     {
@@ -46,6 +56,10 @@ public class SkillHandLayout : MonoBehaviour
         if (h != null) return h;
         h = bar.gameObject.AddComponent<SkillHandLayout>();
         h.bar = bar;
+        Current = h;
+        // ほかの UI を引っ込めている間も、ボタンは残す（BattleHudFade）
+        CanvasGroup group = bar.GetComponent<CanvasGroup>();
+        BattleHudFade.Keep(group != null ? group : bar.gameObject.AddComponent<CanvasGroup>());
         LayoutGroup grid = bar.GetComponent<LayoutGroup>();
         if (grid != null) grid.enabled = false;
         ContentSizeFitter fitter = bar.GetComponent<ContentSizeFitter>();
