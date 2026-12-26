@@ -100,6 +100,52 @@ def tipped(k):                                                                  
     v.rod((4,1.4,6.5),(4.3,1.4,6.5),7.4,7.4,DARK*.6)
     for i,(a,b) in enumerate(((7,-3),(12,1),(11,-7),(18,-4),(24,1),(3,-9))):v.egg((a,b,3),(3.1,3.1,3.),np.array([204,172,86.])*(.88+.2*q.rand()),None,i)
     return v
+def booth(k,yaw,ca,cb,kinds,seed=0,w=38,D=20,lamp=False,sw=9.5,side=()):         # 向きを変えた店。横からも見えるので、台の横板と布の横のすそを付ける
+    v=V(200,190,k,100,128,yaw);q=np.random.RandomState(seed)
+    for x in([-w,w] if w<50 else [-w,0,w]):v.rod((x,D,-2),(x,D,54),2.4,2.1,LOG);v.rod((x,-D,-2),(x,-D,39),2.4,2.1,LOG)
+    for y,z in((-D,38),(D,52)):v.rod((-w-3,y,z),(w+3,y,z),1.6,col=LOG)
+    for x in(-w,w):v.rod((x,-D,39),(x,D,55),1.5,col=LOG)
+    v.box(-w,w,-D,-D+17,1,17,PLANK*.72)
+    for i in range(3):v.box(-w-1,w+1,-D-3+i*7,-D+3.4+i*7,17,19.5,PLANK*(.92+.14*q.rand()))
+    m=round(2*w/8)
+    for i in range(m):x=-w+i*2*w/m;v.quad((x+.3,-D-.6,1),(x+2*w/m-.3,-D-.6,1),(x+2*w/m-.3,-D-.6,17),(x+.3,-D-.6,17),PLANK*(.66+.16*q.rand()),(0,-1,0))
+    n=len(kinds)
+    for i,g in enumerate(kinds):
+        if g:goods(v,g,-w+11+i*(2*w-22)/max(1,n-1),-D+7,19.5,q)
+    for g,x,y in side:goods(v,g,x,y,0,q)
+    cloth(v,-w-5,w+5,-D-7,46,D+3,64,ca,cb,q,sw=sw)
+    for sd in(-1,1):                                                             # 横のすそ
+        x=sd*(w+5)
+        for j in range(10):
+            f0,f1=j/10,(j+1)/10;y=lambda f:-D-7+(2*D+10)*f;z=lambda f:46+18*f-1;h=5+2*abs(math.sin(j*1.3));v.quad((x,y(f0),z(f0)),(x,y(f1),z(f1)),(x+sd*.8,y(f1),z(f1)-h),(x+sd*.8,y(f0),z(f0)-h),(ca if sd<0 else cb if m%2 else ca)*.86,(sd,0,.1))
+    if lamp:x,y=w-9,-D+6;v.box(x-4,x+4,y-4,y+4,20.5,31,LAMP);v.box(x-5,x+5,y-5,y+5,31,33,DARK);v.box(x-5,x+5,y-5,y+5,19.5,20.6,DARK)
+    return v
+def tent(k,yaw,ca,cb,kinds,seed=0):                                              # 三角屋根の店。棟が奥へ走る
+    v=V(200,190,k,100,128,yaw);q=np.random.RandomState(seed);w,D=30,26
+    for x in(-w,w):
+        for y in(-D,D):v.rod((x,y,-2),(x,y,40),2.3,2.,LOG)
+    for y in(-D,D):v.rod((0,y,38),(0,y,66),1.8,1.6,LOG);v.rod((-w-3,y,39),(w+3,y,39),1.6,col=LOG)
+    v.rod((0,-D-5,66),(0,D+5,66),1.7,col=LOG);v.box(-w,w,-D,-D+17,1,17,PLANK*.72)
+    for i in range(3):v.box(-w-1,w+1,-D-3+i*7,-D+3.4+i*7,17,19.5,PLANK*(.92+.14*q.rand()))
+    for i in range(8):x=-w+i*2*w/8;v.quad((x+.3,-D-.6,1),(x+7.2,-D-.6,1),(x+7.2,-D-.6,17),(x+.3,-D-.6,17),PLANK*(.66+.16*q.rand()),(0,-1,0))
+    for i,g in enumerate(kinds):goods(v,g,-w+11+i*(2*w-22)/max(1,len(kinds)-1),-D+7,19.5,q)
+    n=26
+    for sd in(-1,1):
+        for i in range(n):
+            y0,y1=-D-6+(2*D+12)*i/n,-D-6+(2*D+12)*(i+1)/n;c_=ca if int((i/n)*7)%2==0 else cb
+            for j in range(6):
+                p=lambda y,f:(sd*(w+7)*f,y,66-27*f-4*math.sin(math.pi*f)*(1+.25*math.sin(y*.4)));v.quad(p(y0,j/6),p(y1,j/6),p(y1,(j+1)/6),p(y0,(j+1)/6),c_*(1+.04*math.sin(i*1.9)))
+            h=5+2*abs(math.sin(i*.9));v.quad(p(y0,1),p(y1,1),(sd*(w+7.8),y1,39-h),(sd*(w+7.8),y0,39-h),c_*.8,(sd,0,.1))
+    return v
+def spread(k,yaw):                                                               # 地面に布を広げた露店：斜めの日よけ 1 枚と、籠・つぼ
+    v=V(200,190,k,100,128,yaw);q=np.random.RandomState(8);n=18
+    for i in range(n):
+        for j in range(9):
+            p=lambda a,b:(-44+88*a/n,-30+50*b/9,.6+.5*math.sin(a*1.1+b));v.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),INDIGO*(1.05 if j in(1,7) else .92),(0,0,1))
+    for x in(-34,34):v.rod((x,18,0),(x,18,42),2.2,1.9,LOG);v.rod((x*1.05,-8,0),(x*1.05,-8,36),2.,1.8,LOG)
+    v.rod((-38,18,42),(38,18,42),1.6,col=LOG);cloth(v,-42,42,-13,36,22,52,LINEN,LINEN*.97,q)
+    for g,x,y in(('pear',-30,-20),('veg',-10,-22),('pot',12,-20),('pear',32,-19),('pot',-24,-2),('roll',4,-3)):goods(v,g,x,y,1,q)
+    return v
 def sheet(vs,cols,rows,w,h,z,name):                                              # 同じ倍率でますに並べる（ドットの大きさをそろえるため）
     o=Image.new('RGB',(w,h),(255,0,255));cw,ch=w//cols,h//rows
     for i,v in enumerate(vs):
@@ -107,6 +153,8 @@ def sheet(vs,cols,rows,w,h,z,name):                                             
         o.paste(p,(i%cols*cw+(cw-p.width)//2,i//cols*ch+(ch-p.height)//2),p)
     o.save(R+'ArtSource/raw/ch1/pose/'+name+'_guide.png')
 def stalls(k):return [stall(k,OCHRE,LINEN,('pear','bread',None),1,0,True),stall(k,FERN,LINEN,('veg','pear','veg'),2),stall(k,LINEN,INDIGO,('bread',None,'pear'),3),stall(k,INDIGO,INDIGO,('roll','roll'),4),stall(k,LINEN,LINEN,('pot','pot','bread'),5),fallen(k)]
+def stalls2(k):return [booth(k,34,OCHRE,LINEN,('pear','bread','veg'),1,lamp=True),tent(k,-32,FERN,LINEN,('veg','pear'),2),booth(k,68,INDIGO,LINEN,('roll','bread','roll'),3),
+ booth(k,-8,LINEN,OCHRE,('pot','bread','pear','veg','pot'),4,w=58,sw=12.9),booth(k,-52,LINEN,LINEN*.96,('pot','pot','bread'),5,side=(('pot',48,-12),)),spread(k,14)]
 def props(k):return [barrel(k),barrel(k,True),bucket(k),crate(k,1),crate(k,2,(204,172,86)),crate(k,3,(126,146,82)),bench(k),bench(k,True),tipped(k)]
 if __name__=='__main__':
-    sheet(stalls(6),3,2,1536,1024,.84,'market_stalls');sheet([well(8)],1,1,1024,1024,1.24,'market_well');sheet(props(8),3,3,1024,1024,.80,'market_props')
+    sheet(stalls2(6),3,2,1536,1024,.60,'market_stalls2');sheet(stalls(6),3,2,1536,1024,.84,'market_stalls');sheet([well(8)],1,1,1024,1024,1.24,'market_well');sheet(props(8),3,3,1024,1024,.80,'market_props')
