@@ -5,13 +5,14 @@
 #     草＝地面の色と、1 本ずつの葉。丘の光と影をそのまま受ける。人の物＝古い杭の列・舟だけ
 #   透明度：海＝0.5 から小さいほど沖（岸からのドット数）／0.62〜0.98＝波が寄せる浜（岸からのドット数）／1＝そのほか
 #   波は StageScenery.shader（layout.txt の sea）が動かす。出力 → Assets/Resources/Scenery/C1_Stage01/
-import os,math,uuid,numpy as np
+import os,sys,math,uuid,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 import c0_seal as s
 from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from c_ground import R,paste
-OUT=R+'Assets/Resources/Scenery/C1_Stage01/';os.makedirs(OUT,exist_ok=True)
+import props
+OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage01/';os.makedirs(OUT,exist_ok=True)
 START=368;T=2*math.pi/H;U=X-OX;ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
 s.MOON=np.array([1.16,1.07,.94]);s.AMB=np.array([.50,.55,.64])   # 朝：日は暖かく、影は青み
 rs=np.random.RandomState(21)
@@ -155,14 +156,25 @@ def obj(n,w_,x,y0,f=0,sat=.40,k=.66,bury=5):               # 舟・流木：色�
                 if a[...,3][:,i].any():
                     yy=int(y-h+cut[i])+1;im[px(yy,x-w_/2+i,1)]*=.72;im[px(yy+1,x-w_/2+i,2)]*=1.07
         m=np.zeros((HH,W),bool);q=np.ones((HH,W,3))*0;paste(q,np.dstack([np.ones_like(a[...,:3])*255,a[...,3]]),x+OX-w_/2,y-h);solid[q[...,0]>0]=True
-obj('boat',62,82,1292,0);obj('boat',56,146,398,1)
-obj('drift',34,150,1240,1,.22,.60,3);obj('drift',38,86,770,0,.22,.60,3)
+def big(box,w_,x,y0,k,feet,bury=4):                                   # 見せ場の物（開発者が生成した絵 shore）。feet＝影の (x, 足元からの y, 横, 縦)。すそは砂に埋める
+    a,_,_=props.pic('shore',box,w_);a=a.copy();a[...,:3]=np.clip(a[...,:3]*np.asarray(k),0,255);h=a.shape[0];cu=np.arange(w_)
+    bot=np.array([np.max(np.where(a[:,i,3]>0)[0],initial=0) for i in cu]);low=np.array([bot[max(0,i-9):i+10].max() for i in cu]);cut=bot-bury*(.2+1.1*N(41,7,JH,2,x*.1,cu+.5,np.zeros(w_)+.2))*(bot>=low-6);a[...,3]=np.where(np.arange(h)[:,None]>cut[None,:],0,a[...,3])
+    for y in wrap(y0):
+        if not -5<y<HH+h:continue
+        for fx,fy,rx,ry in feet:blob(x+fx+3,y+fy,rx,ry,.5,.70);blob(x+fx+1,y+fy,rx*.8,ry*.7,.5,.82)
+        paste(im,a,x+OX-w_/2,y-h);m=np.zeros((HH,W,3));paste(m,np.dstack([np.full(a.shape[:2]+(3,),255.),a[...,3]]),x+OX-w_/2,y-h);solid[m[...,0]>0]=True
+        for i in cu[::1]:                                      # すそに砂が盛り上がる
+            if a[:,i,3].any() and bot[i]>=low[i]-6 and 0<=y<HH:yy=int(y-h+cut[i])+1;im[px(yy,x-w_/2+i,1)]*=.74;im[px(yy+1,x-w_/2+i,2)]*=1.07
+MORN=(1.04,1.0,.94)
+big((0,0,.5,.5),126,162,566,MORN,((-30,-16,40,9),(14,-26,44,9),(44,-38,22,7)));big((.5,0,1,.5),112,166,884,MORN,((-34,-8,16,4),(0,-7,46,5),(38,-8,18,5)),3)
+big((0,.5,.5,1),84,150,1230,MORN,((-14,-7,34,7),(18,-6,28,7)));big((.5,.5,1,1),56,86,1010,MORN,((-14,-5,15,5),(14,-5,18,5)),3)
+obj('drift',34,84,1330,1,.22,.60,3);obj('drift',38,86,770,0,.22,.60,3)
 def foot(x,y0,an,n):                                       # 走って逃げた足跡：舟から丘へ
     for y in wrap(y0):
         for i in range(n):
             q=1 if i%2 else -1;a,b=y+math.sin(an+.12*math.sin(i*.5))*i*4.2+q*1.5,x+math.cos(an)*i*7-math.sin(an)*q*2
             if im[px(a,b)].size and not solid[px(a,b)].any():im[px(a,b,2,3)]*=.80;im[px(a+2,b,1,3)]*=1.06
-foot(108,1262,-.55,10);foot(92,1050,-.6,9);foot(100,372,-.4,5);foot(76,560,-.62,13)
+foot(112,1196,-.55,10);foot(92,1050,-.6,9);foot(92,600,-.5,5);foot(76,560,-.62,13)
 # ── 透明度（波の動く所）──
 main,_=nd.label(~sea);ids=np.unique(main[:,OX+150]);land=np.isin(main,ids[ids>0])
 sm=nd.gaussian_filter(np.where(XX-OX<np.round(nd.gaussian_filter1d((shx*0+shx)[np.clip(((Yp+M)/GY).astype(int)[:,0],0,D-1)],3,axis=0)[:, :]),1.,0.),1.)>.5
@@ -173,9 +185,9 @@ print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'�
 open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 238 204 0.12\nfog 206 214 210 0.06\nsea\nnodepth\n')
 SC=R+'Assets/Resources/Scenery/'
 def meta(p,src):
-    if not os.path.exists(p+'.meta'):t=open(src).read().split('\n',2)[2];open(p+'.meta','w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+t)
+    if len(sys.argv)<2 and not os.path.exists(p+'.meta'):t=open(src).read().split('\n',2)[2];open(p+'.meta','w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+t)
 meta(OUT[:-1],SC+'Stage0.meta')
 for n in('layout.txt','strip.png'):meta(OUT+n,SC+'Stage0/'+n+'.meta')
 v_=np.vstack([out,out])[...,:3].astype('uint8');I=Image.fromarray(v_);c=Image.new('RGB',(1420,970),(20,20,26));c.paste(I.crop((0,0,W,H)).resize((400,960)),(0,0))
 for i,y in enumerate((760,150)):c.paste(I.crop((OX,y,OX+224,y+430)).resize((500,960),0),(408+i*506,0))
-c.save(R+'ArtSource/work/c1_1/strip.png')
+len(sys.argv)<2 and c.save(R+'ArtSource/work/c1_1/strip.png')

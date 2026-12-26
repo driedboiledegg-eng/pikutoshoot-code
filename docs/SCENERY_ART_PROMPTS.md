@@ -604,3 +604,25 @@ Right: a low curved row of eight natural shore stones of different sizes, open t
 Clear light and shadow in 5 or 6 flat tones for each material. Soft warm daylight from the top-left, cool blue-green shadows, medium brightness, not dark and not high-contrast, crisp square pixels of one single size, as if the boulders were about 105 pixels wide and the row of stones about 105 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, no people, no animals, no mushrooms, no flowers, no letters, no emblem, no red, no gold, no glow, no smoke, no sparkles, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects. No pond, no pool, no puddle.
 ```
+
+# 1 章 1 面「砂浜」の見せ場（朝の浜。2026-12-26）
+案は `CHAPTER1_REWORK.md` §26。下絵＝`Tools/scenery/c1_1_guides.py`。砂・影・足跡・波・岩・草はコード。前に生成した物が「雰囲気に合っていない」となったので、**日に焼けて白っぽい木**にし、すそはコードで砂に埋める。
+
+## 1 章 1 面「砂浜」引き上げた漁の舟・干した網・伏せた小舟・浮き玉と籠（2×2）
+見る所：①木が日に焼けた明るい灰茶か（濃い茶は敵とまぎれるので×）　②舟の向きが下絵と同じで、上から中が見えるか　③網が布でなく、目の透ける網に見えるか　④砂・地面・水が描かれていないか　⑤4 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/shore_guide.png, ArtSource/raw/ch1/pose/shore_ref.png
+→ `ArtSource/raw/ch1/shore.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 2 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of every object. Trace it cell by cell and never turn an object to a side view. The smooth plain tubes and balls are only placeholders. IMAGE 2 shows finished art of the same island: on the left the beach where these objects will lie, on the right a fallen tree. Match its hand-painted brushwork, soft morning colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a quiet beach of a small fishing village on an island of earthquakes, early morning. The fishermen were here a moment ago and ran away. Everything is old, used every day and mended many times. Peaceful, but strangely empty.
+Top left: a wooden fishing boat pulled up from the sea onto three round logs, leaning slightly to one side. Overlapping planks, some replaced with newer lighter ones, worn rim, three rowing benches, one long oar lying inside, a short mast with a small rolled-up cream sail tied to its crossbar with ropes, dried white salt marks and a little dry seaweed low on the hull, a short mooring rope at the bow.
+Top right: a drying rack of crooked driftwood poles tied with rope, and a wide fishing net hung over it to dry. It is a real knotted net with an open mesh, thin olive-grey twine: the flat magenta background must be visible through many of the holes. It hangs in uneven folds with a torn, half-mended place, small wooden floats along its lower edge, and one end lies in a heap at the foot of the right pole.
+Bottom left: a small old rowing boat lying upside down, its worn keel and planks facing up, patched with one board and dark tar lines, one oar leaning against it.
+Bottom right: a round woven basket with some dark green seaweed hanging over its rim, and beside it five glass fishing floats of different sizes in rope nets, dull sea-green glass with a small soft reflection, no glow.
+Wood: sun-bleached and salt-worn, light greyish tan with visible grain, clearly LIGHTER than dark brown. Rope: pale straw. Sail: dull cream.
+Clear light and shadow in 5 or 6 flat tones for each material. Soft warm morning sunlight from the top-left, cool bluish shadows, medium brightness, not high-contrast, crisp square pixels of one single size, as if the big boat were about 125 pixels wide and the net rack about 110 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, not new, not a luxury boat, no people, no animals, no fish, no letters, no emblem, no flag, no red, no gold, no glow, no sparkles, no text, no numbers, no sand, no ground, no water, no shadow on the ground, no pink or magenta tint on the objects.
+```
