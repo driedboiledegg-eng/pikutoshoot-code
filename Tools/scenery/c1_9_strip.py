@@ -176,7 +176,7 @@ def thing(sp,x,y,rx,ry=7,grass=True,k=1.,up=0):
     it.append((y,f))
 CART=pic('road_big',(0,0,.45,1),136);GATE=pic('road_big',(.455,0,1,1),196,.40)
 SIGN,BRIDGE,BUNDLE,TOYS,CAIRN,POST=[pic('road_props',(c/3,r_/2,(c+1)/3,(r_+1)/2),w) for c,r_,w in((0,0,56),(1,0,68),(2,0,44),(0,1,54),(1,1,36),(2,1,38))]
-thing(GATE,112,1236,1,1,False);[it.append((1235,lambda Y,x=x:T_.shade(im,x+OX,Y-20,16,7,.6))) for x in(61,163)];thing(SIGN,206,1088,14);thing(POST,18,1010,12);thing(CART,186,892,56,13,True,.96,8);thing(BUNDLE,54,846,20,6);thing(CAIRN,24,1108,16)
+thing(GATE,112,1198,1,1,False);[it.append((1197,lambda Y,x=x:T_.shade(im,x+OX,Y-20,16,7,.6))) for x in(61,163)];thing(SIGN,208,1046,14);thing(POST,18,1010,12);thing(CART,186,892,56,13,True,.96,8);thing(BUNDLE,54,846,20,6);thing(CAIRN,20,1074,16)
 thing(BRIDGE,112,768,30,10,False,1.,24);thing(TOYS,54,640,28,8);thing(BUNDLE,168,560,18,6)
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(700):
