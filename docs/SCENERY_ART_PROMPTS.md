@@ -386,3 +386,42 @@ Wood: weathered brown with long grooves, cracks and knots drawn as shapes, not a
 Clear light and shadow in 5 or 6 flat tones for each material. Low warm evening light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each cell were about 110 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a fairy-tale cottage, not a castle, not Japanese, no ruins, no people, no animals, no signboard, no letters, no emblem, no cross, no flags, no red, no gold, no glow halo, no smoke, no sparkles, no vines, no flowers, no text, no numbers, no ground, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 8 面「村長の家の前」（2026-12-26）
+案は `CHAPTER1_REWORK.md` §18。下絵＝`Tools/scenery/c1_8_guides.py`。まず①の村長の家を作る。礼拝堂・ほかの家・樽などは 6・7 面の絵を使う。
+
+## 1 章 8 面「村長の家の前」①村長の家（この面の見せ場）
+見る所：①戸が大きく開いて、中の灯りが一目で目に入るか　②土台の石が、7 面の家より大きく古く見えるか　③窓に板が打たれておらず、つっかえ棒も無いか　④戸の上の日の彫り物が、金色でなく、すり減った石に見えるか　⑤向きが下絵と同じか（真正面に直されていないか）
+見本：ArtSource/raw/ch1/pose/village_chief_guide.png, ArtSource/raw/ch1/pose/village_ref2.png
+→ `ArtSource/raw/ch1/village_chief.png`
+```
+Pixel art game scenery object, ONE large old village house, on a flat magenta (#FF00FF) background, square image, magenta margin on every side.
+IMAGE 1 is a plain 3D block model. It defines the shape, proportions, DIRECTION and CAMERA. Keep the long main house, the entrance wing that juts out toward the viewer, both roofs, the chimney, the windows, the steps and the open double door at the same place, the same size and the same angle as in image 1. Keep the building turned toward the lower right and never turn it to a front view. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same village: a house, a chapel and the stone street where these objects will stand. Match its hand-painted brushwork, wood and stone colors, light, pixel size and amount of detail exactly. Do not copy its buildings.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of both roofs is clearly visible and takes up a large part of the picture.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the house of the village chief, on an island where the earth shakes often. Every other house in the village leans on props and has its windows nailed shut tonight. This house needs no props: its stone base is far older than the village itself and has never moved. The timber house on top has been rebuilt many times. Tonight it is the only house with its door wide open. The chief and his wife have just walked out to stand in front of it, and nobody is left inside.
+Stone base: huge ancient blocks, much bigger and heavier than the stones of the other houses, each a different worn shape, fitted tightly together, with rounded corners, chips, thin old cracks and a little dry moss. A low wide foundation of the same stone runs around the whole house. It looks solid and unmoved.
+Walls above it: rough old lime plaster in dull grey-beige with stains and fine cracks, held in a strong frame of thick dark beams with visible joints and wooden pegs.
+Roofs: thick split wooden shingles in uneven overlapping rows, well kept, a few replaced with paler wood, a heavy rough log along each ridge. A stone chimney at the back.
+Windows: open wooden shutters and simple wooden bars, with calm warm pale-yellow light inside. No boards across them.
+Entrance: a heavy double door of dark planks, both leaves swung wide open to the outside. The doorway is filled with warm pale-yellow light, it is the brightest spot of the whole picture. Only the edge of a plank floor is visible inside, no furniture. Two broad worn stone steps lead up to it. Above the door, a long stone lintel, and in the small gable a round carving of a simple sun in plain bare grey stone: a disc with short straight rays, very old, half worn away, one ray broken off. It is only carved stone, not painted, not metal, with no face.
+Clear light and shadow in 5 or 6 flat tones for each material. Low warm evening light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if the house were about 280 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a fairy-tale cottage, not a castle, not a church, not Japanese, no ruins, no people, no animals, no signboard, no letters, no cross, no flags, no red, no gold, no glow halo, no flames, no smoke, no sparkles, no vines, no flowers, no text, no numbers, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 8 面「村長の家の前」②庭の物 6 種（3×2）
+見る所：①机の椀とパンが読めるか　②農具の掛け台が、ほとんど空に見えるか　③稽古の柱が大・小の 2 本で、刀の跡があるか　④鉄のかごに炎でなく熾火が描かれているか　⑤6 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/village_chief_props_guide.png, ArtSource/raw/ch1/pose/village_ref2.png
+→ `ArtSource/raw/ch1/village_chief_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, direction and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same village: a house, a chapel and the stone street where these objects will stand. Match its hand-painted brushwork, wood and stone colors, light, pixel size and amount of detail exactly. Do not copy its buildings.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the yard of the village chief. The adults who stayed in the village ate together here one last time, then each took a farm tool from the rack and went to stand in the road.
+Row 1: a long rough plank table with two benches, on it wooden bowls, two torn loaves of dark bread and one clay jug, left in the middle of a meal; a wide wooden rack for farm tools that is almost empty, with a row of bare pegs and only two tools still leaning on it, one hay fork and one hoe; two wooden practice posts for sword training, one tall for a grown man and one short for a child, each with a crossbar, wrapped in worn straw rope, full of old cut marks, their feet held by a ring of stones.
+Row 2: a thick wooden board hung by ropes from a heavy log frame, its middle worn into a dark hollow from many years of being struck to call the village together, with a wooden mallet hanging beside it; a three-legged iron fire basket holding dark logs and a few pale orange embers, no flames; a square gate pillar of old stone blocks with a flat top stone and one small square lantern with a warm pale-yellow light standing on it.
+Wood: weathered brown with long grooves, cracks and knots drawn as shapes, not as blur. Iron: dull dark grey with worn edges.
+Clear light and shadow in 5 or 6 flat tones for each material. Low warm evening light from the top-left, slightly cool shadows, crisp square pixels of one single size, as if each cell were about 130 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a fairy-tale cottage, not a castle, not a church, not Japanese, no ruins, no people, no animals, no signboard, no letters, no cross, no flags, no red, no gold, no glow halo, no flames, no smoke, no sparkles, no vines, no flowers, no text, no numbers, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
