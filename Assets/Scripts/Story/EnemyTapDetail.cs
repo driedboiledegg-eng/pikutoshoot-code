@@ -10,7 +10,7 @@ using System.Collections.Generic;
 // 敵を短くタップすると、スキル選択と同じスローモーションになり、詳細が出る。
 // ★ 2026-12-25 作り直し（開発者「仕切られた表示ではなく、キャラクターとその情報が自然と表示される感じ」「敵の詳細は盤面ではなく敵を見たい。画面を多く占めてよい」）
 //   スキルのボタンと反対の側（ふつうは左）を暗さに沈め、反対の端は戦いが見えたまま。ほかの UI は引っ込むが、スキルのボタンは残り、開いたまま使える（二度手間にしない）。
-//   奥に専用のイラスト、手前に戦闘のドットの姿を重ね、姿は HP の線を地面にして立つ。線の上に脅威・名前、下に武器・スキル・敵の言葉。枠・板・窓・× の印は無い
+//   奥に本当の姿の黒塗りの 1 枚（BossPortrait。物語が進むと黒が剥がれる）、手前に戦闘のドットの姿を重ね、姿は HP の線を地面にして立つ。線の上に脅威・名前、下に武器・スキル・敵の言葉。枠・板・窓・× の印は無い
 //   ・イラスト：Assets/Resources/BossArt/<敵の名前>.png を置くと出る。無い敵は、ドットの姿だけを大きく
 //   ・見ている間は時間をほぼ止める。詳細か盤面を押すと閉じる。別の敵を押すと、その敵に替わる
 //   ・押してすぐ離した時だけ（長押しは軌道拡大なので区別する）。UIの上は除く
@@ -442,27 +442,24 @@ public class EnemyTapDetail : MonoBehaviour
         mirror.Clear();
         portrait?.Dispose(); portrait = null;
 
-        // 奥：専用のイラスト。線の少し下まで立たせ、足元は暗さに溶かす
+        // 奥：本当の姿の 1 枚（黒塗り）。絵の下を画面の下にそろえ、下から黒に沈める
         string id = EncyclopediaDatabase.GetEnemyId(target.gameObject);
-        Texture2D picture = Resources.Load<Texture2D>("BossArt/" + id.Normalize());
-        art.enabled = picture != null; art.texture = picture;
-        float room = root.rect.height - line - 130f;   // 上は時計や切り欠きの分を空ける
+        Texture2D picture = BossPortrait.Find(id);
+        Vector2 size = Vector2.zero;
         if (picture != null)
-        {
-            float k = Mathf.Min(Mathf.Min(room, 1240f) / picture.height, 900f / picture.width);
-            art.rectTransform.sizeDelta = new Vector2(picture.width, picture.height) * k;
-        }
+            size = new Vector2(picture.width, picture.height) * Mathf.Min(Mathf.Min(root.rect.height * 0.64f, 1500f) / picture.height, 1000f / picture.width);
+        art.Show(id, picture, size);
         CodeFigureView drawn = CodeFigureView.For(target);
         figure.enabled = drawn != null;
         // 足元は線の上。イラストのある敵は、その手前に。無い敵は大きく
         bool alone = picture == null;
-        float maxH = alone ? 640f : 500f, maxW = alone ? 500f : 400f;
-        standAt = new Vector2(Flip(alone ? 280f : 226f), line);
+        float maxH = alone ? 640f : 620f, maxW = alone ? 500f : 520f;
+        standAt = new Vector2(Flip(alone ? 280f : 250f), line);
         glow.enabled = !alone;   // イラストと混ざらないための暗がり
         glow.rectTransform.anchoredPosition = new Vector2(standAt.x, standAt.y - 60f);
-        glow.rectTransform.sizeDelta = new Vector2(700f, 760f);
+        glow.rectTransform.sizeDelta = new Vector2(820f, 900f);
         shade.sprite = alone ? ShadeLow : ShadeHigh;
-        veil.rectTransform.anchoredPosition = new Vector2(0f, line - 60f);
+        veil.rectTransform.sizeDelta = new Vector2(0f, line + (alone ? 300f : 480f));
         if (drawn != null)
         {
             // コードで描く敵：戦いとは別の立ち姿。1 ドットをきっかり整数の大きさにそろえる
@@ -599,8 +596,9 @@ public class EnemyTapDetail : MonoBehaviour
         float a = K(0f, 0.2f), back = K(0.04f, 0.5f), front = K(0.08f, 0.34f), text = K(0.2f, 0.26f);
         group.alpha = a;
         // 着いた後も、イラストだけごくゆっくり動く（奥行き）
-        art.rectTransform.anchoredPosition = new Vector2(Flip(ArtX - 160f * (1f - back)) + 8f * Mathf.Sin(t * 0.35f), line - 60f);
-        art.color = new Color(0.86f, 0.9f, 0.92f, back);
+        art.Rect.anchoredPosition = new Vector2(Flip(ArtX - 160f * (1f - back)) + 8f * Mathf.Sin(t * 0.35f), 0f);
+        art.GetComponent<RawImage>().color = new Color(0.86f, 0.9f, 0.92f, back);
+        art.Tick(Time.unscaledDeltaTime);
         stand.anchoredPosition = new Vector2(Mathf.Round(standAt.x - (right ? -1f : 1f) * 260f * (1f - front)), standAt.y);
         infoGroup.alpha = text;
         info.anchoredPosition = new Vector2(0f, Mathf.Round(line - 28f * (1f - text)));
@@ -608,11 +606,11 @@ public class EnemyTapDetail : MonoBehaviour
     }
 
     // ━━━ 組み立て ━━━
-    const float D = BattleSkin.Dot, ArtX = 420f, Wide = 1080f;
+    const float D = BattleSkin.Dot, ArtX = 520f, Wide = 1080f;
 
     RectTransform root, stand, figureRoot, info, hpBar;
     CanvasGroup group, infoGroup;
-    RawImage art;
+    BossPortrait art;
     Image hpFill, glow, veil, shade;
     bool right;   // 右の端に出ている（利き手：左）
     float Flip(float x) => right ? Wide - x : x;
@@ -676,16 +674,15 @@ public class EnemyTapDetail : MonoBehaviour
         shade = BattleSkin.Picture(root, ShadeHigh, "Shade");
         UITheme.Stretch(shade.rectTransform);
 
-        // 奥：専用のイラスト
+        // 奥：本当の姿の 1 枚
         RectTransform far = Column("Far");
-        art = UITheme.NewRect("Art", far).gameObject.AddComponent<RawImage>();
-        At(art.rectTransform);
+        art = BossPortrait.Create(far);
+        At(art.Rect);
 
-        // イラストの下と、名前の後ろを暗さに溶かす
-        if (veilSprite == null) veilSprite = BattleAside.Dither(270, 140, (u, v) => 0.97f * (1f - BattleAside.Smooth((v - 0.14f) / 0.86f)) * (1f - BattleAside.Smooth((u - 0.6f) / 0.36f)));
+        // 画面の下から上へ、黒が明けていく（奥の絵の下半分を沈め、名前と文字を読めるように）
+        if (veilSprite == null) veilSprite = BattleAside.Dither(270, 140, (u, v) => 0.97f * (1f - BattleAside.Smooth((v - 0.5f) / 0.5f)) * (1f - BattleAside.Smooth((u - 0.6f) / 0.36f)));
         veil = BattleSkin.Picture(root, veilSprite, "Veil");
         veil.rectTransform.anchorMin = Vector2.zero; veil.rectTransform.anchorMax = new Vector2(1f, 0f); veil.rectTransform.pivot = new Vector2(0.5f, 0f);
-        veil.rectTransform.sizeDelta = new Vector2(0f, 560f);
         shade.rectTransform.localScale = veil.rectTransform.localScale = new Vector3(right ? -1f : 1f, 1f, 1f);
 
         // 手前：戦闘のドットの姿
