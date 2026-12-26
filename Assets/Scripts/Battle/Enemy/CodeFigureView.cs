@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// ★ 2026-12-24 コードで描く敵（浅瀬の弓長・エルフの弓兵・斥候・槍衛士・見習い術士・蛙。docs/WORLD_DECISIONS.md「Unity での試し」）
+// ★ 2026-12-24 コードで描く敵（浅瀬の弓長・エルフの弓兵・斥候・槍衛士・見習い術士・蛙・島の名もなき民と見回り兵。docs/WORLD_DECISIONS.md「Unity での試し」）
 //
 // ・今の部品の絵・目・手に持った弓を隠し（消さない）、CodeFigure が描いた絵を同じ場所に出す
 // ・動き・攻撃・当たり判定・スキルは今のまま。今の状態（歩き・弓の引き・跳ぶ・片膝・矢雨・倒れる）を CodeFigure.Input にして渡す
@@ -54,8 +54,25 @@ public class CodeFigureView : MonoBehaviour
 
     // 描く道具は種類ごとに 1 つを使い回す（描いた絵はすぐ体ごとの Texture へ写す）
     static readonly Dictionary<string, CodeFigure> figures = new Dictionary<string, CodeFigure>();
-    static CodeFigure FigureFor(string name)
+    // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
+    static CodeFigure Islander(string name, int kind)
     {
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍") return null;
+        int chapter = StoryProgress.CurrentStageChapter;
+        if (chapter != 0 && chapter != 1) return null;
+        string key = name + chapter + "_" + kind;
+        if (figures.TryGetValue(key, out CodeFigure f)) return f;
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        l.Inland = chapter == 1; l.Kind = kind;
+        figures[key] = l;
+        return l;
+    }
+    static int nextKind;   // 1 体ずつの小さな差（0〜3 を順に）
+
+    static CodeFigure FigureFor(string name, int kind = 0)
+    {
+        CodeFigure islander = Islander(name, kind);
+        if (islander != null) return islander;
         if (figures.TryGetValue(name, out CodeFigure f)) return f;
         switch (name)
         {
@@ -127,8 +144,9 @@ public class CodeFigureView : MonoBehaviour
     public static void TryAttach(EnemyController e)
     {
         if (Preview == 0 || e == null || For(e) != null) return;
-        CodeFigure f = FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim());
+        CodeFigure f = FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim(), nextKind);
         if (f == null) return;
+        if (f is LanternFigure) nextKind = (nextKind + 1) % 4;
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         EnemyVisualController v = e.GetComponent<EnemyVisualController>();
         if (p == null || v == null || p.body == null) return;
@@ -160,6 +178,45 @@ public class CodeFigureView : MonoBehaviour
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
         input.dead = -1; input.bite = -1; input.grip = -1; input.sincePuff = input.sinceRush = 10;
+        lantern = f as LanternFigure;
+        if (lantern != null) { floorLight = NewLight("LampFloor", "Shadow", 5); halo = NewLight("LampHalo", null, body.sortingOrder + 1); }
+    }
+
+    // ─── 灯り（名もなき民・見回り兵）：床を照らす輪と、灯りのまわりの光 ───
+    LanternFigure lantern;
+    SpriteRenderer floorLight, halo;
+    Vector2 lamp; float lampLight;
+    float grow = 1f;             // 体の大きさ（0 章 3 面のように、大きくしてボスにした時）
+    static Sprite lightSprite; static Material lightMaterial;
+    SpriteRenderer NewLight(string name, string layer, int order)
+    {
+        if (lightSprite == null)
+        {
+            const int N = 48; Texture2D t = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            Color32[] px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)   // 6 段の輪（背景のドットに合わせて、ぼかさない）
+            {
+                float d = 1f - new Vector2(x - (N - 1) * 0.5f, y - (N - 1) * 0.5f).magnitude / (N * 0.5f);
+                px[y * N + x] = new Color32(255, 255, 255, (byte)(d <= 0f ? 0 : Mathf.Ceil(Mathf.Pow(d, 1.5f) * 6f) / 6f * 255f));
+            }
+            t.SetPixels32(px); t.Apply(false, true);
+            lightSprite = Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N, 0, SpriteMeshType.FullRect);   // 1 ユニットの輪
+        }
+        if (lightMaterial == null) lightMaterial = new Material(Resources.Load<Shader>("Scenery/LampLight"));
+        SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
+        sr.transform.SetParent(transform, false);
+        sr.sprite = lightSprite; sr.sharedMaterial = lightMaterial; sr.sortingOrder = order; sr.enabled = false;
+        if (layer != null) RenderLayers.Set(sr, layer); else RenderLayers.Set(sr, RenderLayers.Get(body));
+        return sr;
+    }
+    void PlaceLights(float alpha)
+    {
+        if (lantern == null) return;
+        float flicker = 0.93f + 0.07f * Mathf.Sin(clock * 9f + ppu + drawnKey % 7), a = alpha * lampLight * flicker * (lantern.Inland ? 0.45f : 1f);   // 陸（1 章）は昼なので弱く
+        floorLight.enabled = halo.enabled = a > 0.01f && body.enabled;
+        halo.transform.localPosition = new Vector3(lamp.x, lamp.y, 0f); halo.transform.localScale = Vector3.one * 1.3f;
+        floorLight.transform.localPosition = new Vector3(lamp.x, -0.05f, 0f); floorLight.transform.localScale = new Vector3(2.6f, 1.5f, 1f);
+        floorLight.color = new Color(1f, 0.76f, 0.46f, 0.24f * a); halo.color = new Color(1f, 0.76f, 0.44f, 0.26f * a);
     }
 
     void LateUpdate()
@@ -284,7 +341,8 @@ public class CodeFigureView : MonoBehaviour
         if (placed && input.walking) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
         shown = at; placed = true;
         transform.position = shown + Vector3.up * jump;
-        transform.localScale = new Vector3(side, 1f, 1f);
+        grow = lantern != null ? Mathf.Abs(enemy.transform.lossyScale.y) : 1f;
+        transform.localScale = new Vector3(side * grow, grow, 1f);
         shadow.transform.position = shown;
     }
 
@@ -296,7 +354,7 @@ public class CodeFigureView : MonoBehaviour
         body.sharedMaterial = source.sharedMaterial;
         Color c = Color.Lerp(Color.white, new Color(0.36f, 0.45f, 0.49f), hide); c.a = source.color.a * Mathf.Lerp(1f, 0.6f, hide) * enterAlpha;
         // ★ 2026-12-25 ボスの登場の間は、ほかの敵を消しておく（寄ったカメラに写り込んでいた）
-        aside = Mathf.MoveTowards(aside, StageCinematics.BossOnStage && enemy.bossMove == null ? 0f : 1f, Time.unscaledDeltaTime / 0.3f);
+        aside = Mathf.MoveTowards(aside, StageCinematics.BossOnStage && enemy.bossMove == null && !enemy.hasEntrance ? 0f : 1f, Time.unscaledDeltaTime / 0.3f);
         c.a *= aside;
         body.color = c;
 
@@ -312,6 +370,7 @@ public class CodeFigureView : MonoBehaviour
         Color sc = ActorShadow.ShadowColor; sc.a *= c.a * Mathf.Clamp01(1f - jump * 0.3f);
         sc.a *= 1f - hide;
         shadow.color = sc; shadow.enabled = body.enabled;
+        PlaceLights(c.a * (1f - hide));
     }
 
     // 決めの形へ向かって体を進め、形が変わっていたら描き直す
@@ -330,15 +389,16 @@ public class CodeFigureView : MonoBehaviour
         texture.Apply(false, false);
         CodeFigure.P m = figure.Muzzle;
         muzzle = new Vector3((float)(m.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - m.y) / ppu, 0f);
+        if (lantern != null) { lamp = new Vector2((float)(lantern.Lamp.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - lantern.Lamp.y) / ppu); lampLight = (float)lantern.LampLight; }
         watch.Stop();
         double ms = watch.Elapsed.TotalMilliseconds;
         if (!figure.Heavy) madeNow++;
         made++; msNow += ms; sumMs += ms; if (msNow > peakMs) peakMs = msNow;
     }
 
-    Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f);
+    Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f) * grow;
     // ─── 弾が出る所・撃ってよい時 ───
-    public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f);
+    public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
     public static Vector3 MuzzleOf(EnemyController e, Vector3 fallback)
     {
         CodeFigureView v = For(e);
@@ -388,7 +448,7 @@ public class CodeFigureView : MonoBehaviour
         if (enemy != null) views.Remove(enemy);
         PlayerController player = PlayerController.Current;
         if (player != null) side = player.transform.position.x < transform.position.x ? 1f : -1f;
-        transform.localScale = new Vector3(side, 1f, 1f);
+        transform.localScale = new Vector3(side * grow, grow, 1f);
         transform.position = shown; jump = 0f;
         if (reporter == this) reporter = null;
         block.Clear();
@@ -421,6 +481,7 @@ public class CodeFigureView : MonoBehaviour
         }
         else { Color c = body.color; c.a = a; body.color = c; }
         Color sc = shadow.color; sc.a = Mathf.Min(sc.a, ActorShadow.ShadowColor.a * a); shadow.color = sc;
+        PlaceLights(a);
         if (a <= 0f) Destroy(gameObject);
     }
 

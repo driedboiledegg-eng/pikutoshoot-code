@@ -247,12 +247,14 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         Transform player = PlayerTransform();
         if (player == null) yield break;
+        bool own = CodeFigureView.For(demoEnemy) != null;   // ★ 2026-12-26 コードで描く名もなき民は、自分の灯りを下げている
         GameObject lantern = new GameObject("Lantern");
         SpriteRenderer glow = lantern.AddComponent<SpriteRenderer>();
         glow.sprite = StolenLoot.GlowSprite();
         RenderLayers.Set(glow, "Effect");
         Color warm = new Color(1f, 0.8f, 0.45f, 0.55f);
         glow.color = warm;
+        glow.enabled = !own;
 
         Vector3 from = demoEnemy.transform.position;
         const float Seconds = 3.2f;
@@ -269,7 +271,7 @@ public class Chapter0Tutorial : MonoBehaviour
         if (demoEnemy != null) demoEnemy.transform.position = player.position + DemoEnemyOffset;
         // 着いたら、灯りは消える
         float fade = 0f;
-        while (fade < 1f && demoEnemy != null)
+        while (!own && fade < 1f && demoEnemy != null)
         {
             fade += Time.unscaledDeltaTime / 0.9f;
             PlaceLantern(lantern.transform, glow, warm, 1f - fade);
