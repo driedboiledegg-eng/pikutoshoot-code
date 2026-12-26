@@ -53,3 +53,39 @@ Row 3: three flat stepping stones, separated, with wide flat tops that look safe
 Rocks: broad planes and small cracks, natural irregular outlines, not smooth balls. Keep large calm surfaces with clear light and shadow; detail comes from the material, not from noise. Strong light from the top-left, muted natural colors, crisp square pixels, a thin dark outline, the same pixel size in all nine cells.
 NOT cute, no cartoon shine, no sparkles, no flowers, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+## 0 章 1 面「封印跡」（2026-12-26。開発者の生成待ち）
+決まり＝`docs/CHAPTER0_REWORK.md` §1-1。下絵を作る道具＝`Tools/scenery/c0_guides.py`。形と広さの見本＝`Tools/scenery/c0_seal.py`。
+**昼のふつうの光で、灰色の石として作る**。月明かりの青・影・鎖・塩の線はコードで付けるので、絵を青くしない。
+
+## 0 章 1 面①封印の石柱 6 種（3×2）
+見る所：①柱の頭の四角い石の上の面が、下絵と同じ広さで見えるか　②6 本の太さがそろっているか　③傾きの向きが下絵と同じか　④鎖が付いていないか（鎖はコードで描く）
+見本：ArtSource/raw/seal/pose/seal_v2_pillars_guide.png, ArtSource/raw/seal/pose/seal_v2_pillars_ref.png
+→ `ArtSource/raw/seal/seal_v2_pillars.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact shape, position, size, tilt and CAMERA of every object. Trace it cell by cell: every pillar leans the same way and by the same amount as in image 1, and all pillars have the same thickness. IMAGE 2 is only a reference for stone material and level of detail: do not copy its shapes, its angles or its chains.
+Camera, the same for all six: orthographic, looking down from above at a steep angle, no perspective. The flat square top of each standing pillar and the top of each square base must be clearly visible, as large as in image 1.
+Story: these pillars held an ancient seal. The ruin sank into the sea, lay on the sea floor for hundreds of years, and was lifted up again by earthquakes. Nobody has repaired it.
+Row 1: three tall fluted stone pillars that still stand but lean from earthquakes. Each has a square base, a square capital with broken corners, one plain rusted iron band around the shaft with one empty iron ring on each side. A few worn carved marks, almost gone.
+Row 2: two pillars broken off low, with a rough uneven broken top and the same iron band near the base; one pillar lying on the ground, split into three round drums, with a few stone pieces.
+Sea traces on all of them: small groups of pale barnacles and dry crusts only on the lowest part, worn soft edges, thin cracks, a few chips. The upper parts are cleaner.
+Materials: old pale grey limestone, slightly cool, neutral daylight color. Keep large calm surfaces with clear light and shadow: detail comes from cracks and flutes, not from noise. Strong light from the top-left, muted colors, crisp square pixels, a thin dark outline, the same pixel size in all six cells.
+NOT cute, no cartoon shine, no sparkles, no glowing marks, no chains, no ropes, no moss, no plants, no blue night light, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 0 章 1 面②小物 9 種（3×3）
+見る所：①岩棚のかけらの上の面と、手前の地層のしま模様が見えるか　②珊瑚と海藻が鮮やかな赤や桃色になっていないか（赤は敵の攻撃の色）　③祠が小さく素朴で、日本の神社に寄りすぎていないか
+見本：ArtSource/raw/seal/pose/seal_v2_props_guide.png, ArtSource/raw/seal/pose/seal_v2_props_ref.png
+→ `ArtSource/raw/seal/seal_v2_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, square image: a grid of 3 columns and 3 rows of equal cells. One group per cell, nothing touching or crossing the cell edges, wide magenta gaps between groups.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact shape, position, rotation and CAMERA of every object. Trace it cell by cell. IMAGE 2 is only a reference for materials and level of detail: do not copy its angles or its shapes.
+Camera, the same for all nine: orthographic, looking down from above at a steep angle, no perspective. A flat round top looks like an ellipse 60 percent as high as it is wide. The top surfaces must be clearly visible.
+Story: a sea floor that was lifted out of the water long ago. Everything is dry, old and pale.
+Row 1: a dark sea rock with a few groups of pale barnacles; a broken piece of rock shelf pushed up at a slant, with a flat top and clearly visible layers on its front side (dark sand layers and thin pale shell layers); a dead dry branching coral, bone-white and grey, on a small stone.
+Row 2: a fallen driftwood log with broken branches, pale dry grey wood; the dry skeleton of one large fish lying on its side; three old sea shells (two fan shells and one long spiral shell), worn and chipped.
+Row 3: rubble of an old stone building (one round piece of a fluted pillar, two square blocks, small pieces); an old rusted iron ship anchor with a wooden crossbar, lying flat; a very small simple stone shrine made by poor villagers from rough stones, with a dark empty opening, a stone roof, and a small wooden bowl and one clay cup with a few dry flowers in front of it.
+Rocks: broad planes and small cracks, natural irregular outlines, not smooth balls. Keep large calm surfaces with clear light and shadow; detail comes from the material, not from noise. Neutral daylight, cool greys and pale bone colors, dull brown rust, strong light from the top-left, muted colors, crisp square pixels, a thin dark outline, the same pixel size in all nine cells.
+NOT cute, no cartoon shine, no sparkles, no bright red, orange or pink, no glowing parts, no lantern, no letters on the shrine, no blue night light, no living plants, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
+```
