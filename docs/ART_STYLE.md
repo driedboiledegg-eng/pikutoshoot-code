@@ -12,6 +12,7 @@
 ## 作る手順（これからは全部これで）
 1. **書き出しはここから**：プロンプトの文書では、共通の書き出しを書き写さず `<作風>` と書く（`Tools/generate_art.py` が下の「共通の書き出し」に置き換える）。物ごとの文だけを足す
 2. **見本の絵を渡す**：文書の節に `見本：` の行で、気に入っている絵を 2〜3 枚書く（例：`見本：ArtSource/raw/weapons/hand_axe.png, ArtSource/raw/weapons/v2/ch1_old_wooden_sword.png`）。生成ツールが絵を一緒に渡して（画像の編集の API）、作風を寄せる。下の「章ごとの見本」から選ぶ
+   - **立ち姿・置き物は「少し俯瞰」を必ず入れる**（2026-12-26 開発者の決定。真横・見上げる絵はゲームで使いにくい）。下の「視点の文」をプロンプトの 1 文目のすぐ後に置く。「見下ろしてくる」「そびえる」のように、カメラが下にあると読める言葉は使わない（門番で見上げる絵になった原因）
 3. **下書きは medium、本番は high**：`--quality high`
 4. **切り出したら色をそろえる**：`python3 Tools/normalize_art.py <切り出した絵...> --chapter 1`（その章の色の組へ寄せ、半透明を消す。前の絵は .orig.png に残す）
 5. **外れを探す**：`python3 Tools/audit_art.py Assets/assets/weapons/v2` で、明るさ・鮮やかさ・色の数・縁取りが仲間から外れている絵を一覧にする（`ArtSource/work/audit/`）
@@ -20,6 +21,13 @@
 ```
 Pixel art weapon sprite sheet on a flat magenta (#FF00FF) background. Style reference: rustic hand-crafted medieval gear in rich, densely detailed 16-bit pixel art, like the old weapons of this game (a plank shield bound with rope, a knotted branch hand axe, a cracked carved wooden sword): every surface is textured pixel by pixel (visible wood grain and knots, cracks and chips, rope and cloth wrappings with frayed ends, hammer marks and rust on iron), a thick dark 1-pixel outline, strong light from the top-left with deep shadows, a limited warm palette (old wood browns, dull iron grey, twine, leather, bone), realistic rugged proportions. NO cartoon shine, NO sparkles, NO stars, NO bright saturated colors, NO smooth rounded toy shapes; any magic glow is faint and smoky. No text, no hands, no characters. The sheet is ONE horizontal row of equal square cells with wide magenta gaps so nothing touches; each cell holds exactly one sprite centered, and each sprite fills most of its cell height so it can carry detail. Long weapons are drawn upright (tip up). Keep every sprite in the same style, palette and light direction so they match in game. Draw the cells in this exact order:
 ```
+
+## 視点の文（立ち姿・敵・ボス。2026-12-26）
+```
+CAMERA (most important): high-angle three-quarter view, the camera is above the character and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. The body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
+```
+- 出来た絵の見分け方：丸いふちの手前が下へふくらみ、中が見えなければ俯瞰。中（裏側）が見えたら見上げる絵なので作り直す
+- 置き物・建物の視点は `docs/SCENERY_ART_PROMPTS.md`（奥行き ×0.6・高さ ×0.8 の下絵を渡す）
 
 ## 大きさ（`docs/WEAPON_ART_PLAN.md` と同じ。PPU 32）
 - 武器：長物 32×96・中物 48×64・小物 64×64。弾：小 12×12・中 20×20（細長 8×24）・大 32×32

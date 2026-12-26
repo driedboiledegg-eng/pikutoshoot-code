@@ -2,12 +2,14 @@
 
 敵はコードで描く（`docs/WORLD_DECISIONS.md`「脅威度ごとの作り込み」）。その前に衣装のイメージを絵で決め、コードはその絵に合わせる。
 - ボス：開発者が絵を共有する（自分の絵・生成した絵のどちらでも）。雑魚：種族ごとにまとめて作る
+- **どのプロンプトにも「少し俯瞰」の文（`ART_STYLE.md`「視点の文」）を入れる**（2026-12-26）
 - 弓長と弓兵は先にコードで描いたので、下の 2 枚は**衣装をもっと良くしたい時だけ**作る。出来た絵に合わせてコードを直す
 
 ## 門番（1 章 4 面のボス。鐘を被った守護者）の参考イラスト（2026-12-26）
 開発者「デザインと方向性はいいが、立ち絵としての強さ・まとまりが弱い。生成したイラストを見て仕上げる」。**ゲームに出すのはコードで描いた姿**で、この絵は形・重心・明暗の手本にする。
 - **今の弱い所**：①正面を向いた左右対称の棒立ちで、重心が無い ②鐘・胴・腕の大きさと細かさが同じくらいで、主役の形が無い ③体が同じ太さの筒 ④明るい色（角・ふち・縄・藁）が散らばり、目が顔へ集まらない ⑤槍が体から離れて、1 つの塊に見えない
 - **残す物**：村の鐘を被った顔の無い頭・ひびからもれる光・横へ張って先が下がる角・注連縄・藁の体・長い腕と鉄の指・手に持つのは槍 1 本だけ（盾・鎖・ほかの武器は持たせない）・足は見せない
+- **届いた絵**（2026-12-26）：俯瞰の 3 枚を手本にする＝`gatekeeper_stand.png`（傾き・裾）・`gatekeeper_stand_b.png`（鐘の見え方・胸の縄）・`gatekeeper_throw.png`（投げる直前）。後の 2 枚は見上げる絵で不採用（「見下ろしてくる」の一文が原因。直した）
 - ①が決まってから、②に①を添えて作る（②は槍を引いた形の手本。無くても仕上げられる）
 
 ### ①立ち姿（1 体）
@@ -15,12 +17,13 @@
 → `ArtSource/raw/figures/gatekeeper_stand.png`
 ```
 Pixel art game boss character, ONE single full-body figure centered on a flat magenta (#FF00FF) background, with a wide empty margin on every side. The attached image is a rough draft of the character: keep its idea and its parts, but do NOT copy its stiff symmetrical stance, its proportions or its even detail. Redraw it as a powerful, unforgettable boss key visual.
+CAMERA (most important): high-angle three-quarter view, the camera is above the character and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. The body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
 Who it is: the guardian of a village gate, a tall silent thing that has stood there for twenty years. Its head is an old heavy bronze village bell, worn mouth-down over the head like a helmet down to the shoulders: a rounded dome with a hanging loop on top, thick straight walls, a thick flared lip, dark weathered bronze with a little green patina. It must read as a real cast bell, NOT as a hat, a hood, a bucket or a barrel. There is no face at all: only one jagged crack running up the front of the bell, with cold pale light leaking out of it. Two long bone horns burst out of the sides of the bell, spread wide and droop at the tips, slightly uneven, one tip broken.
 Body: a towering mass of dark old straw and frayed rope, bound tightly at the chest with one very thick twisted sacred rope, no legs and no feet visible. Very long thin arms wrapped in cord, ending in long thin black-iron fingers. It holds exactly ONE weapon, a long spear with a broad bone-colored blade and an iron crossbar. The other hand is empty and hangs almost to the ground, fingers spread.
-Pose: heavy and menacing, a clear diagonal line of action. The body turns to the left in three-quarter view, the weight sinks onto the spear, one shoulder is much higher than the other, the bell tilts forward and looks down at the viewer from above. The spear is planted close to the body and crosses the silhouette, so that spear, arm and body form one connected shape.
+Pose: heavy and menacing, a clear diagonal line of action. The body turns to the left in three-quarter view, the weight sinks onto the spear, one shoulder is much higher than the other, the bell tilts to one side. The spear is planted close to the body and crosses the silhouette, so that spear, arm and body form one connected shape.
 Shape design: one huge clear silhouette recognizable as a black shape, like a leaning triangle: large bell and horns, massive uneven shoulders of straw, a pinched waist at the rope, then a wide ragged hem that drags behind on the ground. Big, medium and small shapes clearly different; large quiet dark areas, fine detail only around the bell, the rope and the hands.
 Light and color: the glowing crack is the brightest point and the only cold light; the bell and horns are the second brightest; the body falls into deep shadow toward the hem. Strong light from the top-left, a limited palette of dark straw brown, weathered bronze, bone, black iron and rope. No red anywhere.
-Seen from a little above. Rich 16-bit pixel art, crisp square pixels, a dark 1-pixel outline.
+Rich 16-bit pixel art, crisp square pixels, a dark 1-pixel outline.
 Eerie, ancient, solemn, inhuman. NOT cute, no big-head chibi proportions, no visible eyes, no mouth, no human skin, no armor plates, no shield, no chains, no extra weapons, no cartoon shine, no sparkles, no magic circle, no text, no ground, no shadow on the ground, no pink or magenta tint on the character.
 ```
 
@@ -29,8 +32,9 @@ Eerie, ancient, solemn, inhuman. NOT cute, no big-head chibi proportions, no vis
 → `ArtSource/raw/figures/gatekeeper_throw.png`
 ```
 Pixel art game boss character, ONE single full-body figure centered on a flat magenta (#FF00FF) background, with a wide empty margin on every side. The attached image is the character. Draw EXACTLY this same character: the same bell head, horns, crack, rope, straw body, arms, spear, colors, pixel size, outline and body height. Do not redesign, add or remove anything.
+CAMERA (most important): high-angle three-quarter view, the camera is above the character and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. The body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
 Only the pose changes: the instant before it throws the spear at someone below, to the lower left. The whole body twists and leans back like a drawn bow, the spear arm is pulled far back and high behind the bell, the spear points down to the lower left, the long empty hand reaches forward toward the target with spread iron fingers, the straw hem swings the other way. The crack in the bell has opened wide and blazes with cold pale light.
-One clear diagonal line of action and one readable silhouette. Same camera: three-quarter view facing left, seen from a little above. Crisp square pixels, strong light from the top-left. No motion blur, no speed lines, no magic circle, no red, no text, no ground, no shadow on the ground, no pink or magenta tint on the character.
+One clear diagonal line of action and one readable silhouette. Facing left. Crisp square pixels, strong light from the top-left. No motion blur, no speed lines, no magic circle, no red, no text, no ground, no shadow on the ground, no pink or magenta tint on the character.
 ```
 
 ## 弓長イスカ：生成した絵を動かす版の素材（2026-12-25。コードで描く版と見比べる）
