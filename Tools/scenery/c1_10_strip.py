@@ -77,7 +77,7 @@ CLAW=((-18,470,18.,150),(245,560,19.,156),(-20,850,17.,150),(245,960,18.,150),(-
 for x,y,_,_ in CLAW:roots(x,y,7,46,4.6,int(x*7+y))
 for i in range(18):                                                  # 道へ這い出す根。割れ目の所は、両岸をつなぐ
     g_=np.random.RandomState(500+i);o=1 if i%2 else -1;y=(i*86.+20)%H;x=112+o*(100+g_.rand()*18);roots(x,y,3,62+g_.rand()*44,6.2,900+i*7,(math.pi-.8) if o>0 else -.8,(math.pi+.8) if o>0 else .8)
-for i,(x,dx,r_) in enumerate(((58,-7,4.6),(82,9,6.4),(108,-5,5.2),(131,10,7.),(158,-8,5.))):tube([(x-dx,844+i%2*6),(x-dx*.4,818),(x+dx*.5,794),(x+dx,766-i%2*8),(x+dx*2.2,750-i%3*7)],r_,1.4,.42,70+i,.75)
+for i,(x,dx,r_) in enumerate(((54,-6,4.4),(79,5,7.2),(97,-13,3.8),(134,8,6.8),(150,3,3.6),(172,-9,5.))):tube([(x-dx,844+i%2*6),(x-dx*.4,818),(x+dx*.5,794),(x+dx,766-i%2*8),(x+dx*2.2,750-i%3*7)],r_,1.4,.42,70+i,.75)
 TREES=[];g=np.random.RandomState(29)                                 # 左右の木：(x, 足元の y, 幹の太さ, 高さ, 葉の広がり)
 for sd_ in(-1,1):
     y=30.
@@ -177,10 +177,12 @@ def thing(sp,x,y,rx,ry=7,grass=True,k=1.,up=0):
         if grass:
             for i,a in enumerate((-rx*.7,-rx*.2,rx*.35,rx*.8)):T_.foot(im,x+OX+a,Y-up+(i%2)*2,2.4,np.random.RandomState(int(x*7+y)+i),1.)
     it.append((y,f))
-ROOT=pic('deep_big',(0,0,.5,1),246,.62);BEAST=pic('deep_big',(.5,0,1,1),190)
-SKULL,BONES,ROCK,CAMP,SHOE,STUMP=[pic('deep_props',(c/3,r_/2,(c+1)/3,(r_+1)/2),w) for c,r_,w in((0,0,38),(1,0,50),(2,0,58),(0,1,62),(1,1,38),(2,1,48))]
-thing(ROOT,112,1088,1,1,False);[it.append((1087,lambda Y,x=x:T_.shade(im,x+OX,Y-8,26,9,.55))) for x in(6,216)];it.append((1042,lambda Y:T_.shade(im,112+OX+8,Y,92,9,.80)))          # 弧の根と、道に落ちる影
-thing(BEAST,56,620,80,16);thing(SKULL,172,712,16);thing(BONES,172,520,22,6);thing(ROCK,36,1206,26,9);thing(CAMP,182,1156,28,8);thing(SHOE,56,880,16,5);thing(STUMP,34,960,20,8)
+def clean(q):                                                            # 背景色の赤紫のにじみを取る：青は緑まで、赤は緑の 1.3 倍まで
+    c=q[0];c[...,2]=np.minimum(c[...,2],c[...,1]*.98);c[...,0]=np.minimum(c[...,0],c[...,1]*1.30+4);return q
+ROOT=pic('deep_big',(0,0,.534,1),246,.44);BEAST=pic('deep_big',(.534,0,1,1),190)
+SKULL,BONES,ROCK,CAMP,SHOE,STUMP=[pic('deep_props',(c/3,r_/2,(c+1)/3,(r_+1)/2),w) for c,r_,w in((0,0,44),(1,0,50),(2,0,58),(0,1,62),(1,1,50),(2,1,54))]
+[clean(q) for q in(ROOT,BEAST,SKULL,BONES,ROCK,SHOE,STUMP)];thing(ROOT,112,1088,1,1,False);[it.append((1087,lambda Y,x=x:T_.shade(im,x+OX,Y-8,26,9,.55))) for x in(6,216)];it.append((1042,lambda Y:T_.shade(im,112+OX+8,Y,92,9,.80)))          # 弧の根と、道に落ちる影
+thing(BEAST,56,620,80,16);thing(SKULL,172,712,16);thing(BONES,172,520,22,6);thing(ROCK,36,1206,26,9);thing(CAMP,182,1156,28,8);thing(SHOE,60,880,20,5,False);thing(STUMP,34,960,20,8)
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(700):
     x,y=g.rand()*W-OX,g.rand()*H;x=int(np.clip(x,-206,430))
