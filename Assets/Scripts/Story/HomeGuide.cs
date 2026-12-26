@@ -40,6 +40,10 @@ public class HomeGuide : MonoBehaviour
     public static object Wanted => Current != null && Current.chosen && Current.step == Step.Equip ? Current.item : null;
     public static bool WantsSlot => Current != null && Current.chosen && Current.step == Step.Slot;
 
+    // 結果の画面の「次へ」で、1 回だけホームに寄るか：付け替えの案内がまだ 1 度も出ておらず、すすめる物がある
+    public static bool ShouldStopAtHome =>
+        StoryProgress.TutorialDone && !StoryProgress.HasFlag(EquipFlag) && !StoryProgress.HasFlag(EquipFlag + "_1") && Candidate() != null;
+
     // 自分の手で付けた（BuildScreen）。もう教えなくてよい
     public static void NoteEquipped() { if (StoryProgress.TutorialDone) Mark(EquipFlag); }
     // ボタンが初めて現れた（HomeMenuView）／押した

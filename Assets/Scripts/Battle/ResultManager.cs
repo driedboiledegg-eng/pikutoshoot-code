@@ -570,7 +570,12 @@ public class ResultManager : MonoBehaviour
         {
             StageData next = NextStage(stage);
             s.nextStage = next;
-            if (next != null) s.onNext = () => LeaveToHome(ResultReturn.Kind.StageDetail, next);   // 次のステージの詳細を開く（2026-11-22 正式に決定）
+            if (next != null) s.onNext = () =>
+            {
+                // ★ 2026-12-26 初めて新しい物を持ち帰った時の 1 回だけは、詳細へ直行せずホームへ（装備の付け替えの案内を見られるように）
+                if (HomeGuide.ShouldStopAtHome) LeaveToHome(ResultReturn.Kind.None, null);
+                else LeaveToHome(ResultReturn.Kind.StageDetail, next);
+            };   // 次のステージの詳細を開く（2026-11-22 正式に決定）
         }
         else
         {
