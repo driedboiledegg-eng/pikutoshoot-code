@@ -37,6 +37,33 @@ Only the pose changes: the instant before it throws the spear at someone below, 
 One clear diagonal line of action and one readable silhouette. Facing left. Crisp square pixels, strong light from the top-left. No motion blur, no speed lines, no magic circle, no red, no text, no ground, no shadow on the ground, no pink or magenta tint on the character.
 ```
 
+## 村長ガレスと妻ルチア（1 章 8 面のボス 2 人）：3 組の見比べ（2026-12-26。案は `CHAPTER1_REWORK.md` §28）
+上の段＝ガレス、下の段＝ルチア。**縦の列が 1 組**。気に入った組を 1 つ選ぶ（別の列どうしを組み合わせてもよい）。選んだ後に、その 2 人だけの大きな立ち姿のプロンプトを作る。ゲームに出すのはコードで描いた姿で、絵は形・重心・明暗の手本にする。下絵＝`Tools/scenery/c1_8_figures.py`
+
+### 3 組のデザイン見本（3×2）
+見る所：①黒く塗りつぶしても 6 体が見分けられるか　②並べて夫婦（1 組）に見えるか　③かわいくなく、不気味か　④俯瞰か（頭と肩の上の面が見えるか）　⑤ガレスが持つのは木剣 1 本だけ、ルチアの手は空か　⑥赤が無いか
+見本：ArtSource/raw/figures/pose/chief_pair_guide.png, ArtSource/raw/figures/pose/chief_pair_ref.png
+→ `ArtSource/raw/figures/chief_pair_sheet.png`
+```
+Pixel art boss character design sheet on a flat magenta (#FF00FF) background: a grid of 3 columns and 2 rows of equal cells, one full-body figure per cell, nothing touching or crossing the cell edges, wide magenta gaps between figures.
+IMAGE 1 is a sheet of crude 3D block models: it gives only the idea, the parts, the rough size and the CAMERA of each figure. Do NOT copy its stiff symmetrical poses, plain tubes or even detail. IMAGE 2 shows: on the left a finished boss of the same village (match its painting, pixel size, richness and eerie mood, but do not copy the character), in the middle the wooden sword that every top-row figure carries (copy its shape and worn brown wood, sized to the figure), on the right the blue-violet evening village where they stand.
+CAMERA (most important): high-angle three-quarter view, the camera is above the characters and looks down at about 35 degrees, like a top-down action RPG. We see the TOP surface of the head, helmet and shoulders; every round rim is an ellipse whose near edge curves DOWNWARD and covers the opening; the inside or underside of the head, hat, bell or hood is NEVER visible. Each body is slightly foreshortened toward the feet. NOT a low angle, NOT eye level, NOT a side view.
+Who they are: a married couple, the two last guardians of a small village. He is a broad heavy mass who stands in front with the sword. She is a tall narrow vertical shape who stands behind him with the light. Each column is ONE couple: the two figures in a column share a material and an idea and clearly belong together. They look like ancient silent things, not like people: no human face, no skin, no legs, no feet.
+Column 1, THE COATS AND THE WAX.
+Top: a huge stooped giant buried under dozens of old work coats of all the men of the village, layered one over another, rough wool and linen, dull brown, ochre-grey, faded indigo and moss, trailing behind on the ground. Many EMPTY sleeves hang from it all around, with black holes for cuffs. Its head is a thick round slab of weathered grey stone with a few shallow worn grooves spreading from the center like a forgotten sun, one third of the slab broken away, leaning to one side. No eyes. Two long thin arms of dark dry wood come out of the coats and hold the sword.
+Bottom: a very tall thin praying figure made of melted candle wax: a long veil of ivory wax that has dripped and hardened in hundreds of runs, pooling and dragging far behind on the ground. Inside the hood there is NO face, only a deep black hollow with one small candle flame floating in it. Long thin wax arms, the hands pressed together in prayer and melted into each other. On its back hang five small dark iron lanterns, all burnt out and empty.
+Column 2, THE HOUSE AND THE CHAPEL.
+Top: a hunched giant built from the frame of an old house: thick crooked oak beams for bones, a heavy mantle of broken wooden roof shingles narrowing at the shoulders, a cracked stone lintel lying across the shoulders in place of a head, with one dark round hole. Long beam arms, black iron nails for fingers.
+Bottom: a tall figure in long stone-grey and dull linen altar cloth. Its head is the round wooden-spoked window of a chapel in a thick stone ring, warm dim light behind dirty glass. Empty hands folded.
+Column 3, THE ROOT AND THE MOTH.
+Top: a swordsman of tangled ancient black-brown roots, a narrow waist, roots spreading and dragging over the ground instead of legs; the head is a split log end with cracked growth rings, jagged splinters standing out around it like broken rays; one root arm grows into the sword handle.
+Bottom: a giant pale moth standing upright, its long dusty worn wings folded down to the ground like a widow's veil, two dark eye-shaped marks on the wings, ragged feathery antennae, a face that is only a black hollow, and a small warm light deep inside the chest. No hands.
+Pose: at rest but menacing, all turned to the left in three-quarter view. The top figures lean their weight onto the sword, one shoulder higher than the other, a clear diagonal. The bottom figures are bowed in one long quiet curve. Every silhouette readable as a black shape.
+Shape and light: big, medium and small shapes clearly different, large quiet dark areas, fine detail only around the head and hands. The one brightest point of each figure is at the head or chest; the body falls into deep shadow toward the hem. Warm light only from the small flames, dim candle color. Strong light from the top-left. Limited muted palette, warm browns and ivory that stand out from blue-violet stone.
+Rich 16-bit pixel art, crisp square pixels, a dark 1-pixel outline.
+Eerie, ancient, sorrowful, dignified, inhuman. NOT cute, no big-head chibi proportions, no smile, no visible eyes, no human skin, no crown, no armor, no shield, no staff, no book, no wings of an angel, no religious cross, no extra weapons, nothing held in the bottom figures' hands, no red anywhere, no shiny gold, no sparkles, no magic circle, no text, no labels, no grid lines, no ground, no shadow on the ground, no pink or magenta tint on the figures.
+```
+
 ## 弓長イスカ：生成した絵を動かす版の素材（2026-12-25。コードで描く版と見比べる）
 3 案の絵（`ArtSource/raw/figures/heron_boss_sheet.png`）が届いた。同じ衣装・同じ動きで「絵を動かす版」と「コードで描く版」を作り、GIF で見比べる。
 
