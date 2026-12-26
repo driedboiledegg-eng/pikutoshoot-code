@@ -310,7 +310,7 @@ public class StoryUI : MonoBehaviour
     public static void OnSteal(StealResult steal)
     {
         if (steal == null) return;
-        Log($"{steal.TypeLabel}を奪取");
+        if (!Chapter0.IsPlaying) Log($"{steal.TypeLabel}を奪取");   // ★ 2026-12-26 0 章は「弓を奪取」の札だけ（Chapter0Tutorial.OnStolen）
         BattleEvents.RaiseStolen(steal);
         // ★ 奪った時の「もっと」は出さない（2026-10-15。別の演出にする）
     }

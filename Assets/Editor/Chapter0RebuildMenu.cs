@@ -40,7 +40,6 @@ public static class Chapter0RebuildMenu
         GameObject bow = Load<GameObject>($"{EnemyFolder}/見回り兵_弓.prefab");
         GameObject spear = Load<GameObject>($"{EnemyFolder}/見回り兵_槍.prefab");
         GameObject hare = Load<GameObject>($"{EnemyFolder}/野うさぎ.prefab");
-        GameObject boar = Load<GameObject>($"{EnemyFolder}/猪.prefab");
         GameObject shield = CreateShieldSoldier(spear);
 
         // ─── ステージ ───
@@ -52,9 +51,13 @@ public static class Chapter0RebuildMenu
         {
             s1.waves.Clear();
             s1.waves.Add(Chapter0SetupMenu.NewWave("目覚め", 1f, 0.35f, false, (nameless, 1)));
-            s1.waves.Add(Chapter0SetupMenu.NewWave("石", 2.2f, 0.4f, false, (nameless, 3)));
-            if (boar != null) s1.waves.Add(Chapter0SetupMenu.NewWave("猪", 2f, 0.4f, false, (boar, 1)));   // ★ 2026-11-15 幻猪の突進を必ず落とす（②で使い方を教える）
+            // ★ 2026-12-26 長押し（囲まれる）→ 奪う（弓）。並び方・待ち方は Chapter0Tutorial.Stage1 が決める（波の順番を変えたら、そちらも直す）
+            s1.waves.Add(Chapter0SetupMenu.NewWave("ひとりずつ", 2.5f, 0.4f, false, (nameless, 2)));
+            s1.waves.Add(Chapter0SetupMenu.NewWave("囲まれる", 0.1f, 0.4f, false, (nameless, 5)));
+            s1.waves.Add(Chapter0SetupMenu.NewWave("もう一度", 0.1f, 0.4f, false, (nameless, 4)));
             s1.waves.Add(Chapter0SetupMenu.NewWave("弓", 2f, 0.4f, false, (bow, 1)));
+            s1.waves.Add(Chapter0SetupMenu.NewWave("遠い敵", 0.1f, 0.4f, false, (nameless, 3)));
+            s1.weaponPickups.RemoveAll(p => p.weapon == stone);
             Finish(s1, null);
         }
         if (s2 != null)

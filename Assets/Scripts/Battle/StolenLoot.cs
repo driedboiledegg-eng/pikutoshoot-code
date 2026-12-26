@@ -53,6 +53,8 @@ public class StolenLoot : MonoBehaviour
     Color rarityColor;
     bool rainbow;
     System.Action onCollected;
+    // ★ 2026-12-26 届いたら輪に加わる武器（0 章）。自機の中心ではなく、輪の自分の場所へ飛ぶ。joinOff は入れ替わる武器
+    WeaponData joinWeapon, joinOff;
     Transform player;
     EnemyVisualSettings settings;
 
@@ -75,6 +77,22 @@ public class StolenLoot : MonoBehaviour
         StolenLoot loot = obj.AddComponent<StolenLoot>();
         loot.Init(renderer, rarity, onCollected);
         return loot;
+    }
+
+    public StolenLoot LandOnOrbit(WeaponData weapon, WeaponData off = null)
+    {
+        joinWeapon = weapon;
+        joinOff = off;
+        return this;
+    }
+
+    // 飛んでいく先
+    Vector3 Destination()
+    {
+        WeaponSlotManager slots = WeaponSlotManager.Instance;
+        if (joinWeapon == null || slots == null) return player.position;
+        slots.PlanJoin(joinWeapon, joinOff);
+        return slots.JoinPoint(joinWeapon);
     }
 
     // ─── 見た目が無い時（撃破演出が無い敵など）は、アイコンから作る ───
@@ -210,7 +228,8 @@ public class StolenLoot : MonoBehaviour
         }
 
         flySpeed += settings.stealFlySpeed * 3f * Time.deltaTime;
-        transform.position = Vector3.MoveTowards(transform.position, player.position, flySpeed * Time.deltaTime);
+        Vector3 goal = Destination();
+        transform.position = Vector3.MoveTowards(transform.position, goal, flySpeed * Time.deltaTime);
         itemRenderer.transform.Rotate(0f, 0f, 540f * Time.deltaTime);
 
         float mix = 0.5f + 0.5f * Mathf.Sin(time * 9f);
@@ -219,7 +238,7 @@ public class StolenLoot : MonoBehaviour
         EmitTrail();
         UpdateOverflow();
 
-        if (Vector3.Distance(transform.position, player.position) < 0.2f)
+        if (Vector3.Distance(transform.position, goal) < 0.2f)
             Collect();
     }
 
@@ -367,7 +386,7 @@ public class StolenLoot : MonoBehaviour
     // ④ 届いた：光の輪を広げて、帯を出す
     void Collect()
     {
-        Vector3 at = player != null ? player.position : transform.position;
+        Vector3 at = player != null ? Destination() : transform.position;
         CollectRing.Play(at, Color.Lerp(StealPurple, CurrentRarityColor(), 0.6f));
 
         // 粒は自然に消えるまで残してから片付ける（粒の入れ物は最初から独立している）

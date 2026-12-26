@@ -24,7 +24,7 @@ public class HomeTutorial : MonoBehaviour
 
     // そのステージ（0章の何番目か）で付けておく武器（この順に枠へ）
     static string[] WantWeapons(int index) =>
-        index == 1 ? new[] { "P_Stick", "P_Stone", "P_CrudeBow" }
+        index == 1 ? new[] { "P_Stick", "P_CrudeBow" }
         : index >= 2 ? new[] { "P_CrudeBow", "P_CrudeSpear", "P_CrudeShield" }
         : new string[0];
 
@@ -32,13 +32,11 @@ public class HomeTutorial : MonoBehaviour
     static string[] WantSkills(int index) =>
         index == 1 ? new[] { "幻猪の突進" } : index >= 2 ? new[] { "幻猪の突進", "脱兎" } : new string[0];
 
-    // 戦いの途中で奪った武器が輪に加わる時、枠が埋まっていたら外す物（槍 → 木の枝、盾 → 石）
+    // 戦いの途中で奪った武器が輪に加わる時、枠が埋まっていたら外す物（槍も盾も、木の枝と。★ 2026-12-26 石は 0 章から外した）
     public static WeaponData OffFor(WeaponData on)
     {
         if (on == null) return null;
-        if (on.name == "P_CrudeSpear") return W("P_Stick");
-        if (on.name == "P_CrudeShield") return W("P_Stone");
-        return null;
+        return on.name == "P_CrudeSpear" || on.name == "P_CrudeShield" ? W("P_Stick") : null;
     }
 
     // 0章のステージへ入る前の準備：回復スキルを持たせる・枠を 3 つに・奪った物を付ける
@@ -68,6 +66,13 @@ public class HomeTutorial : MonoBehaviour
                 if (inv.GetEquippedWeapons().Count >= slots) break;
                 i.isEquipped = true;
             }
+        }
+
+        // ★ 2026-12-26 猪は①から外した（②の最初へ移す）。②の場面を作るまでの間は、幻猪の突進をここで渡しておく
+        if (index == 1 && inv.SkillInventory.Find(s => s.skillData != null && s.skillData.skillName == "幻猪の突進") == null)
+        {
+            SkillData boar = Resources.Load<SkillData>("SkillData/Chapter1/BoarCharge_Data");
+            if (boar != null) inv.AddSkill(boar);
         }
 
         // スキル：コストに入る分だけ

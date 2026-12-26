@@ -220,6 +220,7 @@ public class StageScrollManager : MonoBehaviour
         currentWaveIndex = index;
         enemiesSpawned   = 0;
         enemiesDefeated  = 0;
+        extraEnemies     = 0;
         allEnemiesSpawned = false;
 
         WaveData wave = waves[index];
@@ -318,6 +319,10 @@ public class StageScrollManager : MonoBehaviour
             allEnemiesSpawned = true;
     }
 
+    // ★ 2026-12-26 この Wave に、一覧のほかの敵を足した（0 章①：囲む敵の補充）。足した分も倒すまで Wave は終わらない
+    int extraEnemies;
+    public void AddEnemies(int count) => extraEnemies += count;
+
     // 敵が倒されたら呼ぶ（EnemyControllerから呼ばれる）
     public void OnEnemyDefeated()
     {
@@ -360,7 +365,7 @@ public class StageScrollManager : MonoBehaviour
 
         // ★ GetTotalEnemyCount()で合計数を取得
         if (enemiesDefeated >=
-            waves[currentWaveIndex].GetTotalEnemyCount())
+            waves[currentWaveIndex].GetTotalEnemyCount() + extraEnemies)
             OnWaveEnd(waves[currentWaveIndex]);
     }
 

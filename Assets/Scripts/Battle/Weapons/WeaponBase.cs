@@ -745,6 +745,10 @@ public abstract class WeaponBase : MonoBehaviour
     readonly List<EnemyController> sweepFound = new List<EnemyController>();
     static readonly Collider2D[] sweepOverlap = new Collider2D[64];
 
+    // ★ 2026-12-26 軌道の上の場所（奪った武器が飛んでくる先。WeaponSlotManager.JoinPoint）
+    public Vector3 OrbitPoint(float angleDeg, float radius) =>
+        (player != null ? player.position : transform.position) + (Vector3)CalculateOrbitOffset(angleDeg, radius);
+
     // 今の武器の、自機から見た角度（輪の溜まり始め・薙ぎ払いの始まり）
     public float SweepAngle
     {

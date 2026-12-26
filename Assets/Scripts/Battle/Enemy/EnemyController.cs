@@ -21,17 +21,14 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     public float maxHP = 30f;
     [HideInInspector] public bool tutorialUnkillable;   // ★ 2026-10-23 0章のチュートリアル用
     [HideInInspector] public bool tutorialInvincible;   // ★ 0章③のボス：敵をタップする案内が終わるまで、ダメージを受けない（2026-11-15 ①から③へ）
-    // ★ 近接武器の押し出し（長押しを離した一撃）だけが効く敵（0章①の最初の名もなき民）。押し出しを受けると倒れる
-    [HideInInspector] public bool onlyPushDamage;
-    bool pushHit;
+    // ★ 2026-12-26 薙ぎ払い（長押しを離した一撃）を受けると必ず倒れる敵（0章①で周りを囲む名もなき民）。ふつうの攻撃も効く
+    [HideInInspector] public bool sweepFells;
     // ★ 2026-10-28：遠距離武器の溜め撃ち（満タンで放った一撃）が当たっている最中（WeaponProjectile・RangedWeapon が立てる）
     [System.NonSerialized] public bool releaseShotHit;
     [System.NonSerialized] public bool chargeShotLanded;   // ★ 2026-11-15 溜め撃ちを一度でも受けた（0章③のボスの案内が見る）
     public void TakePushDamage(float damage, float defenseBreakRate, bool isCritical, WeaponElement? sourceElement)
     {
-        pushHit = true;
-        TakeDamage(onlyPushDamage ? Mathf.Max(damage, currentHP + 1f) : damage, defenseBreakRate, isCritical, sourceElement);
-        pushHit = false;
+        TakeDamage(sweepFells ? Mathf.Max(damage, currentHP + 1f) : damage, defenseBreakRate, isCritical, sourceElement);
     }
 
     // ★ ボスにする（0章③：ボスの演出つきの見回り兵。2026-10-23）。HPと大きさを増やす
@@ -683,7 +680,6 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         if (PlayerController.Downed) return;      // ★ 2026-10-28：ゲームオーバーの演出中は、敵は減らない（倒れてクリアにならない）
         if (tutorialInvincible) return;
         if (Untouchable) return;   // ★ 2026-11-15 消えている間（王子の分身）。2026-12-21 潜っている間（土竜）も
-        if (onlyPushDamage && !pushHit) return;   // ★ 押し出しのほかは効かない
 
         // ★ よけ（脱兎）：1回よける。受けるダメージの倍率（祈りの灯・遠吠えLv5など）
         //   身代わり（身代わりの群れ）：近くの動物が代わりに受ける
@@ -978,7 +974,13 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
             if (lastHitCritical) chance += s.stealCriticalBonus;
 
             StealResult r = new StealResult { enemyWeapon = data, weapon = data.stealResult };
-            if (chapter0) r.success = IsNewItem(data.stealResult, null);
+            if (chapter0)
+            {
+                r.success = IsNewItem(data.stealResult, null);
+                // ★ 2026-12-26 武器なしで始まる①は、やり直した時も同じ場面になるように、その場で借りる
+                StageData stage = GameManager.Instance.currentStageData;
+                if (!r.success && stage != null && stage.startWithoutWeapons) r.success = r.loan = true;
+            }
             // ★ 2026-10-28：初めて倒した時の確定ドロップ（撃破数はこの直前に数えている）
             else if (guaranteedFirstWeapon && IsNewItem(data.stealResult, null) &&
                      EncyclopediaProgress.GetKills(EncyclopediaDatabase.GetEnemyId(gameObject)) <= 1)
@@ -1073,7 +1075,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         {
             if (!r.success) continue;
             r.isNew = r.accessory != null ? IsNewAccessory(r.accessory) : IsNewItem(r.weapon, r.skill);
-            if (ResultManager.Instance == null) continue;
+            if (ResultManager.Instance == null || r.loan) continue;
             if (r.weapon != null) ResultManager.Instance.AddDropItem(r.weapon, showBanner: false);
             else if (r.accessory != null) ResultManager.Instance.AddDropAccessory(r.accessory);
             else ResultManager.Instance.AddDropSkill(r.skill, showBanner: false);

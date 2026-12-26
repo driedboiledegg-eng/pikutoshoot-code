@@ -30,6 +30,7 @@ public static class UIArt
         { "Types/type_attack", "sword" }, { "Types/type_auto", "auto" }, { "Types/type_blood", "blood" },
         { "Types/type_defense", "shield" }, { "Types/type_magic", "magic" }, { "Types/type_manual", "hand" },
         { "Types/type_melee", "fist" }, { "Types/type_physical", "hammer" }, { "Types/type_ranged", "arrow" },
+        { "Tutorial/hand_up", "hand" }, { "Tutorial/hand_press", "hand" },   // ★ 2026-12-26 抜けていて、案内の指が見えなくなっていた
         { "Loot/type_weapon", "sword" }, { "Loot/type_skill", "magic" }, { "Loot/type_accessory", "ring" },
     };
 

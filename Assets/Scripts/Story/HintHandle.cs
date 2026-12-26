@@ -111,7 +111,11 @@ public class HintHandle : MonoBehaviour
         else if (target != null && Camera.main != null)
             screen = Camera.main.WorldToScreenPoint(target.position + new Vector3(0f, 1.1f, 0f));
         else
-            screen = new Vector2(viewportPos.x * Screen.width, viewportPos.y * Screen.height);
+        {
+            rt.anchorMin = rt.anchorMax = viewportPos;   // 画面の割合で置く
+            rt.anchoredPosition = Vector2.zero;
+            return;
+        }
 
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, StoryUI.CamOf(parent), out Vector2 local))
         {

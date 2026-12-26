@@ -71,6 +71,7 @@ public class HowToPlayView : MonoBehaviour
     Card MakeCard(Kind kind, RectTransform stage)
     {
         Card c = new Card { kind = kind, stage = stage };
+        if (kind == Kind.Hold) { TutorialDemo.Attach(stage, 1.35f); return c; }   // ★ 2026-12-26 案内の見本と同じ物（薙ぎ払いが一周になった）
         c.ring = HomeKit.RingImage(stage, Ring, 170f, "Ring").rectTransform;
         c.glowImage = HomeKit.Picture(stage, GeneratedSprites.RadialGlow, "Glow");
         c.glowImage.color = new Color(1f, 1f, 1f, 0f);
@@ -150,22 +151,6 @@ public class HowToPlayView : MonoBehaviour
         Vector2 hold = new Vector2(40f, -105f);   // 指を置く所（画面の下の方）
         switch (c.kind)
         {
-            case Kind.Hold:
-            {
-                // 押している間、輪が広がる → 離すと敵が吹き飛ぶ
-                bool pressing = t > 0.3f && t < 1.6f;
-                SetFinger(c, hold, pressing);
-                float grow = Mathf.Clamp01((t - 0.3f) / 1.2f);
-                SetRing(c, pressing ? Mathf.Lerp(170f, 320f, grow) : Mathf.Lerp(320f, 170f, Mathf.Clamp01((t - 1.6f) / 0.15f)));
-                Vector2 near = new Vector2(120f, 60f);
-                if (t < 1.6f) SetEnemy(c, Vector2.Lerp(new Vector2(160f, 140f), near, Mathf.Clamp01(t / 1.6f)), 1f);
-                else
-                {
-                    float k = Mathf.Clamp01((t - 1.6f) / 0.5f);
-                    SetEnemy(c, Vector2.Lerp(near, new Vector2(230f, 190f), 1f - (1f - k) * (1f - k)), 1f - k, 1f + 0.3f * k);
-                }
-                break;
-            }
             case Kind.Charge:
             {
                 // 押して溜める（光が大きくなる）→ 光ったら離す → 遠くの敵へ大きな弾

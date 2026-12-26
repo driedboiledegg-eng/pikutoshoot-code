@@ -118,10 +118,13 @@ public class WeaponSlotManager : MonoBehaviour
             Debug.Log($"軌道の武器は{maxWeaponsInBattle}本まで：{data.weaponName}は加えない");
             return false;
         }
+        PlanJoin(data, null);
         equippedWeaponData.Add(data);
         equippedWeaponLevels.Add(level);
         unlockedSlots = Mathf.Clamp(Mathf.Max(unlockedSlots, equippedWeaponData.Count), 0, maxSlots);
-        SpawnEquippedWeapons();
+        // ★ 2026-12-26 全部作り直さず、加わる物だけ足す（長押し中の溜め・回っている位置が消えないように）
+        SpawnWeapon(equippedWeaponData.Count - 1, PlannedAngle(), activeWeapons.Count);
+        planned = null;
         Debug.Log($"軌道に追加：{data.weaponName}（{equippedWeaponData.Count}本）");
         return true;
     }
@@ -134,11 +137,59 @@ public class WeaponSlotManager : MonoBehaviour
         int i = preferOff != null ? equippedWeaponData.IndexOf(preferOff) : -1;
         if (i < 0) i = 0;
         if (i >= equippedWeaponData.Count) return false;
+        WeaponBase old = activeWeapons.Find(w => w != null && w.weaponData == equippedWeaponData[i]);
+        float angle = old != null ? old.CurrentAngle : PlannedAngle();
+        int at = old != null ? activeWeapons.IndexOf(old) : activeWeapons.Count;
         equippedWeaponData[i] = data;
         if (i < equippedWeaponLevels.Count) equippedWeaponLevels[i] = 1;
-        SpawnEquippedWeapons();
+        if (old != null) { activeWeapons.RemoveAt(at); Destroy(old.gameObject); }
+        SpawnWeapon(i, angle, at);
+        planned = null;
         Debug.Log($"軌道の入れ替え：{data.weaponName}");
         return true;
+    }
+
+    // ━━━ 2026-12-26 輪に加わる場所（奪った武器が、自機の中心ではなく、輪の自分の場所へ飛んでくる。StolenLoot）━━━
+    //   空いている所のいちばん広い間の真ん中。前の武器と一緒に回り続けるので、「どの武器から何度」で覚える
+    WeaponData planned;
+    WeaponBase plannedAnchor;
+    float plannedOffset;
+
+    // 加わる場所を決める（preferOff：枠が埋まっている時に入れ替わる武器。その場所へ行く）
+    public void PlanJoin(WeaponData data, WeaponData preferOff)
+    {
+        if (planned == data && plannedAnchor != null) return;
+        planned = data;
+        plannedAnchor = null;
+        plannedOffset = 90f;
+        List<WeaponBase> alive = activeWeapons.FindAll(w => w != null);
+        if (alive.Count == 0) return;
+        if (equippedWeaponData.Count >= maxWeaponsInBattle)
+        {
+            plannedAnchor = alive.Find(w => w.weaponData == preferOff) ?? alive[0];
+            plannedOffset = 0f;
+            return;
+        }
+        alive.Sort((a, b) => Mathf.Repeat(a.CurrentAngle, 360f).CompareTo(Mathf.Repeat(b.CurrentAngle, 360f)));
+        float widest = 0f;
+        for (int i = 0; i < alive.Count; i++)
+        {
+            float gap = alive.Count == 1 ? 360f : Mathf.Repeat(alive[(i + 1) % alive.Count].CurrentAngle - alive[i].CurrentAngle, 360f);
+            if (gap <= widest) continue;
+            widest = gap;
+            plannedAnchor = alive[i];
+            plannedOffset = gap * 0.5f;
+        }
+    }
+
+    float PlannedAngle() => (plannedAnchor != null ? plannedAnchor.CurrentAngle : 0f) + plannedOffset;
+
+    // 加わる場所（今の位置）
+    public Vector3 JoinPoint(WeaponData data)
+    {
+        float radius = data.defaultRadius, a = PlannedAngle();
+        if (plannedAnchor != null) return plannedAnchor.OrbitPoint(a, radius);
+        return playerTransform.position + new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0f) * radius;
     }
 
     // ★ 2026-10-26：武器の最初の角度。同じ武器どうしで等間隔にする（弓2・剣1なら、弓は180度ずつ）。
@@ -177,52 +228,38 @@ public class WeaponSlotManager : MonoBehaviour
         equippedWeaponData.Count, unlockedSlots);
 
     for (int i = 0; i < weaponCount; i++)
+        if (equippedWeaponData[i] != null)
+            SpawnWeapon(i, StartAngle(k => equippedWeaponData[k], weaponCount, i), activeWeapons.Count);
+}
+
+    // 枠 i の武器を 1 本作る（at：武器の一覧の何番目に入れるか）
+    void SpawnWeapon(int i, float startAngle, int at)
     {
         WeaponData data = equippedWeaponData[i];
-        if (data == null) continue;
+        if (data == null || playerTransform == null) return;
 
         // WeaponDataからPrefabを選ぶ
-        GameObject prefab;
+        GameObject prefab = data.moveType == WeaponMoveType.Ranged ? rangedWeaponPrefab
+                          : data.moveType == WeaponMoveType.InstantLaser ? instantLaserWeaponPrefab : meleeWeaponPrefab;
+        if (prefab == null) return;
 
-        if (data.moveType == WeaponMoveType.Ranged)
-            prefab = rangedWeaponPrefab;
-        else if (data.moveType == WeaponMoveType.InstantLaser)
-            prefab = instantLaserWeaponPrefab; // ★追加
-        else
-            prefab = meleeWeaponPrefab;
+        GameObject weaponObj = Instantiate(prefab, playerTransform.position, Quaternion.identity, playerTransform);
+        WeaponBase weapon = weaponObj.GetComponent<WeaponBase>();
+        if (weapon == null) return;
+        weapon.startAngle = startAngle;
 
-        if (prefab == null) continue;
+        // レベルデータを取得
+        int level = i < equippedWeaponLevels.Count ? equippedWeaponLevels[i] : 1;
 
-        float startAngle = StartAngle(k => equippedWeaponData[k], weaponCount, i);
-
-        GameObject weaponObj = Instantiate(
-            prefab,
-            playerTransform.position,
-            Quaternion.identity,
-            playerTransform);
-
-        WeaponBase weapon =
-            weaponObj.GetComponent<WeaponBase>();
-
-        if (weapon != null)
-        {
-            weapon.startAngle = startAngle;
-
-            // レベルデータを取得
-            int level = (i < equippedWeaponLevels.Count)
-                ? equippedWeaponLevels[i] : 1;
-
-            // WeaponDataを適用
-            weapon.ApplyWeaponData(data, level);
-            weapon.attackPower *= SlotLevels.Mul(SlotLevels.Kind.Weapon);   // ★ 2026-11-09 枠のレベル
-            // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
-            weapon.ApplyEngravings(i < equippedEngravings.Count ? equippedEngravings[i] : null);   // ★ 2026-11-12 便利枠などを武器に掛ける
-            // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）
-            activeWeapons.Add(weapon);
-            if (data.mirrorTwin) SpawnMirrorTwin(weapon, data, level);   // ★ 2026-11-08 白枝の近衛剣：反対側に分身の剣
-        }
+        // WeaponDataを適用
+        weapon.ApplyWeaponData(data, level);
+        weapon.attackPower *= SlotLevels.Mul(SlotLevels.Kind.Weapon);   // ★ 2026-11-09 枠のレベル
+        // ★ 2026-11-01 この1本の刻印（無ければ元のデータの刻印を使う：拾った武器・敵の武器）
+        weapon.ApplyEngravings(i < equippedEngravings.Count ? equippedEngravings[i] : null);   // ★ 2026-11-12 便利枠などを武器に掛ける
+        // 狙う敵は武器のデータで決まる（ApplyWeaponData。2026-11-04）
+        activeWeapons.Insert(Mathf.Clamp(at, 0, activeWeapons.Count), weapon);
+        if (data.mirrorTwin) SpawnMirrorTwin(weapon, data, level);   // ★ 2026-11-08 白枝の近衛剣：反対側に分身の剣
     }
-}
 
     // ━━━ 2026-11-08 分身の剣（白枝の近衛剣・魔導短剣）：公転の反対側に、同じ向きで回る半透明の剣をずっと出す ━━━
     readonly List<WeaponBase> twinWeapons = new List<WeaponBase>();

@@ -1602,7 +1602,8 @@ public class EnemyDeathEffect : MonoBehaviour
             StealResult steal = f.steal;
             SpriteRenderer renderer = f.renderer;
             f.renderer = null;   // ここから先は StolenLoot が動かす
-            StolenLoot.FromRenderer(renderer, steal.Rarity, steal.ShowCollected);
+            StolenLoot loot = StolenLoot.FromRenderer(renderer, steal.Rarity, steal.ShowCollected);
+            if (steal.weapon != null && Chapter0.IsPlaying) loot.LandOnOrbit(steal.weapon, HomeTutorial.OffFor(steal.weapon));   // ★ 2026-12-26 0 章：その場で輪に加わる
             return;
         }
 

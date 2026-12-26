@@ -1,15 +1,15 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 0章のチュートリアル（戦闘中の進行役）。2026-11-15 作り直し（説明のカードをやめた）
 //
 // 案内は 3 つだけ：押す所を示す指／操作ヒントの札（2〜8 文字）／無機質な知らせ（1 行・自動で消える）。
-// 時間を止める（暗幕＋見てほしい所だけ明るく）のは、押してほしい時だけ。0 章で 3 回（2026-12-07 回復は止めなくした）：
-//   ① 封印跡：木の枝を拾う（知らせ）→【止める 1】長押し → 離す（目の前の敵が吹き飛んで倒れる）
-//              → 第二波：石を拾う（知らせ「石を取得：遠距離」）→ 第三波：猪 →「幻猪の突進を奪取」
-//              → 最終波：弓の見回り兵（射程の中で戦える）→「弓を奪取」
+// ① は 2026-12-26 に作り直し：時間を止めず、できない人にだけ助ける（TutorialCoach）。②③は、まだ前の作り（時間を止めて押してもらう）。
+//   ① 封印跡：木の枝を拾う → 枝が勝手に倒す → 5 体に囲まれる：長押し → 離す（一周して全員に当たる）→ もう一度（案内なし）
+//              → 弓の見回り兵が、枝の届かない所から 2 回撃つ → 近づいてきて倒せる →「弓を奪取」（弓が輪に加わる）→ 遠い 3 体を弓が倒す
 //   ② 外れ  ：HP 半分で始まり、回復の札が光る（2026-12-07 止めない・押させない。済んだ後は満タンで始まる）
 //              【止める 3】最初の敵が画面に入ったら幻猪の突進（「スキルを使う」→「敵を狙う」。①で奪っていれば自動で付いている）
 //              野うさぎが初めてかわす →「回避」／倒す →「脱兎を奪取」／最後の敵 →「槍を奪取」「盾を奪取」
@@ -17,7 +17,7 @@ using System.Collections.Generic;
 //              ボスの弓の見回り兵は、こちらの射程の外から撃つ →【止める 4】（2026-12-07「敵をタップ」「外をタップ」はやめた）
 //              →「長押し」→ 光ったら「離す」（溜め撃ち。知らせ「溜め撃ちの後：しばらく撃てない」）→ 倒す →「脅威を排除」
 // 一度きりの案内は印（BattleNotices.Take）で覚える。済んでいれば止めずに普通に遊べる。
-// 説明した操作は、説明が出るまで使えない（近接の長押し＝①、敵のタップと溜め撃ち＝③）。
+// 敵のタップと溜め撃ちは、③の案内が出るまで③では使えない。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class Chapter0Tutorial : MonoBehaviour
 {
@@ -26,7 +26,6 @@ public class Chapter0Tutorial : MonoBehaviour
     {
         // 操作ヒント（短い指示）
         // ★ 2026-12-07 目的の言葉に（長押しの操作は指の「押したまま」の動きで見せる）
-        public const string Hold = "敵を飛ばす";
         public const string Charge = "溜めて撃つ";
         public const string Release = "離す";
         public const string Select = "スキルを使う";
@@ -35,10 +34,8 @@ public class Chapter0Tutorial : MonoBehaviour
 
         // 知らせ（体言止め・1 行）
         public const string GotStick = "木の枝を取得";
-        public const string GotStone = "石を取得：遠距離";
         public const string Dodge = "回避";
         public const string Stolen = "を奪取";
-        public const string AutoAttack = "武器：自動で攻撃";
         public const string Overheat = "溜め撃ちの後：しばらく撃てない";
         public const string Repaired = "損傷を修復";
         public const string Cleared = "脅威を排除";
@@ -46,7 +43,6 @@ public class Chapter0Tutorial : MonoBehaviour
 
     // 一度きりの印
     const string HoldFlag = "ch0_hold";
-    const string StoneFlag = "ch0_stone";
     const string HealFlag = "ch0_heal";
     const string BoarFlag = "ch0_boar";
     const string DodgeFlag = "ch0_dodge";
@@ -57,7 +53,7 @@ public class Chapter0Tutorial : MonoBehaviour
 
     int stageIndex;
     bool focused;
-    bool holdLesson;   // ①：長押しの案内をする（まだ済んでいない）
+    bool holdLesson;   // ①：長押しができるまで見守る（まだ済んでいない）
 
     // 0章のステージなら進行役を置く
     public static void StartIfNeeded()
@@ -74,15 +70,12 @@ public class Chapter0Tutorial : MonoBehaviour
             if (StorySettings.Instance.debugPlayChapter0) BattleNotices.ResetSession();   // 確認用：最初から出し直す
             // ① は、この時点で地面と敵の出現を止め、最初の敵を画面の上の外で待たせておく（プロローグ中に近づかないように）
             tutorial.holdLesson = !BattleNotices.Done(HoldFlag);
-            if (tutorial.holdLesson)
-            {
-                TutorialHold.Hold(tutorial);
-                tutorial.PrepareDemoEnemy();
-            }
+            TutorialHold.Hold(tutorial);
+            tutorial.PrepareDemoEnemy();
         }
     }
 
-    // ① 最初の敵：灯りを持って上から近づき、プレイヤーの少し前（木の枝の届く所）で止まる。長押しの押し出しでだけ倒れる
+    // ① 最初の敵：灯りを持って上から近づき、プレイヤーの少し前（木の枝の届く所）で止まる。枝が勝手に倒す
     EnemyController demoEnemy;
     static readonly Vector3 DemoEnemyOffset = new Vector3(0.4f, 1.5f, 0f);
 
@@ -99,7 +92,6 @@ public class Chapter0Tutorial : MonoBehaviour
         float top = cam != null ? cam.transform.position.y + cam.orthographicSize + 1f : player.position.y + 7f;
         demoEnemy.transform.position = new Vector3(player.position.x + DemoEnemyOffset.x, top, 0f);
         demoEnemy.PauseMovement(9999f);
-        demoEnemy.onlyPushDamage = true;   // ★ 武器の自動攻撃は効かない。長押しを離した押し出しでだけ倒れる
     }
 
     void Start()
@@ -107,10 +99,10 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.Ensure();
         TutorialGate.ResetAll();
         BattleEvents.Stolen += OnStolen;
-        // 敵のタップと溜め撃ちは、③のボスの案内まで使えない
+        // 敵のタップは、③のボスの案内まで使えない。溜め撃ちは、③の案内の直前まで鍵をかけるだけ（★ 2026-12-26 ①②では自由に試せる）
         bool bossLesson = !BattleNotices.Done(BossFlag);
         EnemyTapDetail.Locked = bossLesson;
-        TutorialGate.RangedHoldLocked = bossLesson;
+        TutorialGate.RangedHoldLocked = bossLesson && stageIndex == 2;
         switch (stageIndex)
         {
             case 0: StartCoroutine(Stage1()); break;
@@ -130,22 +122,28 @@ public class Chapter0Tutorial : MonoBehaviour
         BattleEvents.Stolen -= OnStolen;
     }
 
-    // ━━━ ① 封印跡：木の枝・長押し（止める 1）・石・弓を奪う ━━━
+    // ━━━ ① 封印跡：木の枝・長押し（囲まれる）・弓を奪う（2026-12-26 作り直し。docs/CHAPTER0_REWORK.md §3-2・§3-6）━━━
+    //   時間を止めない・操作に鍵をかけない。敵の並び方と待ち方で「長押ししたい」「弓が欲しい」場面を作り、
+    //   できない人にだけ案内役（TutorialCoach）が助ける。波の順番は Chapter0RebuildMenu と合わせる
+    const int WaveOneByOne = 1, WaveRing = 2, WaveAgain = 3, WaveBow = 4, WaveFar = 5;
+    const float RingRadius = 1.6f;    // 囲む敵の立つ所（木の枝の薙ぎ払いが届き、敵の体当たりは届かない）
+    const float FarRadius = 4.1f;     // 木の枝の届かない所（枝 3.3・弓 5.9）
+
+    // 囲まれる場面に「第三波」の旗が重なるので、①では波の旗を出さない
+    public static bool HidesWaveBanner =>
+        GameManager.Instance != null && Chapter0.Continent != null && Chapter0.Continent.stages.IndexOf(GameManager.Instance.currentStageData) == 0;
+
+    StageScrollManager scroll;
+    bool OnWave(int wave) => scroll != null && !scroll.StageFinished && scroll.CurrentWaveIndex == wave;
+    IEnumerator UntilWave(int wave)
+    {
+        while (scroll != null && !scroll.StageFinished && scroll.CurrentWaveIndex < wave) yield return null;
+    }
+
     IEnumerator Stage1()
     {
-        TutorialGate.MeleeHoldLocked = holdLesson;
-        StartCoroutine(BringArchersClose());
-
-        // 石は第二波まで隠しておく（最初に落ちているのは木の枝だけ）
+        scroll = FindObjectOfType<StageScrollManager>();
         yield return null;
-        WeaponPickup stoneHidden = FindPickup(stone: true);
-        if (stoneHidden != null)
-        {
-            // 置き物のまとまりは画面の外へ流れると消えるので、石は地面（grid）へ付け替えておく
-            Transform piecesRoot = stoneHidden.transform.parent;
-            if (piecesRoot != null && piecesRoot.parent != null) stoneHidden.transform.SetParent(piecesRoot.parent, true);
-            stoneHidden.gameObject.SetActive(false);
-        }
 
         // プロローグ（初めての時だけ）→ 暗転から明ける
         PrologueView prologue = PrologueView.StartIfNeeded();
@@ -153,93 +151,202 @@ public class Chapter0Tutorial : MonoBehaviour
         StoryUI.FadeFromBlack(1.6f);
         yield return new WaitForSecondsRealtime(1.0f);
 
-        // 灯りが揺れながら近づいてくる（最初の敵）
-        if (holdLesson && demoEnemy != null) yield return LanternApproach();
-        else yield return new WaitForSecondsRealtime(1.4f);
-
-        // 木の枝を拾う（石は第二波で）
-        WeaponPickup stick = FindPickup(stone: false);
+        // 灯りが揺れながら近づいてくる（最初の敵）→ 木の枝が飛んできて、輪で回り始める → 枝が勝手に倒す
+        if (demoEnemy != null) yield return LanternApproach();
+        WeaponPickup stick = FindObjectOfType<WeaponPickup>();
         if (stick != null)
         {
             stick.Pick();
             StoryUI.Notice(Text.GotStick);
         }
+        while (Alive(demoEnemy)) yield return null;
+        yield return new WaitForSeconds(0.6f);
+        TutorialHold.Release(this);
 
-        if (holdLesson)
-        {
-            // ★ 2026-11-18 拾ってすぐ長押しの案内にしない。少し置いて「武器：自動で攻撃」を出し、武器が自分で叩くのを見せてから
-            //   （この敵は押し出しでしか倒れない）
-            yield return new WaitForSeconds(1.5f);
-            StoryUI.Notice(Text.AutoAttack);
-            yield return new WaitForSeconds(3.5f);
-            yield return HoldLesson();
-            BattleNotices.Take(HoldFlag);
-            yield return new WaitForSecondsRealtime(0.8f);
-            TutorialHold.Release(this);
-        }
+        yield return UntilWave(WaveOneByOne);
+        while (OnWave(WaveOneByOne)) { HurryIn(); yield return null; }
 
-        // 第二波：少し先の床に石が現れ、流れてきて拾う
-        StageScrollManager scroll = FindObjectOfType<StageScrollManager>();
-        while (scroll != null && scroll.CurrentWaveIndex < 1 && !scroll.StageFinished) yield return null;
-        WeaponPickup stone = stoneHidden;
-        if (stone != null)
-        {
-            Transform pl = PlayerTransform();
-            stone.gameObject.SetActive(true);
-            if (pl != null) stone.transform.position = pl.position + new Vector3(0.4f, 2.6f, 0f);
-            while (stone != null && !stone.Picked) yield return null;
-            if (BattleNotices.Take(StoneFlag)) StoryUI.Notice(Text.GotStone);
-        }
-        // 最終波の弓の見回り兵は、射程の中まで寄ってくる（BringArchersClose）。倒すと弓を必ず落とす →「弓を奪取」
+        yield return UntilWave(WaveRing);
+        yield return RingScene(WaveRing, holdLesson);
+        yield return UntilWave(WaveAgain);
+        yield return RingScene(WaveAgain, false);
+        yield return UntilWave(WaveBow);
+        yield return BowScene();
+        yield return UntilWave(WaveFar);
+        yield return FarScene();
     }
 
-    // 【止める 1】長押し → 離す。暗幕で自分の周りだけ明るくし、指を出す
-    IEnumerator HoldLesson()
+    static bool Alive(EnemyController e) => e != null && !e.IsDeadNow;
+
+    // 1 体ずつ来る敵：枝の届く所までは早足（待つだけの時間を短く）
+    void HurryIn()
     {
         Transform player = PlayerTransform();
-        TutorialGate.MeleeHoldLocked = false;   // ここから近接の長押しが使える
-        float lessonStart = Time.unscaledTime;
-        Focus(true);
-        RectTransform area = TutorialWorldRect.On(player, new Vector2(4.6f, 4.6f), new Vector3(0f, 0.7f, 0f));
-        TutorialSpotlight spot = area != null ? TutorialSpotlight.On(area, Darkness) : null;
-        TutorialPointer pointer = TutorialPointer.OnWorld(player, TutorialPointer.Mode.Hold);
-        HintHandle holdHint = StoryUI.ShowHint(Text.Hold, player, new Vector2(0.5f, 0.35f));
-        // 押している間、武器は回り続ける。離した時の範囲が敵に届く少し前でスローにし、届いたら「離す」。
-        // 回り過ぎて外れたら「離す」を消す（スローのまま次に回ってくるのを待つ）。
-        // 早く離して倒れなかった時は、薙ぎ払いの後の待ちが明けてから、もう一度「長押し」（時間を止め直す）
-        while (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
+        if (player == null) return;
+        foreach (EnemyController e in EnemyController.Active)
+            if (Alive(e)) e.moveSpeed = Vector2.Distance(e.transform.position, player.position) > 2.6f ? 1.7f : 0.6f;
+    }
+
+    // ─── 囲まれる：輪になって待つ敵。枝が 1 体ずつ倒しても、また 1 体来る。長押しして離すと、まとめて倒れる ───
+    //   lesson：できるまで補充し、案内役が見守る。2 回目（lesson ではない）は補充も案内も無し＝自分でできるかの確かめ
+    IEnumerator RingScene(int wave, bool lesson)
+    {
+        const float GiveUp = 45f;   // できないまま経ったら補充をやめる（枝が倒し切って先へ進める）
+        int size = wave == WaveRing ? 5 : 4;
+        EnemyController[] ring = new EnemyController[size];
+        float[] emptyFor = new float[size];
+        List<EnemyController> known = new List<EnemyController>();
+        StageData stage = GameManager.Instance.currentStageData;
+        GameObject prefab = stage.waves[wave].enemyEntries[0].enemyPrefab;
+        TutorialHold.HoldScroll(this);
+
+        TutorialCoach coach = null;
+        bool done = false, pressed = false, full = false, started = false;
+        int before = 0;
+        float releasedFor = -1f, clock = 0f;
+        while (OnWave(wave))
         {
-            if (!IsHolding()) { yield return null; continue; }
-            Focus(false);   // 押した：時間を戻して、武器が集まるのを見せる
-            if (holdHint != null) { holdHint.Dismiss(); holdHint = null; }
-            HintHandle releaseHint = null;
-            while (IsHolding())
+            // 出てきた敵を、輪の空いている所へ
+            foreach (EnemyController e in new List<EnemyController>(EnemyController.Active))
             {
-                bool charged = AnyMeleeCharged();
-                if (charged && !focused && SweepReaches(demoEnemy, SweepNearMargin)) Focus(true);   // 範囲が敵に届く直前：スロー
-                bool inRange = charged && SweepReaches(demoEnemy, 0f);
-                if (inRange && releaseHint == null)
-                    releaseHint = StoryUI.ShowHint(Text.Release, player, new Vector2(0.5f, 0.35f));   // 入った：ここで離す
-                else if (!inRange && releaseHint != null) { releaseHint.Dismiss(); releaseHint = null; }   // 回り過ぎた：次を待つ
-                yield return null;
+                if (!Alive(e) || known.Contains(e)) continue;
+                int slot = System.Array.FindIndex(ring, r => !Alive(r));
+                if (slot < 0) break;
+                known.Add(e);
+                ring[slot] = e;
+                emptyFor[slot] = 0f;
+                e.sweepFells = true;
+                StartCoroutine(StepIn(e, 90f + 360f / size * slot, RingRadius, 2.2f));
             }
-            if (releaseHint != null) releaseHint.Dismiss();
-            Focus(false);
-            yield return new WaitForSeconds(0.6f);   // 押し出しが届くのを待つ
-            if (demoEnemy != null && demoEnemy.GetCurrentHP() > 0f)
+            int alive = 0;
+            foreach (EnemyController e in ring) if (Alive(e)) alive++;
+
+            // 囲み終わったら、見守り始める
+            if (!started && known.Count >= size && alive > 0 && System.Array.TrueForAll(ring, r => !Alive(r) || InPlace(r))) started = true;
+            if (started && coach == null && !done)
+                coach = TutorialCoach.Watch(lesson ? "長押し" : "長押し（もう一度）", AnyMeleeFull, AnyMeleeRecovering, lesson ? 3f : 8f, lesson ? 12f : 999f);
+
+            // 離した一撃で、まとめて倒れたか
+            bool holding = IsHolding();
+            if (holding) { pressed = true; full |= AnyMeleeFull(); before = alive; releasedFor = -1f; }
+            else if (pressed) { pressed = false; releasedFor = 0f; }
+            if (releasedFor >= 0f)
             {
-                while (AnyMeleeRecovering() && demoEnemy != null && demoEnemy.GetCurrentHP() > 0f) yield return null;   // 待ちの間は溜まらない
-                if (demoEnemy == null || demoEnemy.GetCurrentHP() <= 0f) break;
-                holdHint = StoryUI.ShowHint(Text.Hold, player, new Vector2(0.5f, 0.35f));   // 範囲の外で離した。もう一度
-                Focus(true);
+                int fell = before - alive;
+                if (full && fell >= 2) done = true;   // 金まで溜めて、まとめて倒した
+                releasedFor += Time.deltaTime;
+                if (releasedFor > 0.9f) { releasedFor = -1f; full = false; }
             }
+            if (done && coach != null) { coach.Finish(true); coach = null; }
+
+            // 倒れた所へ、次の 1 体（できるまで）
+            clock += Time.deltaTime;
+            if (lesson && !done && releasedFor < 0f && alive > 0 && clock < GiveUp)
+                for (int k = 0; k < size; k++)
+                {
+                    if (Alive(ring[k])) continue;
+                    emptyFor[k] += Time.deltaTime;
+                    if (emptyFor[k] < 0.8f) continue;
+                    emptyFor[k] = 0f;
+                    scroll.AddEnemies(1);
+                    Instantiate(prefab, new Vector3(0f, 30f, 0f), Quaternion.identity);
+                    break;
+                }
+            yield return null;
         }
-        if (holdHint != null) holdHint.Dismiss();
-        Focus(false);
-        pointer.Off();
-        if (spot != null) spot.Off();
-        TutorialWorldRect.Off(area);
-        HomeTutorial.LogStep(Text.Hold, Time.unscaledTime - lessonStart);
+        if (coach != null) coach.Finish(done);
+        if (lesson) BattleNotices.Take(HoldFlag);
+        TutorialHold.Release(this);
+    }
+
+    static bool InPlace(EnemyController e)
+    {
+        Transform player = PlayerTransform();
+        return e != null && player != null && Vector2.Distance(e.transform.position, player.position) < RingRadius + 0.15f;
+    }
+
+    // 画面の外から歩いてきて、決めた所で止まって待つ（待つ間は攻撃しない）
+    IEnumerator StepIn(EnemyController e, float angleDeg, float radius, float seconds)
+    {
+        Transform player = PlayerTransform();
+        Camera cam = Camera.main;
+        if (player == null || cam == null) yield break;
+        e.PauseMovement(9999f);
+        SkillStatus.Of(e).HoldAttacks(9999f);
+        Vector3 at = player.position + new Vector3(Mathf.Cos(angleDeg * Mathf.Deg2Rad), Mathf.Sin(angleDeg * Mathf.Deg2Rad), 0f) * radius;
+        float halfW = cam.orthographicSize * cam.aspect;
+        at.x = Mathf.Clamp(at.x, cam.transform.position.x - halfW + 0.5f, cam.transform.position.x + halfW - 0.5f);
+        // 横の敵は近い方の端から、真ん中の敵は上から
+        float dx = at.x - player.position.x;
+        Vector3 from = Mathf.Abs(dx) < 0.4f
+            ? new Vector3(at.x, cam.transform.position.y + cam.orthographicSize + 0.8f, 0f)
+            : new Vector3(cam.transform.position.x + Mathf.Sign(dx) * (halfW + 0.8f), at.y + (at.y - player.position.y) * 0.5f, 0f);
+        e.transform.position = from;
+        for (float t = 0f; t < 1f && Alive(e); t += Time.deltaTime / seconds)
+        {
+            e.transform.position = Vector3.Lerp(from, at, 1f - Mathf.Pow(1f - t, 1.6f));
+            yield return null;
+        }
+    }
+
+    // ─── 弓の見回り兵：枝の届かない所から 2 回撃つ → 近づいてきて、枝で倒せる → 弓だけが残る ───
+    IEnumerator BowScene()
+    {
+        EnemyController archer = null;
+        while (archer == null && OnWave(WaveBow))
+        {
+            foreach (EnemyController e in EnemyController.Active) if (Alive(e)) { archer = e; break; }
+            yield return null;
+        }
+        if (archer == null) yield break;
+        TutorialHold.HoldScroll(this);
+        int shots = 0;
+        System.Action<EnemyController> onFired = e => { if (e == archer) shots++; };
+        BattleEvents.EnemyFired += onFired;
+        Transform player = PlayerTransform();
+        archer.keepDistanceRange = FarRadius;
+        archer.MakeBoss(0.5f, 1f);   // 体力を半分に（近づいた後、長く待たせない。大きさはそのまま）
+        float shotAt = 0f;
+        for (float t = 0f; Alive(archer) && t < 16f; t += Time.deltaTime)
+        {
+            bool far = Vector2.Distance(archer.transform.position, player.position) > FarRadius + 0.1f;
+            archer.moveSpeed = far ? 2f : 0.6f;
+            if (shots >= 2 && (shotAt += Time.deltaTime) > 0.9f) break;
+            yield return null;
+        }
+        BattleEvents.EnemyFired -= onFired;
+        // 近づく間は撃たない。枝で 2〜3 回叩けば倒れる
+        if (Alive(archer))
+        {
+            archer.keepDistanceRange = 1.5f;
+            archer.moveSpeed = 1.5f;
+            archer.sweepFells = true;
+            SkillStatus.Of(archer).HoldAttacks(9999f);
+        }
+        while (OnWave(WaveBow)) yield return null;
+        TutorialHold.Release(this);
+    }
+
+    // ─── 遠い 3 体：枝の届かない所で止まる。奪った弓が倒す（弓が無い・時間がかかる時は、近づいてくる）───
+    IEnumerator FarScene()
+    {
+        TutorialHold.HoldScroll(this);
+        float[] angles = { 90f, 52f, 128f };
+        List<EnemyController> far = new List<EnemyController>();
+        for (float t = 0f; OnWave(WaveFar); t += Time.deltaTime)
+        {
+            foreach (EnemyController e in new List<EnemyController>(EnemyController.Active))
+            {
+                if (!Alive(e) || far.Contains(e)) continue;
+                StartCoroutine(StepIn(e, angles[far.Count % angles.Length], FarRadius, 1.8f));
+                far.Add(e);
+            }
+            if (t > 18f)
+                foreach (EnemyController e in far)
+                    if (Alive(e) && e.MovementPaused) { e.PauseMovement(0f); e.moveSpeed = 1.2f; SkillStatus.Of(e).ReleaseAttacks(); }
+            yield return null;
+        }
+        TutorialHold.Release(this);
     }
 
     // 灯り（ランタンの光）が、画面の上から揺れながら近づく。最初の敵をその下に連れてくる
@@ -289,18 +396,6 @@ public class Chapter0Tutorial : MonoBehaviour
         float flicker = 0.85f + 0.15f * Mathf.Sin(time * 11f);
         lantern.localScale = Vector3.one * (2.4f * flicker);
         glow.color = new Color(warm.r, warm.g, warm.b, warm.a * alpha * flicker);
-    }
-
-    // ① 弓の見回り兵は、こちらの射程（石）の中まで寄ってくる
-    IEnumerator BringArchersClose()
-    {
-        const float Close = 3f;
-        while (true)
-        {
-            foreach (EnemyController e in FindObjectsOfType<EnemyController>())
-                if (e.name.StartsWith("見回り兵_弓") && e.keepDistanceRange > Close) e.keepDistanceRange = Close;
-            yield return new WaitForSeconds(0.3f);
-        }
     }
 
     // ★ ③のボス：案内の「溜め撃ち」が当たるまでは、とどめを刺せない（EnemyController.TakeDamage が見る）
@@ -464,19 +559,19 @@ public class Chapter0Tutorial : MonoBehaviour
         if (steal == null) return;
         string name = ShortName(steal);
         if (!string.IsNullOrEmpty(name)) StoryUI.Notice(name + Text.Stolen);
-        // ★ 2026-12-07 奪った武器は、届いたその場で輪に加わる（ホームで付け替えなくてよい。槍は木の枝、盾は石と入れ替わる）
+        // ★ 2026-12-07 奪った武器は、届いたその場で輪に加わる（ホームで付け替えなくてよい。枠が埋まっていれば木の枝と入れ替わる）
         if (steal.weapon != null && WeaponSlotManager.Instance != null &&
             WeaponSlotManager.Instance.JoinOrbit(steal.weapon, HomeTutorial.OffFor(steal.weapon)))
         {
             Sound.Play(Sound.Pickup, 0.8f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);
-            StartCoroutine(JoinFlash());
+            StartCoroutine(JoinFlash(WeaponSlotManager.Instance.ActiveWeapons.FirstOrDefault(w => w != null && w.weaponData == steal.weapon)));
         }
     }
 
-    // 輪に加わった時：結晶の周りに光の輪が広がる
-    IEnumerator JoinFlash()
+    // 輪に加わった時：加わった武器の所に光が広がる
+    IEnumerator JoinFlash(WeaponBase joined)
     {
-        Transform player = PlayerTransform();
+        Transform player = joined != null ? joined.transform : PlayerTransform();
         if (player == null) yield break;
         SpriteRenderer ring = StolenLoot.CreateIconRenderer(StolenLoot.GlowSprite(), player.position, 1f);
         if (ring == null) yield break;
@@ -488,7 +583,7 @@ public class Chapter0Tutorial : MonoBehaviour
         {
             if (ring == null || player == null) yield break;
             ring.transform.position = player.position;
-            float s = k * Mathf.Lerp(1f, 5f, 1f - (1f - t) * (1f - t));
+            float s = k * Mathf.Lerp(0.6f, 2.4f, 1f - (1f - t) * (1f - t));
             ring.transform.localScale = new Vector3(s, s, 1f);
             Color c = StolenLoot.StealPurple; c.a = 0.8f * (1f - t);
             ring.color = c;
@@ -669,7 +764,7 @@ public class Chapter0Tutorial : MonoBehaviour
         }
         else
         {
-            if (!(stageIndex == 0 && holdLesson && !BattleNotices.Done(HoldFlag))) TutorialHold.Release(this);   // ①の長押しの案内が終わるまでは、地面は止めたまま
+            TutorialHold.Release(this);
             SlowMotion.Release(this);
         }
     }
@@ -687,17 +782,6 @@ public class Chapter0Tutorial : MonoBehaviour
         return null;
     }
 
-    // 落ちている武器（石か、それ以外か）
-    static WeaponPickup FindPickup(bool stone)
-    {
-        foreach (WeaponPickup p in FindObjectsOfType<WeaponPickup>())
-        {
-            bool isStone = p.Weapon != null && p.Weapon.rangedMotion == RangedMotion.Throw;
-            if (isStone == stone) return p;
-        }
-        return null;
-    }
-
     static IEnumerable<WeaponBase> PlayerWeapons()
     {
         Transform p = PlayerTransform();
@@ -711,26 +795,10 @@ public class Chapter0Tutorial : MonoBehaviour
         return false;
     }
 
-    // ★ 2026-11-05 離す時を教えるために：近接が溜まった（離せば薙ぎ払える）／薙ぎ払いの後の待ち／遠距離が光った
-    static bool AnyMeleeCharged()
+    // 近接が満タン（輪が金。今離せば一周する）
+    static bool AnyMeleeFull()
     {
-        foreach (WeaponBase w in PlayerWeapons()) if (w.IsMeleeOrbit && w.HasPlayerHold && w.ReleaseCharged) return true;
-        return false;
-    }
-
-    // ★ 2026-11-05 溜まった近接武器の「離した時の範囲」（薙ぎ払いの通り道）が、この敵に届くか。
-    //   margin：この分だけ手前でも「届く」と見なす（スローを始める余裕）。ReleaseRangePreview の印と同じ計算（体の分 0.3 を足す）
-    const float SweepNearMargin = 0.7f;
-    static readonly List<EnemyController> sweepFound = new List<EnemyController>();
-    static bool SweepReaches(EnemyController e, float margin)
-    {
-        if (e == null) return false;
-        foreach (WeaponBase w in PlayerWeapons())
-        {
-            if (!w.SweepsAround || !w.HasPlayerHold || !w.ReleaseCharged) continue;
-            w.CollectSweepNow(sweepFound, margin);
-            if (sweepFound.Contains(e)) return true;
-        }
+        foreach (WeaponBase w in PlayerWeapons()) if (w.SweepsAround && w.HasPlayerHold && w.Charge01 >= 1f) return true;
         return false;
     }
 

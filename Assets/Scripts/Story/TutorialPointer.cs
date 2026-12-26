@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// ★ チュートリアルの指（2026-10-23、UI/Tutorial/hand_up・hand_press）。押してほしい所を、指が押す動きで示す
+// ★ チュートリアルの指（2026-10-23。★ 2026-12-26 コードで描いた手 PixIcons "hand"。11/26 の UI の作り直しから絵が出ていなかった）。押してほしい所を、指が押す動きで示す
 //   ・Tap：トン、トンと押す（指が上がる→押す、をくり返す）。押した所に波紋
 //   ・Hold：押したまま、波紋が広がり続ける（長押し）
 //   対象：UIの部品／ワールドの物（敵・プレイヤー）／画面上の位置。上に矢印をはずませることもできる
@@ -15,6 +15,8 @@ public class TutorialPointer : MonoBehaviour
     Mode mode;
     Image hand, ripple, arrow;
     float time;
+    bool fromAbove;
+    public static readonly Vector2 HandTip = new Vector2(0.47f, 1f);   // 手の絵の中の指先
 
     public static TutorialPointer OnUI(RectTransform target, Mode mode = Mode.Tap, bool withArrow = false)
         => Create(target, null, new Vector2(0.5f, 0.5f), mode, withArrow);
@@ -37,8 +39,10 @@ public class TutorialPointer : MonoBehaviour
         Sprite up = UIArt.Get("Tutorial/hand_up");
         p.hand = UIArt.Icon(root, up, "Hand");
         RectTransform hr = p.hand.rectTransform;
-        hr.pivot = new Vector2(0.62f, 0.02f);   // 指先が対象に来る
-        hr.sizeDelta = new Vector2(110f, 190f);
+        hr.pivot = HandTip;                      // 指先が対象に来る
+        hr.sizeDelta = new Vector2(128f, 128f);
+        // 部品・敵を指す時は上から（札や部品に手が隠れない）、画面の所を指す時は下から（指で押す時の向き）
+        p.fromAbove = ui != null || world != null;
         p.hand.enabled = up != null;
 
         if (withArrow && UIArt.Get("Tutorial/arrow") != null)
@@ -72,7 +76,8 @@ public class TutorialPointer : MonoBehaviour
             float c = Mathf.Repeat(time, 1f);
             bool down = c > 0.5f;
             hand.sprite = down && press != null ? press : up;
-            hand.rectTransform.anchoredPosition = new Vector2(0f, down ? 0f : 26f);
+            hand.rectTransform.anchoredPosition = new Vector2(0f, down ? 0f : fromAbove ? 26f : -26f);
+            Press(down);
             float r = down ? (c - 0.5f) / 0.5f : 0f;
             ripple.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(40f, 150f, r);
             ripple.color = new Color(0.8f, 0.55f, 1f, down ? 0.8f * (1f - r) : 0f);
@@ -82,12 +87,19 @@ public class TutorialPointer : MonoBehaviour
             // 押したまま。波紋が何重にも広がる
             hand.sprite = press != null ? press : up;
             hand.rectTransform.anchoredPosition = Vector2.zero;
+            Press(true);
             float r = Mathf.Repeat(time, 0.9f) / 0.9f;
             ripple.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(50f, 220f, r);
-            ripple.color = new Color(0.8f, 0.55f, 1f, 0.75f * (1f - r));
+            ripple.color = new Color(1f, 1f, 1f, 0.75f * (1f - r));   // ★ 2026-12-26 白＝溜め中（輪の色とそろえる）
         }
         if (arrow != null)
             arrow.rectTransform.anchoredPosition = new Vector2(0f, 120f + Mathf.Abs(Mathf.Sin(time * 4f)) * 24f);
+    }
+
+    void Press(bool down)
+    {
+        float s = down ? 0.9f : 1f;
+        hand.rectTransform.localScale = new Vector3(s, fromAbove ? -s : s, 1f);
     }
 
     void SetVisible(bool on)
@@ -113,7 +125,11 @@ public class TutorialPointer : MonoBehaviour
         else if (worldTarget != null && Camera.main != null)
             screen = Camera.main.WorldToScreenPoint(worldTarget.position);
         else
-            screen = new Vector2(viewport.x * Screen.width, viewport.y * Screen.height);
+        {
+            rt.anchorMin = rt.anchorMax = viewport;   // 画面の割合で置く
+            rt.anchoredPosition = Vector2.zero;
+            return;
+        }
         RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, StoryUI.CamOf(parent), out Vector2 local);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = local;

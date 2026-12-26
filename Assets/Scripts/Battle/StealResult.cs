@@ -16,6 +16,7 @@ public class StealResult
     public AccessoryData accessory; // ★ 2026-10-28：奪って手に入るアクセサリ（身に付けていた物）
     public bool success;
     public bool isNew;
+    public bool loan;               // ★ 2026-12-26 もう持っている物を、この戦いの間だけ輪に加える（0 章①のやり直し。持ち物は増えない）
     public bool handled;
 
     public int Rarity => weapon != null ? (int)weapon.rarity : skill != null ? skill.rarity : accessory != null ? accessory.rarity : 0;
@@ -35,7 +36,7 @@ public class StealResult
     // 奪った物がプレイヤーに届いた瞬間に呼ぶ：帯と効果音
     public void ShowCollected()
     {
-        SkillBannerUI.ShowSteal(ItemName, Icon, Rarity, TypeLabel, isNew);
+        if (!Chapter0.IsPlaying) SkillBannerUI.ShowSteal(ItemName, Icon, Rarity, TypeLabel, isNew);
         // ★ 2026-11-22：初めての物の時だけ、大きな知らせ（0 章はチュートリアルの知らせが同じ所に出るので出さない）
         if (isNew && Object.FindObjectOfType<Chapter0Tutorial>() == null) NewStealSpotlight.Show(ItemName, Icon, Rarity);
         StoryUI.OnSteal(this);   // 知覚ログ「武器を奪取」、初回はささやき
