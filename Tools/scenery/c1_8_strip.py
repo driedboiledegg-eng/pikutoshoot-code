@@ -12,7 +12,7 @@ from land import ss
 from c_ground import R
 import c1_6_props as G
 OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage08/';os.makedirs(OUT,exist_ok=True);START=368;T=2*math.pi/H;U=X-OX
-s.MOON=np.array([1.20,.94,.78]);s.AMB=np.array([.40,.37,.55])
+s.MOON=np.array([1.00,.86,.92]);s.AMB=np.array([.35,.34,.60])                # 日が沈んだ直後の青紫（6・7 面の夕日と見分ける。灯りだけが暖かい）
 STEP=700                                                               # 村長の家の土台の前（割れ目はここで止まる）
 HOUSES=[(-64,1330,'h2',1,1),(212,1176,'ch',0,0),(0,512,'cf',0,0),(286,470,'h2',0,1),(-58,330,'h1',0,0),(280,120,'h1',1,0)]   # (横, 手前の y, 絵, 何番目, 裏返すか)
 # ── 石畳：ずらして並べた石を、いちばん近い中心で分ける（上下がつながる） ──
@@ -74,7 +74,7 @@ for j in range(D-1):
             v_=nt[(yy[cl]-60-M)%H,xs[cl]];f_=q_/n_[cl];g_=np.where(v_>.62,118.,64+44*v_)*(1.-.42*f_);im[yy[cl],xs[cl],:3]=np.round(g_/9)[:,None]*9*np.where(v_[:,None]>.62,np.array([.98,.93,.84]),np.array([1.05,.82,.62]))
 im=im[60:60+H+M*2];HH=im.shape[0];hs=im[...,3]>.5;gg=im[...,4];lt=im[...,5];im=im[...,:3].copy();YY,XX=np.mgrid[0:HH,0:W]
 land.blades(im,gg,lt,hs,[(1,120000,lambda g,c:(g>.15)*g*(.25+.75*c)*.80,2,4),(2,60000,lambda g,c:(g>.66)*(.25+c*c)*.7,5,8)],(68,78,42),(134,122,64))
-T_.SUN=np.array([1.10,1.00,.86])*(1-np.clip((np.abs(XX-OX-112)-150)/160,0,1)*.22)[...,None]
+T_.SUN=np.array([.92,.87,1.00])*(1-np.clip((np.abs(XX-OX-112)-150)/160,0,1)*.22)[...,None]
 # ── 物 ──
 it=[];add=lambda y,f:it.append((y,f));OV=[]
 # 開発者が生成した絵（ArtSource/raw/ch1/market_*.png）を、下絵と同じ比で 32 ドットにする。per＝絵の何ドットが 1 ドットか、roof＝上から何割が頭の上に来るか
@@ -113,7 +113,7 @@ def dot(x,y,r,c_,sd):                                                 # 転が�
                 if a*a+b*b<=r*r+.6 and 0<=int(Y+b-r)<HH and 0<=int(x+OX+a)<W:im[int(Y+b-r),int(x+OX+a)]=np.array(c_)*(1.10 if a+b<-1 else .62 if a+b>1 else .88)*T_.SUN[int(Y+b-r),int(x+OX+a)]
     add(y%H,f)
 def lamp(x,Y0,r=84,k=1.):                                              # 灯りの輪
-    d=np.hypot((XX-x-OX)/r,(YY-Y0)/(r*.55));w=np.clip(1-d,0,1)**1.5*k;w=np.round(w*9)/9;im[:]=np.clip(im*(1+np.array([.70,.45,.10])*w[...,None])+np.array([30,17,3])*w[...,None],0,255)
+    d=np.hypot((XX-x-OX)/r,(YY-Y0)/(r*.55));w=np.clip(1-d,0,1)**1.4*k*1.25;w=np.round(w*9)/9;im[:]=np.clip(im*(1+np.array([.88,.46,-.34])*w[...,None])+np.array([36,19,0])*w[...,None],0,255)
 def wall(x0,x1,y,sd):                                                  # 広場の縁の低い石積み
     q=np.random.RandomState(sd);x=x0
     while x<x1:
@@ -133,10 +133,18 @@ for i in range(30):
     add(y,tr_)
 T_.OVER=np.zeros((HH,W),bool)
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+150],key=lambda q:q[0]):f(int(y))
-for x,y,r,k in((164,1174,100,.9),(193,1089,52,.7),(190,1298,56,.42),(190,1269,15,.7),(60,38,56,.42),(60,9,15,.7),   # 地面に落ちる灯り
- (18,526,130,1.2),(22,478,38,.6),(-70,462,40,.5),(-28,466,30,.5),(22,914,44,.45),(22,850,18,.8),(206,896,44,.45),(206,832,18,.8),(184,562,56,.6),(-50,318,60,.5),(250,108,60,.5),(256,462,60,.5)):
+# 夕闇：灯り以外を青紫に沈める。明るい黄色（窓・戸・火）はそのまま残す
+fire=np.clip((im[...,0]-im[...,2]-34)/26,0,1)*np.clip((im[...,0]-176)/24,0,1);fire=nd.gaussian_filter(fire,.6)[...,None];g_=(im@L3)[...,None]
+im[:]=(g_+(im-g_)*.80)*np.array([.86,.90,1.13])*(1-fire)+im*np.array([1.08,1.02,.66])*fire
+def flame(x,Y0,r=9):                                                   # 灯籠の紙に火をともす
+    w=np.clip(1.25-np.hypot((XX-x-OX)/r,(YY-Y0)/r),0,1)*np.clip(((im@L3)-88)/30,0,1);im[:]=im*(1-w[...,None])+np.array([255,206,112.])*w[...,None]
+for x,y in((22,860),(206,842),(190,1261),(60,1)):
+    for q_ in(-1,0,1):
+        if -20<y+M+q_*H<HH+20:flame(x,y+M+q_*H)
+for x,y,r,k in((164,1174,100,.9),(193,1089,52,.7),(190,1298,56,.42),(190,1262,15,.8),(60,38,56,.42),(60,2,15,.8),   # 地面に落ちる灯り
+ (18,526,130,1.2),(22,478,38,.6),(-70,462,40,.5),(-28,466,30,.5),(22,916,74,.85),(22,856,22,.8),(206,898,74,.85),(206,838,22,.8),(184,564,76,.85),(-50,318,60,.5),(250,108,60,.5),(256,462,60,.5)):
     for q_ in(-1,0,1):
         if -120<y+M+q_*H<HH+120:lamp(x,y+M+q_*H,r,k)
 out=np.round(np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
-open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 200 140 0.16\nfog 186 160 158 0.08\nnodepth\n')
+open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 214 186 226 0.12\nfog 150 142 178 0.10\nnodepth\n')
 a=(out[...,:3]@L3)/255;print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'真ん中の明るさ',a[:,290:350].mean().round(2),'わき',a[:,215:255].mean().round(2))
