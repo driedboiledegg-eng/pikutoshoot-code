@@ -6,7 +6,9 @@ using UnityEngine;
 // ★ 1 枚に描いた流れる背景（2026-12-25。2 章 4 面「浅瀬の渡し」から。docs/WORLD_DECISIONS.md）
 //   Resources/Scenery/<面の名前>/ がある面だけ、地面のタイル・ばらまく地上物・決まった置き物の代わりに使う：
 //     strip.png  … 上下がつながる 1 枚絵（木・石碑・杭・縄まで描いてある。透明度＝水の深さ）
-//     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所
+//     first.png  … あれば、始まりの 1 枚だけこれを使う（0 章 1 面の封印の紋様のように、くり返すと困る物。上下は strip とつながる）
+//     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、
+//                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
 //   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
 //   色と霧は絵の側で仕上げてあるので、背景の落ち着き（BackgroundCalm）は重ねない
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -48,6 +50,7 @@ public class StageScenery : MonoBehaviour
     readonly List<Transform>[] boats = { new List<Transform>(), new List<Transform>(), new List<Transform>() };
     static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView");
     Vector2 origin;   // 0 枚目の絵の、下の真ん中（Grid の中の位置）
+    Sprite ground, first;   // くり返す 1 枚・始まりの 1 枚（無ければ null）
     float length;     // 絵 1 枚の長さ（ユニット）
     Camera cam;
     MaterialPropertyBlock block;
@@ -73,6 +76,7 @@ public class StageScenery : MonoBehaviour
         }
         cam = Camera.main;
         block = new MaterialPropertyBlock();
+        Texture2D once = Resources.Load<Texture2D>(folder + "first");
         Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f);
         length = strip.height / Ppu;
 
@@ -82,6 +86,19 @@ public class StageScenery : MonoBehaviour
         {
             string[] w = line.Trim().Split(' ');
             if (w[0] == "strip") { start = Num(w[3]); continue; }
+            if (w[0] == "nodepth")
+            {
+                GameObject depth = GameObject.Find("DepthOverlay");   // シーンの物なので、次の戦闘ではまた出る
+                if (depth != null) depth.SetActive(false);
+                continue;
+            }
+            if (w[0] == "still") { water.SetFloat("_Still", 1f); continue; }
+            if ((w[0] == "light" || w[0] == "fog") && w.Length >= 5)
+            {
+                Vector4 c = new Vector4(Num(w[1]) / 255f, Num(w[2]) / 255f, Num(w[3]) / 255f, Num(w[4]));
+                foreach (Material m in new[] { water, prop }) m.SetVector(w[0] == "light" ? "_RayColor" : "_FogColor", c);
+                continue;
+            }
             if (w.Length < 5) continue;
             if (!sprites.TryGetValue(w[1], out Sprite sp)) sprites[w[1]] = sp = Make(Resources.Load<Texture2D>(folder + w[1]));
             if (sp == null) continue;
@@ -94,7 +111,8 @@ public class StageScenery : MonoBehaviour
         float cx = cam != null ? transform.InverseTransformPoint(cam.transform.position).x : 0f;
         origin = new Vector2(cx, p.y - start / Ppu);
 
-        Sprite ground = Make(strip);
+        ground = Make(strip);
+        first = Make(once);
         for (int i = 0; i < strips.Length; i++)
         {
             strips[i] = Add("Strip" + i, transform, ground, water, 0);
@@ -154,17 +172,18 @@ public class StageScenery : MonoBehaviour
         // 映っている所の絵を置く（k 枚目は strips[k を 3 で割った余り] を使う）
         float bottom = transform.InverseTransformPoint(new Vector3(0f, c.y - half, 0f)).y - 1f - origin.y;
         float top = bottom + half * 2f + 2f;
-        int first = Mathf.FloorToInt(bottom / length), last = Mathf.Min(Mathf.FloorToInt(top / length), first + strips.Length - 1);
+        int from = Mathf.FloorToInt(bottom / length), last = Mathf.Min(Mathf.FloorToInt(top / length), from + strips.Length - 1);
         float bob = Mathf.Round(Mathf.Sin(Time.time * 0.7f) * 0.8f) / Ppu;
         for (int i = 0; i < strips.Length; i++)
         {
-            int k = first + (((i - first) % strips.Length) + strips.Length) % strips.Length;
+            int k = from + (((i - from) % strips.Length) + strips.Length) % strips.Length;
             bool show = k <= last;
             if (strips[i].gameObject.activeSelf != show) strips[i].gameObject.SetActive(show);
             if (!show) continue;
             if (tiles[i] != k)
             {
                 tiles[i] = k;
+                strips[i].sprite = k == 0 && first != null ? first : ground;
                 strips[i].transform.localPosition = new Vector3(origin.x, origin.y + k * length, 0f);
                 strips[i].GetPropertyBlock(block);
                 block.SetFloat(TileId, k);
