@@ -97,6 +97,7 @@ public class CodeFigureView : MonoBehaviour
             case "鴉": f = new CrowFigure(); break;
             case "猪": f = new BoarFigure(); break;
             case "狼": f = new WolfFigure(); break;
+            case "熊": f = new BearFigure(); break;
             default: return null;
         }
         figures[name] = f;
@@ -121,7 +122,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, howledAt = -10f, hoppedAt = -10f;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
     bool aiming, hopping, howling;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed; float restFoot;
@@ -338,6 +339,10 @@ public class CodeFigureView : MonoBehaviour
         if (tricked && input.trick > 0) trickedAt = clock;
         input.trick = trick && !tricked ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
         input.sinceTrick = clock - trickedAt;
+        bool rear = parts.PoseNow == EnemyPartsVisual.SkillPose.RearUp, slammed = rear && parts.PoseReleased;   // 熊：荒熊の怒り
+        if (slammed && input.rear > 0) rearedAt = clock;
+        input.rear = rear && !slammed ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.sinceRear = clock - rearedAt;
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
         howling = howl; input.sinceHowl = clock - howledAt;
