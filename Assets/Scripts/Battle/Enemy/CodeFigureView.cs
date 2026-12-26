@@ -58,7 +58,7 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
     static CodeFigure Islander(string name, int kind)
     {
-        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり" && name != "盾兵" && name != "見張り番") return null;
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり" && name != "盾兵" && name != "見張り番" && name != "草刈りの娘" && name != "羊飼い") return null;
         int chapter = StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
         // 1 章の 1 日（docs/CHAPTER1_REWORK.md §2）：1〜8 面は明るいので灯りは消えている。9 面の日暮れからまた灯す
@@ -66,7 +66,7 @@ public class CodeFigureView : MonoBehaviour
         bool shore = stage == 1, day = chapter == 1 && stage <= 8;
         string key = name + chapter + (shore ? "s" : day ? "d" : "n") + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
-        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "木こり" ? new WoodcutterFigure() : name == "盾兵" ? new ShieldFigure() : name == "見張り番" ? new SlingWatchFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "木こり" ? new WoodcutterFigure() : name == "盾兵" ? new ShieldFigure() : name == "見張り番" ? new SlingWatchFigure() : name == "草刈りの娘" ? new ReaperFigure() : name == "羊飼い" ? new ShepherdFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
         l.Inland = chapter == 1; l.Dawn = day; l.Kind = kind;
         figures[key] = l;
         return l;
@@ -317,6 +317,8 @@ public class CodeFigureView : MonoBehaviour
         if (melee && !input.melee) meleeAt = clock;
         if (!melee && input.melee) loweredAt = clock;
         input.melee = melee; input.sinceStrike = Time.time - struck;
+
+        if (figure is ShepherdFigure) { input.whirl = visual.GetHeldCharge(0); input.spin += Time.deltaTime * (pull > 0.01f ? 15f : Mathf.Lerp(5f, 12f, (float)input.whirl)); }   // ★ 投石紐：待つほど速く回る
 
         // 向き：構えている間は、自機が大きく反対へ回った時だけ変える
         if (!input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) Face(to.x < 0f ? 1f : -1f);

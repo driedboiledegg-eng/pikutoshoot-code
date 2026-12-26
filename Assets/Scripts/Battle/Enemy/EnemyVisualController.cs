@@ -142,6 +142,12 @@ public class EnemyVisualController : MonoBehaviour
     public SpriteRenderer GetHeldWeaponRenderer(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].renderer : null;
     public WeaponData GetHeldWeaponData(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].data : null;
     // ★ 2026-12-25 コードで描く敵（CodeFigureView）が体の形を選ぶのに読む
+    // ★ 2026-12-26 投石紐の溜まり（0〜1。待つほど強い石になる。コードで描く羊飼いが、回す速さに使う）
+    public float GetHeldCharge(int i)
+    {
+        SlingSpin s = i >= 0 && i < heldWeapons.Count && heldWeapons[i].renderer != null ? heldWeapons[i].renderer.GetComponent<SlingSpin>() : null;
+        return s != null && s.charge01 != null ? Mathf.Clamp01(s.charge01()) : 0f;
+    }
     public float GetHeldWindup(int i) => i >= 0 && i < heldWeapons.Count ? heldWeapons[i].windup : 0f;
     public bool GetHeldSwing(int i, out float struckAt)
     {
@@ -498,9 +504,11 @@ public class EnemyVisualController : MonoBehaviour
             SlingSpin spin = held.renderer.GetComponent<SlingSpin>();
             float dur = 0.5f, t0 = Time.time;
             if (spin != null) { spin.aim = () => Aim(); spin.windup = () => Time.time - t0 < dur ? (Time.time - t0) / dur : -1f; }
-            while (Time.time - t0 < dur) { if (t == null) yield break; yield return null; }
+            while (Time.time - t0 < dur) { if (t == null) yield break; held.windup = Mathf.Clamp01((Time.time - t0) / dur + 0.02f); yield return null; }   // ★ 2026-12-26 windup：コードで描く敵（羊飼い）が読む
+            held.windup = 0f;
             if (t == null) yield break;
-            release(spin != null ? spin.StonePos : t.position);
+            Vector3 stone = spin != null ? spin.StonePos : t.position;
+            release(stand ? CodeFigureView.MuzzleOf(walker, stone) : stone);
             if (spin != null) spin.windup = null;
         }
         else
