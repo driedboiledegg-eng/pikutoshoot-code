@@ -85,18 +85,21 @@ if GD:ART['stalls2']=np.array(Image.open(R+'ArtSource/raw/ch1/pose/market_stalls
 BIG=1.42                                    # 店の大きさ（下絵の 1.42 倍。横 122 ドットほど）
 def shop(k,k0,fl):
     k=k if (NEW or k[0]!='n') else k0
-    if k[0]=='n':return art('stalls2',3,2,int(k[1]),3.6/BIG,.52,fl)
+    if k[0]=='n':return art('stalls2',3,2,int(k[1]),(3.6 if GD else 4.05)/BIG,(.50,.60,.52,.50,.62,.46)[int(k[1])],fl)
     return art('stalls',3,2,'ogsilx'.index(k[0]),5.04/BIG,.0 if k=='x' else .54,fl)
 WELL=art('well',1,1,0,12.15/1.36,.40);PR=lambda i,fl=0:art('props',3,3,i,7.84/1.22,0.,fl);BAR,BARO,BKT,CR0,CR1,CR2,BEN,BENO,TIP=[PR(i) for i in range(9)];BEN2,BENO2,TIP2=PR(6,1),PR(7,1),PR(8,1)
 def feet(x,Y,w,sd):                                                    # 足元：目地の草と、こぼれた砂
     q=np.random.RandomState(sd)
     for a in(-w,-w*.35,w*.4,w):T_.foot(im,x+OX+a+(q.rand()-.5)*6,Y+q.rand()*2,2.6,q,1.)
-def stall(x,Y,sp,sd):w=sp[1];T_.shade(im,x+OX+6,Y-9,w*1.02,17,.56);T_.shade(im,x+OX+3,Y-2,w*.92,6,.62);T_.put(im,sp,x+OX,Y);feet(x,Y+1,w*.8,sd)
-for i,(x,y,k,k0,fl) in enumerate(STALLS+BACK):add(y+8,lambda Y,x=x,sp=shop(k,k0,fl),i=i:stall(x,Y,sp,i))
+def stall(x,Y,sp,sd,k):
+    w=sp[1]
+    if k in('n0','n1','n2','n4','n5'):T_.shade(im,x+OX+5,Y-30,w*.86,32,.56);T_.shade(im,x+OX+2,Y-24,w*.62,22,.66);T_.put(im,sp,x+OX,Y);feet(x+(8 if k=='n2' else -12 if k=='n0' else 6),Y-3,w*.34,sd);return   # 斜めの店：床がひし形なので、影を奥へ寄せる
+    T_.shade(im,x+OX+6,Y-9,w*1.02,17,.56);T_.shade(im,x+OX+3,Y-2,w*.92,6,.62);T_.put(im,sp,x+OX,Y);feet(x,Y+1,w*.8,sd)
+for i,(x,y,k,k0,fl) in enumerate(STALLS+BACK):add(y+8,lambda Y,x=x,sp=shop(k,k0,fl),i=i,k=k:stall(x,Y,sp,i,k))
 def small(sp,x,y,rx=11,ry=5,sd=0):add(y%H,lambda Y:(T_.shade(im,x+OX+3,Y-ry*.45,rx,ry,.58),T_.shade(im,x+OX+2,Y-ry*.9,rx*.8,ry*.8,.62),T_.put(im,sp,x+OX,Y),feet(x,Y+2,rx*.6,int(x*7+y)) if rx<20 and int(x+y)%2 else None))
 add(WY+16,lambda Y:(T_.shade(im,WX+OX+2,Y-12,46,22,.54),T_.put(im,WELL,WX+OX+10,Y),feet(WX-4,Y-1,26,77)))
-for sp,x,y,rx in((BKT,146,756,13),(BAR,66,1318,14),(BARO,82,1332,14),(CR1,160,1246,18),(CR0,150,1268,18),(CR2,74,1092,18),(BAR,166,966,14),(BARO,68,640,14),(CR0,70,344,18),(CR1,162,462,18),(BAR,160,196,14),(CR2,152,216,18),(BAR,62,86,14),
- (BEN,64,520,26),(BENO,164,548,26),(BENO2,54,436,26),(BEN2,160,326,26),(BEN,62,1168,26),(BENO,158,1100,26),(TIP,58,896,22),(TIP2,168,860,22),(TIP,84,30,22),(BAR,-86,1330,14),(CR0,-84,900,18),(CR2,310,560,18),(BAR,318,1246,14),(BARO,-82,520,14),(CR1,322,70,18)):small(sp,x,y,rx,7)
+for sp,x,y,rx in((BKT,146,756,13),(BAR,66,1318,14),(BARO,82,1332,14),(CR1,160,1246,18),(CR0,150,1268,18),(CR2,74,1092,18),(BAR,166,966,14),(BARO,68,640,14),(CR0,88,356,18),(CR1,162,462,18),(BAR,160,196,14),(CR2,152,216,18),(BAR,62,86,14),
+ (BEN,98,496,26),(BENO,164,548,26),(BENO2,54,436,26),(BEN2,152,300,26),(BEN,62,1168,26),(BENO,158,1100,26),(TIP,58,896,22),(TIP2,140,842,22),(TIP,84,30,22),(BAR,-86,1330,14),(CR0,-84,900,18),(CR2,310,560,18),(BAR,318,1246,14),(BARO,-82,520,14),(CR1,322,70,18)):small(sp,x,y,rx,7)
 def dot(x,y,r,c_,sd):                                                 # 転がった実
     def f(Y):
         T_.shade(im,x+OX+1.5,Y+.5,r+1.5,r*.7+.6,.66)
@@ -108,7 +111,7 @@ g=np.random.RandomState(3)
 for cx,cy,c_,m in((150,478,(204,170,88),5),(140,1284,(204,170,88),4),(88,1106,(120,140,82),4),(76,658,(200,166,88),3)):
     for i in range(m):dot(cx+g.randn()*13,cy+g.randn()*8,2,c_,i)
 def lamp(Y0):                                                          # 灯がともったままの屋台：布の下と石畳に、灯りの輪
-    x0,y0=(-6+39+OX,Y0-28);d=np.hypot((XX-x0)/84,(YY-y0-20)/46);w=np.clip(1-d,0,1)**1.5;w=np.round(w*9)/9;im[:]=np.clip(im*(1+np.array([.70,.45,.10])*w[...,None])+np.array([30,17,3])*w[...,None],0,255)
+    x0,y0=(-6+52+OX,Y0-58);d=np.hypot((XX-x0)/84,(YY-y0-20)/46);w=np.clip(1-d,0,1)**1.5;w=np.round(w*9)/9;im[:]=np.clip(im*(1+np.array([.70,.45,.10])*w[...,None])+np.array([30,17,3])*w[...,None],0,255)
 def wall(x0,x1,y,sd):                                                  # 広場の縁の低い石積み
     q=np.random.RandomState(sd);x=x0
     while x<x1:

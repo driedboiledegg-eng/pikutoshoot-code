@@ -300,7 +300,7 @@ NOT cute, no toy look, no people, no animals, no letters, no labels, no red, no 
 ```
 
 ## 1 章 6 面「市の立つ広場」④向きと形の違う店 6 種（3×2）
-①②③は届いた（2026-12-26）。①の店は全部が真正面で同じ大きさなので、並べると均一に見えた。向き・間口・形の違う店を足して、①と混ぜて並べる。
+①②③④とも届いた（2026-12-26）。①の店は全部が真正面で同じ大きさなので、並べると均一に見えた。向き・間口・形の違う店を足して、①と混ぜて並べる。
 見る所：①6 つの向きが下絵と同じか（真正面に直されていないか）　②斜めの店の横の面（台の横・布の横のすそ）が描かれているか　③布と木の塗りが①とそろっているか　④柱が縦にまっすぐ平行か（遠近が付いていないか）
 見本：ArtSource/raw/ch1/pose/market_stalls2_guide.png, ArtSource/raw/ch1/pose/market_ref2.png
 → `ArtSource/raw/ch1/market_stalls2.png`
