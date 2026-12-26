@@ -57,7 +57,7 @@ public class StageScenery : MonoBehaviour
     readonly SpriteRenderer[] overs = new SpriteRenderer[3];   // 頭の上に来る所（strips と同じ番号）
     readonly int[] tiles = { int.MinValue, int.MinValue, int.MinValue };
     readonly List<Transform>[] boats = { new List<Transform>(), new List<Transform>(), new List<Transform>() };
-    static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView");
+    static readonly int TileId = Shader.PropertyToID("_Tile"), ViewId = Shader.PropertyToID("_SceneryView"), HoleId = Shader.PropertyToID("_SceneryHole");
     Vector2 origin;   // 0 枚目の絵の、下の真ん中（Grid の中の位置）
     Sprite groundOver, firstOver, lastOver;
     Sprite ground, first, last;   // くり返す 1 枚・始まりの 1 枚・終わりの 1 枚（無ければ null）
@@ -117,7 +117,8 @@ public class StageScenery : MonoBehaviour
         if (!home) cam = Camera.main;
         block = new MaterialPropertyBlock();
         Texture2D once = Resources.Load<Texture2D>(folder + "first");
-        Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f);
+        Material water = Mat(shader, noise, 1f), prop = Mat(shader, noise, 0f), over = Mat(shader, noise, 0f);
+        over.SetFloat("_Over", 1f);   // ★ 2026-12-26 頭の上に来る物は、自機の周りだけ透ける
         length = strip.height / Ppu;
 
         start = 0f;
@@ -139,7 +140,7 @@ public class StageScenery : MonoBehaviour
             if ((w[0] == "light" || w[0] == "fog") && w.Length >= 5)
             {
                 Vector4 c = new Vector4(Num(w[1]) / 255f, Num(w[2]) / 255f, Num(w[3]) / 255f, Num(w[4]));
-                foreach (Material m in new[] { water, prop }) m.SetVector(w[0] == "light" ? "_RayColor" : "_FogColor", c);
+                foreach (Material m in new[] { water, prop, over }) m.SetVector(w[0] == "light" ? "_RayColor" : "_FogColor", c);
                 continue;
             }
             if (w.Length < 5) continue;
@@ -169,7 +170,7 @@ public class StageScenery : MonoBehaviour
             if (groundOver != null || firstOver != null || lastOver != null)
             {
                 // strips の子にしない（iOS では層を SortingGroup で決めるので、子だと背景の層に入ってしまう）
-                overs[i] = Add("Over" + i, transform, null, prop, OverOrder);
+                overs[i] = Add("Over" + i, transform, null, over, OverOrder);
                 RenderLayers.Set(overs[i], OverLayer);
                 overs[i].color = new Color(0f, 0f, 0f, 1f);   // 揺らさない
             }
@@ -240,6 +241,10 @@ public class StageScenery : MonoBehaviour
         Vector3 c = cam.transform.position;
         // 光と霧は画面に合わせる（見本の画面は 7×15.1 ユニット）
         Shader.SetGlobalVector(ViewId, new Vector4(c.x - 3.5f, c.y + half, 15.125f / (half * 2f), 0f));
+
+        // 自機の周りだけ、手前の絵を透かす（x・y、薄い所の半径、元に戻る半径。自機がいなければ 0）
+        Vector3 me = player != null ? player.position : Vector3.zero;
+        Shader.SetGlobalVector(HoleId, player != null ? new Vector4(me.x, me.y, 0.8f, 1.35f) : Vector4.zero);
 
         // 映っている所の絵を置く（k 枚目は strips[k を 3 で割った余り] を使う）
         float bottom = transform.InverseTransformPoint(new Vector3(0f, c.y - half, 0f)).y - 1f - origin.y;
