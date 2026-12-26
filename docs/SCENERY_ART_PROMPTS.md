@@ -497,3 +497,39 @@ Bone: weathered ivory-grey with cracks and green-brown stains. Moss: dark olive 
 Clear light and shadow in 5 or 6 flat tones for each material. Weak, pale evening light from the top-left, cool green-blue shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no leaves or branches with foliage, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 11 面「森の奥深く」（2026-12-26）
+案は `CHAPTER1_REWORK.md` §22。下絵＝`Tools/scenery/c1_11_guides.py`。地面・踏み跡・立っている木・草・這う根・光る目はコード。森の奥の物は 12 面でも使う。まず①を作る。きのこを紫・赤にしない（紫は背景色を抜く時に削れる。赤は敵の攻撃の色）。
+
+## 1 章 11 面「森の奥深く」①きのこの生えた巨大な倒木と、爪で裂かれた大きな折れ木（2×1）
+見る所：①倒木が左下から右上へ少し傾き、左の端がうろ（空洞）か　②きのこがくすんだ青灰で、光っていないか　③爪の跡が 4 本、太く深く、遠目にも見えるか　④折れ木に葉が付いていないか　⑤2 つの向きが下絵と同じか
+見本：ArtSource/raw/ch1/pose/wild_big_guide.png, ArtSource/raw/ch1/pose/wild_ref.png
+→ `ArtSource/raw/ch1/wild_big.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image, two equal halves: one object in the left half, one object in the right half. They do not touch each other or the center line, with a wide magenta gap between them.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of both objects. Trace each one exactly and never turn it to a front view or a side view. The smooth plain surfaces and the ring bulges are only placeholders. IMAGE 2 shows finished art of the same forest and the forest floor where these objects will stand. Match its hand-painted brushwork, bark, moss, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the deepest part of a very old forest where almost no daylight comes in and no people walk. Huge beasts hunt here. The mood is quiet, damp and threatening, not gory.
+Left: a gigantic fallen tree trunk that has been lying here for a hundred years. The left end is broken and hollow, with a black hole inside. At the right end a few thick torn roots stick out. Grey-brown bark with deep grooves along its length, soft rotten places, patches of thick dark moss on top. Flat shelf mushrooms grow on its side and a small group of tall mushrooms stands on top. All mushrooms have dull slate-blue caps with a few pale spots and pale tan stems, they look poisonous but do not glow.
+Right: a huge old tree that snapped off long ago, only its thick standing lower trunk is left, with a jagged crown of long wood splinters at the broken top and heavy roots spreading over the ground. On the front of the trunk are four very long, deep, parallel claw marks that run diagonally down, ripped by an enormous beast: the bark is torn away and the pale raw wood shows, with curled splinters at the edges. Dark moss at the foot and on one side. One short broken branch on the right. No leaves at all.
+Clear light and shadow in 5 or 6 flat tones for each material. Dim, greenish light from the top-left, deep blue-green shadows, crisp square pixels of one single size, as if the fallen trunk were about 220 pixels wide and the broken tree about 125 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 11 面「森の奥深く」②森の奥の物 6 種（3×2）
+見る所：①きのこがくすんだ青灰か（紫・赤・光るのは×）　②いばらの枝に、結んだ布の目印が 1 つ見えるか　③巣穴の中が真っ暗で、獣が描かれていないか　④食べ跡に血や肉が無いか　⑤6 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/wild_props_guide.png, ArtSource/raw/ch1/pose/wild_ref.png
+→ `ArtSource/raw/ch1/wild_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, direction and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces are only placeholders. IMAGE 2 shows finished art of the same forest and the forest floor where these objects will stand. Match its hand-painted brushwork, bark, moss, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: the deepest part of a very old forest where almost no daylight comes in and no people walk. Huge beasts hunt here. The mood is quiet, damp and threatening, not gory.
+Row 1: a group of five tall poisonous mushrooms of different heights with wide, sagging, dull slate-blue caps, a few pale spots, thin torn edges and pale tan stems; a low loose cluster of small mushrooms of the same kind; a tangle of dry brown thorn vines that arch over the ground, and on one upright twig in the middle a strip of torn cream cloth, tied there by a child as a way mark, clearly visible.
+Row 2: one big dark-green fern with long arching fronds that open in a ring; the den of a beast under the roots of an old tree: a low mound of dark earth held by thick roots, dark moss on top, a wide opening at the front that is completely black inside, and one old bone lying in front of it; the remains of a beast's meal: a few black crow feathers and a small old ribcage, dry and clean.
+Bark and earth: dark grey-brown. Moss and fern: dark green with cool shadows, painted as clear leaf shapes, not as noise. Bone: weathered ivory-grey.
+Clear light and shadow in 5 or 6 flat tones for each material. Dim, greenish light from the top-left, deep blue-green shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
