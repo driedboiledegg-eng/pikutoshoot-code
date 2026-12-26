@@ -15,7 +15,7 @@ s.MOON=np.array([.80,.92,.86]);s.AMB=np.array([.31,.42,.47])      # 午前の森
 rs=np.random.RandomState(5)
 # ── 高さ：道は低く、両わきは根と土で盛り上がる ──
 wob=(N(13,40,50,4)-.5)*44
-KEEP=((60,1012,120),(192,1096,26),(46,1180,30),(194,776,62),(30,880,40),(150,930,26),(28,560,52),(196,500,40),(60,690,28))          # 置き物（x, y, 幅の半分）：この手前に木と茂みを置かない
+KEEP=((60,1012,120),(192,1096,26),(46,1180,30),(194,776,62),(30,880,40),(150,930,26),(58,544,58),(58,572,58),(196,500,40),(60,690,28))          # 置き物（x, y, 幅の半分）：この手前に木と茂みを置かない
 wl=24+12*np.sin(SY*T*3+.5)+9*np.sin(SY*T*2+2)+7*np.sin(SY*T*5+1)+wob*.7;wr=24+12*np.sin(SY*T*4+2.4)+9*np.sin(SY*T*3+.4)+7*np.sin(SY*T*7+3)+wob*.6
 e=np.maximum(wl-U,U-(224-wr))                                        # 0 より上が茂みの中
 # けもの道：細く曲がる本道と、茂みへ抜ける横道
@@ -113,7 +113,7 @@ sh=nd.gaussian_filter(sh,.8);zs=np.where(isr|isw|hole,z,nd.gaussian_filter(z,1.4
 # ── 色 ──
 l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W];l=l-l.mean();big=N(29,60,76,3)-.5;f1=N(41,3,3.6,2)-.5
 v=122+big*30+f1*30+l*.16+tr*30;col=v[...,None]*(np.array([1.0,.93,.70])*(1-tr[...,None])+np.array([1.06,.92,.74])*tr[...,None])
-gm=np.clip((e+22)/40+(N(13,30,36,4,1.5)-.5)*3.0-.28,0,1);lawn=np.clip(.40+(N(13,22,26,3,8.)-.5)*1.9,.04,.78)*(e<8);gm=np.maximum(gm,lawn)*(1-tr*.96);gm=np.where(isr|isw|hole,0,gm)                # 草：わきほど濃い
+gm=np.clip((e+22)/40+(N(13,30,36,4,1.5)-.5)*3.0-.28,0,1);lawn=np.clip(.24+(N(13,22,26,3,8.)-.5)*1.9,.02,.66)*(e<8);gm=np.maximum(gm,lawn)*(1-tr*.96);gm=np.where(isr|isw|hole,0,gm)                # 草：わきほど濃い
 mo=np.clip((N(5,34,40,4,4.)-.45)*6+(N(41,4,5,2,6.)-.5)*2.4,0,1)*(1-gm)*.92;mc=np.stack([72+f1*28,94+f1*34,52+f1*18],-1);mo=mo*(1-tr*.35);wet=nd.gaussian_filter(pr,7)*2.2*tr;wet=np.clip(wet*.25,0,1);col=col*(1-.16*tr*0-.30*wet-.40*pr)[...,None];col=col*(1-mo[...,None])+mc*mo[...,None]          # 苔と落ち葉の混ざる土
 md=(1-ss((e+14)/22))[...,None];gc=np.stack([72+f1*24,84+f1*30,44+f1*14],-1)*(1-md)+np.stack([108+f1*32+big*26,126+f1*38+big*28,62+f1*20+big*10],-1)*md;col=col*(1-gm[...,None]*.9)+gc*gm[...,None]*.9
 lf=(N(41,2.7,3.4,1,9)>.76+tr*.10)&(N(13,24,30,2,5.)>.44)&~isr&~isw&~hole;pal=np.array([[108,92,58],[96,80,50],[116,102,66],[82,72,48]]);pi=(N(29,3,3.4,1,3.)*7.99).astype(int)%4;col[lf]=pal[pi][lf]                # 落ち葉
@@ -176,15 +176,15 @@ def thing(sp,x,y,rx,ry=7,grass=True,k=1.,up=0):
         if grass:
             for i,a in enumerate((-rx*.7,-rx*.2,rx*.35,rx*.8)):T_.foot(im,x+OX+a,Y-up+(i%2)*2,2.4,np.random.RandomState(int(x*7+y)+i),1.)
     it.append((y,f))
-def clean(q):                                                            # 背景色の赤紫のにじみを取る：青は緑まで、赤は緑の 1.3 倍まで
-    c=q[0];c[...,2]=np.minimum(c[...,2],c[...,1]*.98);c[...,0]=np.minimum(c[...,0],c[...,1]*1.30+4);return q
-LOG=pic('wild_big',(0,0,.5,1),222);SNAG=pic('wild_big',(.5,0,1,1),124,.0)
+def clean(q):                                                            # 背景色の赤紫のにじみを取る：赤みのある所だけ、青は緑まで（青いきのこは残す）、赤は緑の 1.3 倍まで
+    c=q[0];c[...,2]=np.where(c[...,0]>=c[...,1],np.minimum(c[...,2],c[...,1]*.98),c[...,2]);c[...,0]=np.minimum(c[...,0],c[...,1]*1.30+4);return q
+LOG=pic('wild_big',(0,0,.635,1),226);SNAG=pic('wild_big',(.635,0,1,1),132,.0)
 TALL,LOW,BRAMBLE,FERN,DEN,PREY=[pic('wild_props',(c/3,r_/2,(c+1)/3,(r_+1)/2),w) for c,r_,w in((0,0,56),(1,0,48),(2,0,78),(0,1,64),(1,1,104),(2,1,46))]
 SKULL,BONES,ROCK=[pic('deep_props',(c/3,0,(c+1)/3,.5),w) for c,w in((0,40),(1,46),(2,54))]
-[clean(q) for q in(LOG,SNAG,DEN,PREY,SKULL,BONES,ROCK)]
-thing(LOG,50,1012,96,13);thing(TALL,194,1100,18,6);thing(LOW,44,1184,20,6);thing(LOW,150,1052,18,5,True,.94);thing(FERN,20,1250,18,6);thing(ROCK,206,1196,24,8)
-thing(SNAG,194,776,48,15);thing(BRAMBLE,28,884,32,8);thing(PREY,168,900,16,5,False);thing(FERN,212,960,18,6)
-thing(DEN,26,566,44,12);thing(FERN,204,500,20,6);thing(BONES,74,612,18,5);thing(LOW,64,700,18,5,True,.92);thing(FERN,14,420,18,6);thing(SKULL,176,440,16)
+[clean(q) for q in(LOG,SNAG,DEN,PREY,BRAMBLE,TALL,LOW,FERN,SKULL,BONES,ROCK)]
+WARM=np.array([1.42,1.30,1.08]);thing(LOG,50,1012,96,11,True,WARM)          # 暗い鴉がまぎれないよう、木肌を明るく;thing(TALL,194,1100,18,6);thing(LOW,44,1184,20,6);thing(LOW,150,1052,18,5,True,.94);thing(FERN,20,1250,18,6);thing(ROCK,206,1196,24,8)
+thing(SNAG,194,776,48,15,True,WARM*.88);thing(BRAMBLE,28,884,32,8);thing(PREY,168,900,16,5,False);thing(FERN,212,960,18,6)
+thing(DEN,60,548,44,12,True,WARM*.88);thing(FERN,204,500,20,6);thing(BONES,84,606,18,5);thing(LOW,64,700,18,5,True,.92);thing(FERN,14,420,18,6);thing(SKULL,176,440,16)
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(1300):
     x,y=g.rand()*W-OX,g.rand()*H;x=int(np.clip(x,-206,430))
@@ -194,7 +194,7 @@ it=[(y+(0 if y!=768 else -30),f) if False else (y,f) for y,f in it]
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
 def lamp(x,Y0,r=84,k=1.):                                              # 灯りの輪
     d=np.hypot((XX-x-OX)/r,(YY-Y0)/(r*.55));w=np.clip(1-d,0,1)**1.5*k;w=np.round(w*9)/9;im[:]=np.clip(im*(1+np.array([.70,.45,.10])*w[...,None])+np.array([30,17,3])*w[...,None],0,255)
-EYES=((8,452,2),(24,470,1),(232,560,2),(214,436,1),(-2,640,1),(238,700,2),(4,740,1),(246,470,1))          # 茂みの奥で光る、獣の目（赤・白・金は使わない）
+EYES=((4,440,2),(57,526,1),(232,560,2),(214,436,1),(-2,640,1),(238,700,2),(4,740,1),(246,470,1))          # 茂みの奥で光る、獣の目（赤・白・金は使わない）
 for x,y,w_ in EYES:
     for q_ in(-1,0,1):
         Y=int(y+M+q_*H)
