@@ -181,3 +181,29 @@ Tree: a massive twisted trunk, rough grey-brown bark with long deep grooves and 
 Colors: muted olive and natural greens, a little darker and less yellow than image 2. Keep large calm surfaces with clear light and shadow in 4 or 5 flat tones: detail comes from leaf shapes and bark, not from noise. Strong neutral daylight from the top-left, crisp square pixels, a thin dark outline.
 NOT a house, no door, no windows, no face on the tree, no eyes in the hollow, no animals, no skulls, no blood. NOT cute, no smooth green balls, no blurry shading, no glowing lights, no sparkles, no flowers, no fruit, no mushrooms, no text, no ground, no shadow on the ground, no pink or magenta tint on the object.
 ```
+
+## 地面ごと 1 枚の絵で作る（2026-12-26〜。1 章 3 面のねぐらの所で試す）
+開発者「倒木も巣のある木も浮いている。素材はいくらでも作り直す」。原因＝地面はコード、木は生成と、描き手が 2 人いたこと。**地面・草・木・影・日差しを 1 枚の絵として描いてもらい、描き手を 1 人にする**（霧・光の粒・敵・弾はコードのまま）。
+- 下絵を作る道具＝`Tools/scenery/c1_scene_guides.py`。1 枚＝背景の幅 427×高さ 640 ドット（iPad の広さまで入る）。面 1 つは 3 枚で、上下を少しずつ重ねてつなぐ
+- まずこの 1 枚だけで試す。なじめば、残り 2 枚と 2 面も同じやり方にする
+- マゼンタの背景は**使わない**（全部塗る）
+
+## 1 章 3 面「けもの道」①ねぐらの老木（地面ごと。試し）
+見る所：①木と倒木が、地面から生えて見えるか　②木を上から見下ろしているか（幹が長く見えていないか）　③葉が 1 枚ずつ目立たず、大きなかたまりの明暗で見えるか　④真ん中の道が静かで、敵と弾が見えそうか　⑤道の位置が下絵と同じか（ずれると上下がつながらない）
+見本：ArtSource/raw/forest/pose/scene_1_3_den_guide.png, ArtSource/raw/forest/pose/scene_1_3_ground_ref.png, ArtSource/raw/forest/pose/scene_2_4_ref.png
+→ `ArtSource/raw/forest/scene_1_3_den.png`
+```
+A complete pixel art background for a vertical scrolling mobile game, one finished painting that fills the whole vertical image from edge to edge. A forest path used only by wild animals, seen from above, in the late morning.
+IMAGE 1 is a rough layout. It defines the CAMERA and the exact position and size of the path, every tree, the bushes, the rocks and the fallen log. Keep the layout exactly: the path must leave the top edge and the bottom edge at the same places and with the same width as in image 1. Everything in image 1 is only a blurry placeholder: repaint ALL of it, the ground too, as one picture by one artist.
+IMAGE 2 shows the ground I want: fine mixed grass, worn earth and soft slanting sunlight. Match its colors, its grass and its light. IMAGE 3 comes from another stage of the same game: use it only to see how objects sit in the ground, how much detail they have and how large the pixels are. Do not copy its water or its layout.
+Camera: orthographic, looking down from above at a steep angle, the same for the ground and every object, no perspective, no horizon, no sky. We see mostly the TOP of each tree: a wide rounded crown that hides nearly the whole trunk, with only the foot of the trunk and the roots showing below it.
+Main object, left of the center: a huge, very old tree. Thick roots spread out over the ground in all directions, and under the front roots there is a low dark hollow, the den of a wild animal, with flattened dry grass at its mouth. The hollow is empty.
+Right side, lower part: an old fallen log lying flat, half sunk into the grass, with broken branch stubs and a little moss.
+Both sides: a deep, dense old forest. The crowns stand close together and overlap, darker toward the left and right edges.
+Everything must grow out of the same ground: earth is piled up against the roots, grass and small stones cover the lower edge of every trunk, rock and log, fallen leaves collect beside them, and the ground is darker and damp where they touch it. Every object throws a soft shadow to the lower right, across the grass and the path.
+Leaves: paint each crown as a few large soft masses of light and shadow, with small broken leaf texture only along the lit edges. Do not draw big single leaves and do not repeat the same leaf shape.
+The path and the grass beside it, the middle third of the image, stay calm and evenly lit, with low contrast and only a few faint, worn animal footprints, because small characters and bullets must be easy to see there.
+Light: soft sunlight from the top-left, broad slanting beams that fall across the crowns, the grass and the path alike, warm in the light and slightly blue-green in the shade. Muted olive greens, grey-brown bark, pale brown earth. Use the same contrast and softness for the ground and for the objects.
+Pixel art with crisp square pixels of one single size everywhere, as if the whole picture were about 430 pixels wide. No black outlines: edges are only a darker shade of the object's own color.
+NOT cute, no smooth green balls, no cut-out or sticker look, no bright rim around objects, no empty flat areas, no animals, no eyes in the hollow, no people, no buildings, no water, no flowers, no mushrooms, no bright red, pink or purple, no text, no frame, no border, no magenta.
+```

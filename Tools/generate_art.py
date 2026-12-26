@@ -144,6 +144,8 @@ def size_for(path):
                 return "1024x1536"
             return "1024x1024"
     p = path.lower()
+    if "raw/forest/scene_" in p:   # ★ 2026-12-26 地面ごと 1 枚の背景（縦長）
+        return "1024x1536"
     if "raw/forest/" in p:   # ★ 2026-12-26 1 章の森（下絵と同じ形）
         return "1536x1024" if "trees" in p or "giant" in p else "1024x1536" if "den" in p else "1024x1024"
     if "seal_v2_" in p:   # ★ 2026-12-26 0 章 1 面の置き物（下絵と同じ形）
