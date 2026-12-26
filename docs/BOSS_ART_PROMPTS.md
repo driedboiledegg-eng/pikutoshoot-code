@@ -16,18 +16,20 @@
   - 左下にはドットの姿が立つ（高さは絵の上から 6 割の所まで）。顔は絵の真ん中か少し右、上から 2 割ほどに置く（左利きの設定では左右が逆になるので、真ん中がいちばん安全）
   - 顔は「上から 2 割・左右の真ん中」の辺りが、剥がれる時に最後に残る
 - **黒塗りの時の形**：2 章では、中身が人だとほぼ気づかせない（`docs/WORLD_DECISIONS.md`）。衣装は着たままにして、**外側の形は動物に見える姿と同じ**にする。違うのは、頭の覆いを外して顔が見えることだけ。耳は髪に沿わせて、影で飛び出さないようにする
-- **作風**：手前のドットの姿と混ざらないように、ドット絵ではなく、筆の跡のある厚塗りのイラスト。衣装・色・持ち物はコードの姿と同じ
-- 今の `浅瀬の弓長.png` は**仮**（衣装を決めた時の鷺の姿）。下の絵ができたら同じ名前で差し替える
+- **作風**：手前のドットの姿と混ざらないように、ドット絵にはしない。**アニメ調のゲームの立ち絵**（2026-12-26 開発者「もうちょっとアニメ調、リアルな感じじゃなく」）：はっきりした線・影は 2〜3 段の面で塗る・顔は整理して描く。頭身は大人のまま、色は沈んだ自然の色で、かわいくしない。衣装・色・持ち物はコードの姿と同じ
+- 今の `浅瀬の弓長.png` は**仮**（1 枚目に届いた写実寄りの絵 `iska_true_v1.png`。構図・衣装・表情はこれで決まり）。アニメ調の絵ができたら同じ名前で差し替える
 
 ## 浅瀬の弓長（本当の姿：境の川を預かるエルフの長、イスカ）
-見本：ArtSource/raw/figures/heron_boss_base.png
+見本：ArtSource/raw/bossart/iska_true_v1.png
 → `ArtSource/raw/bossart/iska_true.png`
 ```
-Character portrait illustration for a dark fantasy game, ONE single character on a flat magenta (#FF00FF) background, tall vertical composition (2:3). The attached image shows this character's costume while disguised by fear as a giant heron. Now paint the TRUE person inside it: an elf, the captain of the watch at a shallow river crossing. Keep the costume the same in shape, color and place: the huge cloak of overlapping feathers (white at the shoulders, slate blue-grey, almost black at the hem), the high wrapped collar, the one green leaf-shaped clasp, the off-white knotted cloths, exactly one golden-brown cloth strip hanging from the clasp, the five old weathered pointed stakes tied to the back, the great bow made from one dry white branch. Do NOT copy its pixel style.
-The only change: the pale birch-bark hood with the long pointed visor has been pushed back and rests behind the neck, so the face is visible for the first time.
-The face: an adult elf with a calm, androgynous, weathered face, someone who has stood watch for a very long time. Long ash-grey hair, damp with mist, loosely tied with thin black cords, a few strands across the face. Tired pale grey-green eyes looking slightly down to the left, not at the viewer. Not angry: the quiet sorrow of someone who sent a warning that never arrived. Fine lines under the eyes, pale skin with a cold tone, no make-up. Long elven ears lying back close to the hair, not sticking out of the outline.
-Pose: standing still, body turned slightly to the left, almost the same outline as the attached image. One bark-wrapped hand holds the white bow upright beside the shoulder. The other hand rests at the chest and gently touches the golden-brown cloth.
-Composition: the face is in the horizontal center, about 20 percent from the top; the stakes rise behind the head. The face, both hands and the grip of the bow are all in the upper half of the picture. The lower half is only the dark heavy cloak, simple, fading to almost black, with nothing important in it. Leave a thin empty magenta margin at the top and both sides; the cloak may run off the bottom edge.
-Style: refined digital painting with visible confident brush strokes, rich texture, realistic adult proportions, muted natural colors. Light: one cold pale light from the top-left like morning mist over water, a thin rim light on the hair, the feathers and the stakes, deep teal shadows. The brightest area is the face.
-Quiet, dignified, sorrowful, human. NOT cute, no big head, no big eyes, no chibi, no anime shine, no smile, no beak, no mask on the face, no sparkles, no glowing magic, no gold, no gems, no text, no frame, no scenery, no water, no pink or magenta tint on the character.
+Redraw the attached illustration in a different art style. Keep the same character, pose, composition, costume, colors and flat magenta (#FF00FF) background: the adult elf watch captain with long ash-grey hair, face turned to the left, the huge feather cloak (white shoulders, slate blue-grey, almost black at the bottom), the green leaf clasp, one golden-brown cloth strip held by the bandaged hand, the white branch bow in the other hand, five old pointed stakes tied with off-white cloth on the back, the pale beak-shaped hood hanging behind the shoulder.
+New style: a Japanese anime style character illustration for a dark fantasy mobile game, the kind used as a full-body character art. Clean confident ink line art with varying thickness, dark blue-brown lines instead of pure black. Cel-style shading: flat base colors with two or three clear shadow shapes with crisp edges, and only a little painted texture on the feathers and the wood. NOT photorealistic, NOT a realistic oil painting: no skin pores, no detailed wrinkles, no photographic lighting.
+The face: drawn in an elegant anime style, simplified and beautiful but adult: sharp slender jaw, a small simple nose, narrow long eyes with clear pale grey-green irises and dark upper lash lines, thin straight brows, one or two thin lines under the eyes to show long years of watching. Quiet sorrowful expression, mouth closed, eyes looking down to the left. Long pointed elven ears, clearly longer than human ears, lying back along the hair.
+The hair: large flowing locks drawn as clear shapes, with a few loose strands and one simple soft highlight band.
+The feathers: fewer and larger, each one a clear readable shape, grouped into big layers; the lower half melts into simple almost black shapes with very little detail.
+Body: realistic adult proportions, tall and dignified, about eight heads tall.
+Light: one cold pale light from the top-left, a thin pale teal rim light along the hair, the feathers and the stakes. Muted natural colors, the face is the brightest area.
+Composition: the head about 20 percent from the top and close to the horizontal center; both hands and the grip of the bow in the upper half. Thin empty magenta margin at the top and both sides; the cloak may run off the bottom edge. The magenta background is one perfectly flat color, also between the hair strands and the feathers.
+NOT cute, no chibi, no big head, no huge round eyes, no blush, no smile, no sparkles, no glowing magic, no gold, no gems, no text, no frame, no scenery, no pink or magenta tint on the character.
 ```

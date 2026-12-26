@@ -20,7 +20,7 @@ def pose_images(refs):
     out = []
     for r in refs:
         f = os.path.join(ROOT, r)
-        if ("/pose/" in r or "/raw/ch2/river_" in r) and os.path.exists(f):   # ★ 2026-12-25 背景の下絵（同じカメラの立体）と質感の見本も
+        if ("/pose/" in r or "/raw/bossart/" in r or "/raw/ch2/river_" in r) and os.path.exists(f):   # ★ 2026-12-25 背景の下絵（同じカメラの立体）と質感の見本も
             out.append("data:image/png;base64," + base64.b64encode(open(f, "rb").read()).decode())
     return out
 
