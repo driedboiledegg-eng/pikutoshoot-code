@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", "generate_art.py"))
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
-TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：1 章 12 面 洞窟・骨の山・ねぐらの物・1 章 11 面 倒木・折れ木・森の奥の物・1 章 10 面 大きな根・獣の骨・森の中の物・1 章 9 面 荷車・裏の門・道ばたの物・1 章 8 面 村長の家・庭の物・1 章 7 面 家・礼拝堂・庭の物・1 章 6 面 市の屋台・井戸・小物・1 章 4 面 村の大門・1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
+TITLES = {"BOSS_ART_PROMPTS.md": "ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）", "SCENERY_ART_PROMPTS.md": "背景の置き物（視点をそろえる版：1 章 2・3 面 倒れた大木・水場の岩・12 面 洞窟・骨の山・ねぐらの物・1 章 11 面 倒木・折れ木・森の奥の物・1 章 10 面 大きな根・獣の骨・森の中の物・1 章 9 面 荷車・裏の門・道ばたの物・1 章 8 面 村長の家・庭の物・1 章 7 面 家・礼拝堂・庭の物・1 章 6 面 市の屋台・井戸・小物・1 章 4 面 村の大門・1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）", "FIGURE_ART_PROMPTS.md": "敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩く）", "CHAPTER1_ART_FIX.md": "1章の絵の直し", "WEAPON_MOTION_PROMPTS.md": "武器の動きで足す絵", "CHAPTER2_ART_FIX.md": "2章の絵の直し", "CHAPTER3_ART_FIX.md": "3章の絵の直し"}
 
 
 IMAGES = {}
@@ -45,7 +45,8 @@ def main():
             old = os.path.join(ROOT, path[:-4] + "_old.png")
             if done and os.path.exists(old) and os.path.getsize(old) == os.path.getsize(os.path.join(ROOT, path)):
                 done = False
-            items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "pose": pose_images(refs), "prompt": prompt, "done": done})
+            # ★ 2026-12-26 もう絵が届いた物は、見本の画像を入れない（ページは 16 MB まで）
+            items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "pose": [] if done else pose_images(refs), "prompt": prompt, "done": done})
         groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
     data = json.dumps(groups, ensure_ascii=False)
     page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/")).replace("__IMAGES__", json.dumps(IMAGES))

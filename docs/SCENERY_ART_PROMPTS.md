@@ -570,3 +570,37 @@ Wood: dark grey-brown. Straw: dull greyish tan. Moss and leaves: dark green with
 Clear light and shadow in 5 or 6 flat tones for each material. Dim, cold moonlight from the top-left, deep blue shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, no people, no living animals, no eyes in the dark, no human bones, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 2・3 面の見せ場（昼の森。2026-12-26）
+案は `CHAPTER1_REWORK.md` §25。下絵＝`Tools/scenery/c1_23_guides.py`。**地面・地割れ・水・岸の土・影はコード**（前に生成した「根ごと倒れた大木」は地面から浮いて不採用。今回は木と岩だけを生成し、地面との境目をコードで作る）。
+
+## 1 章 2 面「荒れた森」地割れをまたいで倒れた、根鉢ごとの大木（1 つ）
+見る所：①左の根鉢が土の塊に見え、根が放射状にそろって蜘蛛のように見えないか　②幹が左から右奥へ少し上がって倒れているか（真横は×）　③葉が付いていないか　④地面・土の台・地割れが描かれていないか　⑤昼の明るさか（暗い森の色は×）
+見本：ArtSource/raw/ch1/pose/day_fallen_guide.png, ArtSource/raw/ch1/pose/day_ref.png
+→ `ArtSource/raw/ch1/day_fallen.png`
+```
+Pixel art game scenery sprite on a flat magenta (#FF00FF) background, horizontal image, one single object in the middle with a wide magenta margin on all sides.
+IMAGE 1 is a plain 3D block model. It defines the exact position, size, shape, DIRECTION and CAMERA of the object. Trace it exactly and never turn it to a side view. The smooth plain surfaces, the ring bulges and the round balls are only placeholders. IMAGE 2 shows finished art of the same forest: a fallen trunk, living trees and the ground where this object will lie. Match its hand-painted brushwork, bark, moss, colors, daylight, pixel size and amount of detail exactly. Do not copy its objects or its mushrooms.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a wild forest near a village on an island of earthquakes, late morning, soft warm sunlight through the leaves. Peaceful but uneasy: the animals have noticed something.
+Object: a great old tree that an earthquake has just thrown over, torn out of the ground together with its roots. On the left stands the upturned root plate: one heavy, thick, ragged slab of brown earth, taller than the trunk, with small stones, clods and fine root hairs in it. A few broken roots of very different length and thickness stick out of the earth in uneven directions, some bent, some snapped, NOT spread evenly like the legs of a spider. From it the thick trunk lies toward the right and slightly up into the distance, getting thinner, and ends in a rough broken end with splinters. Grey-brown bark with deep long grooves, a long strip of bark torn off that shows pale fresh wood, two broken branch stubs on top and one bent under the trunk. Flat patches of moss on the upper side. No leaves. A few clods and stones lie at the foot of the root plate.
+Clear light and shadow in 5 or 6 flat tones for each material. Soft warm daylight from the top-left, cool blue-green shadows, medium brightness, not dark and not high-contrast, crisp square pixels of one single size, as if the whole tree were about 220 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no animals, no mushrooms, no flowers, no letters, no emblem, no red, no gold, no glow, no smoke, no sparkles, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects. No crack, no pit, no hill, no soil base under the trunk.
+```
+
+## 1 章 3 面「けもの道」水場の、湧き水の岩と岸の石（2×1）
+見る所：①岩の割れ目から細い水が 1 本だけ落ちているか　②池・水たまりが描かれていないか（水はコードで描く）　③岩がつるつるでなく、ひび・段・苔があるか　④右の石の列が弓なりで、上側（水の入る所）が空いているか　⑤人が積んだ石垣に見えないか
+見本：ArtSource/raw/ch1/pose/day_spring_guide.png, ArtSource/raw/ch1/pose/day_ref.png
+→ `ArtSource/raw/ch1/day_spring.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image, two equal halves: one object in the left half, one object in the right half. They do not touch each other or the center line, with a wide magenta gap between them.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of both objects. Trace each one exactly and never turn it to a front view or a side view. The smooth plain balls and the ring bulges are only placeholders. IMAGE 2 shows finished art of the same forest: a fallen trunk, living trees and the ground where this object will lie. Match its hand-painted brushwork, bark, moss, colors, daylight, pixel size and amount of detail exactly. Do not copy its objects or its mushrooms.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a wild forest near a village on an island of earthquakes, late morning, soft warm sunlight through the leaves. Peaceful but uneasy: the animals have noticed something.
+Left: a group of big old boulders leaning on each other, with a natural spring. From a dark crack in the middle one thin clear stream of water runs down over the lowest stone and ends at its foot. The rock around the stream is wet and darker. Warm grey stone, rough, cracked, in tilted natural layers with chipped edges, thick soft green moss on the tops, small ferns in the gaps, one gnarled tree root that creeps down over the right boulder.
+Right: a low curved row of eight natural shore stones of different sizes, open toward the top like a smile, half sunk into the ground, worn round by water, wet and dark on their inner upper side, moss on some of them, a few blades of reed grass between them. It looks natural, not built by people, not a wall.
+Clear light and shadow in 5 or 6 flat tones for each material. Soft warm daylight from the top-left, cool blue-green shadows, medium brightness, not dark and not high-contrast, crisp square pixels of one single size, as if the boulders were about 105 pixels wide and the row of stones about 105 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no animals, no mushrooms, no flowers, no letters, no emblem, no red, no gold, no glow, no smoke, no sparkles, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects. No pond, no pool, no puddle.
+```

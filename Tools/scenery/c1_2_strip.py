@@ -1,11 +1,12 @@
 # 1 章 2 面「荒れた森」の背景：幅 20×長さ 48 ユニット（640×1536）を 1 枚。上下がつながる
 #   砂浜（c1_1_strip.py）と同じ作り方：地面・岩・倒木・根・地割れを 1 つの高さの地図に描き、同じ光を当てる（部品＝land.py）
 #   木は左右だけ。幹と葉の茂みもコードで描く（貼り絵は使わない）。真ん中は明るく開ける（敵と弾が葉に隠れない）
+#   見せ場＝地割れをまたいで倒れた、根鉢ごとの大木（生成した絵 day_fallen。地割れと影はコード）
 #   使い方：python3 c1_2_strip.py [出力フォルダー]（無ければ Assets/Resources/Scenery/C1_Stage02/）
 import os,sys,math,uuid,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-import c0_seal as s,land,softtree as T_
+import c0_seal as s,land,props,softtree as T_
 from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from land import ss
 from c_ground import R
@@ -20,7 +21,7 @@ e=np.maximum(wl-U,U-(224-wr))                                        # 0 より�
 z=ss((e+6)/34)*(9+(N(29,40,50,3)-.5)*14)+(N(5,46,56,3,7.)-.5)*5+(N(41,14,16,2)-.5)*1.6
 # 地割れ：左から道の真ん中まで走り、細くなって消える。奥の側が少し持ち上がる
 gap=np.zeros((D,W))
-for c,sl,x0,x1,w0,sd in((770,-.30,-208,128,15,3),(1395,.26,432,86,12,8),(300,-.24,432,140,9,6)):
+for c,sl,x0,x1,w0,sd in((530,.42,432,46,17,3),(1395,.26,432,86,12,8),(300,-.24,432,140,9,6)):
     ln=c+(U-112)*sl+(N(5,46,JH,4,sd,jn=np.zeros_like(J)+.3)-.5)*46;ln=nd.gaussian_filter1d(ln,2.6,axis=1);k=np.clip((U-x1)/(x0-x1),0,1);w=w0*np.minimum(1,k*2.2)**.7*(k>0)*(.75+.5*N(13,18,JH,2,sd,jn=np.zeros_like(J)+.3));v=((SY-ln+H/2)%H)-H/2
     g=np.clip((w-np.abs(v))/3.2,0,1);gap=np.maximum(gap,g);z+=5*(k>0)*np.clip(k*3,0,1)*np.clip(-v/2,0,1)*np.clip(1+(v+10)/90,0,1)
 gap=nd.gaussian_filter(gap,(.8,2.6));gap=np.where(gap<.04,0,gap);hole=gap>.05;z=z-gap*20
@@ -47,8 +48,8 @@ def roots(x,y,n,L,r,sd,a0=0.,a1=2*math.pi):                         # 木の根�
 LOGS=[]
 def fallen(x,y,an,L,r,sd,ms):                                       # 倒れた木：根元は土ごとめくれて、根が扇に開く
     c,sn=math.cos(an),math.sin(an);LOGS.append((x,y,an,L,r,sd,ms))
-fallen(84,1016,math.pi+.42,150,11.,31,.45);fallen(240,470,2.80,98,10.5,57,.9);fallen(192,1236,.30,110,10.,77,.5)
-for x,y in((20,640),(207,846),(12,1240)):roots(x,y,7,46,4.6,int(x*7+y))
+fallen(84,1016,math.pi+.42,150,11.,31,.45);fallen(244,850,2.80,98,10.5,57,.9);fallen(192,1236,.30,110,10.,77,.5)
+for x,y in((10,740),(207,960),(12,1240)):roots(x,y,7,46,4.6,int(x*7+y))
 TREES=[];g=np.random.RandomState(17)                                 # 左右の木：(x, 足元の y, 幹の太さ, 高さ, 葉の広がり)
 for sd_ in(-1,1):
     y=30.
@@ -60,6 +61,7 @@ for i in range(92):
     x=g.rand()*W-OX;y=g.rand()*H
     if -46<x<270:continue
     TREES.append((x,y,8+g.rand()*5,72+g.rand()*30,42+g.rand()*20))
+TREES=[(-900,y,r,h,c) if -70<x<300 and 480<y<(627 if x<112 else 582) else (x,y,r,h,c) for x,y,r,h,c in TREES]     # 大木のまわりを空ける
 for i,(x,y,r,h,c) in enumerate(TREES):
     if -60<x<284:roots(x,y,7,40+c*.5,r*.42,300+i*11)
 isw=(wood>z+.4)&~((gap>.4)&(wood<3));z2=np.where(isw,wood,z);z2=np.where(~isw&~hole,z2+nd.gaussian_filter(isw*1.,(4,3))*2.2,z2);isr&=~isw;z=z2
@@ -114,12 +116,18 @@ def snag(x,Y,r,h,sd):                                               # 途中で�
     q=np.random.RandomState(sd);x+=OX;T_.shade(im,x+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('snag',sd,r,h*HZ+8,0),x,Y);T_.foot(im,x,Y,r,q,1.)
 it=[];T_.OVER=np.zeros((HH,W),bool)                                 # 葉の屋根は strip_over.png にも書き出し、敵・自機・武器より手前に出す
 for x,y,an,L,r,sd,ms in LOGS:it.append((y+(min(0,math.sin(an)*L*GY*.5)),lambda Y,a=(x,y+min(0,math.sin(an)*L*GY*.5),y,math.atan2(math.sin(an)*GY,math.cos(an)),L*math.hypot(math.cos(an),math.sin(an)*GY),r,sd,ms):T_.log(im,a[0]+OX,Y-(a[1]-a[2]),a[3],a[4],a[5]*1.45,a[6],a[7],(1.09,1.08,1.))))
-for x,y,r,h in((20,640,10,30),(207,846,9,40),(12,1240,9,24)):it.append((y,lambda Y,a=(x,r,h):snag(a[0],Y,a[1],a[2],a[0])))
+for x,y,r,h in((10,740,10,30),(207,960,9,40),(12,1240,9,24)):it.append((y,lambda Y,a=(x,r,h):snag(a[0],Y,a[1],a[2],a[0])))
 for i,(x,y,r,h,c) in enumerate(TREES):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
+BIG=props.pic('day_fallen',(0,0,1,1),222);DAY=np.array([1.02,1.0,.92])
+def big(Y):                                                          # 根鉢の下は濃く、幹の下は低い影
+    for x,dy,rx,ry in((34,-6,40,13),(70,-20,34,9),(112,-30,40,9),(158,-42,40,8),(200,-52,26,7)):T_.shade(im,x+OX+3,Y+dy,rx,ry,.60)
+    T_.put(im,BIG,116+OX,Y,DAY)
+    for i,(x,dy) in enumerate(((8,0),(26,2),(48,0),(66,-12),(92,-22),(134,-32),(170,-42),(206,-50))):T_.foot(im,x+OX,Y+dy,2.6,np.random.RandomState(60+i),1.)
+it.append((576,big))
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(240):
     x,y=g.rand()*W-OX,g.rand()*H;x=int(np.clip(x,-206,430))
-    if ez(x,y)<4 or hole[int((y+M)/GY),x+OX] or isw[int((y+M)/GY),x+OX]:continue
+    if ez(x,y)<4 or hole[int((y+M)/GY),x+OX] or isw[int((y+M)/GY),x+OX] or -10<x<230 and 482<y<572:continue
     it.append((y,lambda Y,x=x,i=i:fern(x+OX,Y-ez(x,(Y-M)%H)*0-6,7+i%4,9+i%6,i)))
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+200],key=lambda q:q[0]):f(int(y))
 out=np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
