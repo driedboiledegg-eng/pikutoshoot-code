@@ -6,6 +6,7 @@ using System;
 //   Pose：ba＝鍬の傾き（0＝まっすぐ上、負＝後ろへ担ぐ、正＝前へ振り下ろす）、open＝海藻の跳ね
 public class FarmerFigure : LanternFigure
 {
+    public bool Hay;     // 浜でない面（畑・村・道）：海藻の代わりに、刈った麦わらの束を背負う
     public override float ShadowWidth => 46f;
     protected override double Stride => 7;
     static readonly Pose Calm = new Pose { hy = 20, lean = .46, nx = -6, fx = 7, ba = -.62, light = 1 };
@@ -14,7 +15,7 @@ public class FarmerFigure : LanternFigure
     {
         if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.ba = 1.7; return f; }
         Shot o = new Shot { yaw = .61, pose = Calm };
-        double hit = i.melee ? (i.sinceStrike < 5 ? .5 + i.sinceStrike : Math.Min(.49, i.sinceAim)) : i.bite;
+        double hit = i.melee ? (i.sinceStrike <= i.sinceAim ? .5 + i.sinceStrike : Math.Min(.49, i.sinceAim)) : i.bite;
         if (hit >= 0)   // 鍬を後ろへ振りかぶる → 止まる → 重さごと振り下ろす → 土に刺さったまま、ゆっくり起こす
         {
             Aim(i.want, out double yaw, out _); o.yaw = yaw;
@@ -41,13 +42,14 @@ public class FarmerFigure : LanternFigure
         // 背負った海藻の山
         P b = On(.92, 12, -1); double lift = p.open * 2.5;
         Rgb wet = new Rgb(50, 52, 34), shine = new Rgb(124, 122, 78), brown = new Rgb(88, 64, 38);
+        if (Hay) { wet = new Rgb(104, 84, 48); shine = new Rgb(206, 176, 104); brown = new Rgb(140, 108, 58); }
         Anchor(b); for (int i = 0; i <= 16; i++) { double a = Math.PI * 2 * i / 16, r = 1 + (Hash(i % 16, 51 + Kind) - .5) * .22; Add(b.x + Math.Cos(a) * 19.5 * r, b.y + lift + 3 + Math.Sin(a) * 15.5 * r, b.z); }
         Fill(wet, Look.Cloak);
         Tier(.05, 1.06, .56, .80, Straw.Mul(.80), 61 + Kind, 4);
         for (int i = 0; i < 34; i++)   // 山から垂れる、濡れた帯。ふちが光る
         {
             double a = -.35 + 3.75 * i / 33, h = Hash(i, 53 + Kind), L = 15 + h * 17; P q = new P(b.x + Math.Cos(a) * 17, b.y + lift + 3 + Math.Sin(a) * 12.5 * (.55 + .45 * Hash(i, 57)), b.z + 9), m = new P(q.x + Math.Cos(a) * 3.5 + sway * .25, q.y - L * .5 + p.open * 3, q.z + 2), e = new P(m.x + (Hash(i, 59) - .5) * 5 + sway * .55, Math.Max(1.5, m.y - L * .5), m.z);
-            Rgb k = i % 4 == 0 ? brown : i % 4 == 2 ? new Rgb(72, 76, 42) : wet.Mul(1.15); Limb(q, m, 1.9, 1.7, k); Limb(m, e, 1.6, .7, k); if (i % 2 == 0) Line(new P(q.x - .8, q.y, q.z + 1), new P(m.x - .8, m.y, m.z + 1), shine);
+            Rgb k = i % 4 == 0 ? brown : i % 4 == 2 ? Hay ? new Rgb(166, 136, 76) : new Rgb(72, 76, 42) : wet.Mul(1.15); Limb(q, m, 1.9, 1.7, k); Limb(m, e, 1.6, .7, k); if (i % 2 == 0) Line(new P(q.x - .8, q.y, q.z + 1), new P(m.x - .8, m.y, m.z + 1), shine);
         }
         // 前の蓑・背負い縄・低い頭
         Tier(.34, .96, .80, .52, Straw, 62 + Kind, 1);

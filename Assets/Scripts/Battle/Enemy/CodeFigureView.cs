@@ -57,15 +57,24 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 名もなき民・見回り兵：島（0 章・1 章）だけ「蓑と灯り」の姿。ほかの章の名もなき民は、その章で決めるまで前の絵
     static CodeFigure Islander(string name, int kind)
     {
-        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長") return null;
+        if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民") return null;
         int chapter = StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
-        string key = name + chapter + "_" + kind;
+        // 1 章の 1 日（docs/CHAPTER1_REWORK.md §2）：1〜8 面は明るいので灯りは消えている。9 面の日暮れからまた灯す
+        int stage = chapter == 1 ? StageNumber() : 0;
+        bool shore = stage == 1, day = chapter == 1 && stage <= 8;
+        string key = name + chapter + (shore ? "s" : day ? "d" : "n") + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
-        LanternFigure l = name == "名もなき民" ? new VillagerFigure() : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
-        l.Inland = chapter == 1; l.Kind = kind;
+        LanternFigure l = name == "名もなき民" ? new VillagerFigure { Fisher = shore } : name == "農民" ? new FarmerFigure { Hay = !shore } : name == "見回りの長" ? new WatchChiefFigure() : name == "見回り兵_弓" ? new WatchmanFigure() : (LanternFigure)new WatchSpearFigure();
+        l.Inland = chapter == 1; l.Dawn = day; l.Kind = kind;
         figures[key] = l;
         return l;
+    }
+    static int StageNumber()   // 「C1_Stage05_Data」の 5。分からない時は 1 章の昼の面として 2
+    {
+        StageData s = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;
+        int at = s != null ? s.name.IndexOf("Stage") : -1;
+        return at >= 0 && s.name.Length >= at + 7 && int.TryParse(s.name.Substring(at + 5, 2), out int n) ? n : 2;
     }
     static int nextKind;   // 1 体ずつの小さな差（0〜3 を順に）
 
