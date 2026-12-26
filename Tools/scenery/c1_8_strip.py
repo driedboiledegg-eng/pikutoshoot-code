@@ -14,14 +14,14 @@ import c1_6_props as G
 OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage08/';os.makedirs(OUT,exist_ok=True);START=368;T=2*math.pi/H;U=X-OX
 s.MOON=np.array([1.20,.94,.78]);s.AMB=np.array([.40,.37,.55])
 STEP=700                                                               # 村長の家の土台の前（割れ目はここで止まる）
-HOUSES=[(-64,1330,'h2',1,1),(264,1176,'ch',0,0),(-60,640,'cf',0,0),(286,470,'h2',0,1),(-58,330,'h1',0,0),(280,120,'h1',1,0)]   # (横, 手前の y, 絵, 何番目, 裏返すか)
+HOUSES=[(-64,1330,'h2',1,1),(212,1176,'ch',0,0),(0,512,'cf',0,0),(286,470,'h2',0,1),(-58,330,'h1',0,0),(280,120,'h1',1,0)]   # (横, 手前の y, 絵, 何番目, 裏返すか)
 # ── 石畳：ずらして並べた石を、いちばん近い中心で分ける（上下がつながる） ──
 q=np.random.RandomState(47);SX,SJ=25.,JH/round(JH/21.);nr,nc=round(JH/SJ),int(W/SX)+4
 P=np.array([((c_+.5*(r_%2)-1.5)*SX+(q.rand()-.5)*11,(r_+.5)*SJ+(q.rand()-.5)*8) for r_ in range(nr) for c_ in range(nc)]);n=len(P);PP=np.vstack([P,P-[0,JH],P+[0,JH]])
 wx,wj=X+(N(13,9,9,2)-.5)*5,(J-J0)+(N(29,9,9,2)-.5)*5;d_,i_=cKDTree(PP*[1,1.12]).query(np.c_[wx.ravel()%1e9,(wj*1.12).ravel()],k=2);gapd=(d_[:,1]-d_[:,0]).reshape(D,W);ID=(i_[:,0]%n).reshape(D,W)
 C=P[ID];dxs,djs=wx-C[...,0],((wj-C[...,1]+JH/2)%JH)-JH/2;rnd=q.rand(n,5)
 cy_=(P[:,1]*GY)%H;cu_=P[:,0]-OX
-WIDE=lambda y:44*np.exp(-((((y-660+H/2)%H)-H/2)/150.)**2)
+WIDE=lambda y:44*np.exp(-((((y-600+H/2)%H)-H/2)/150.)**2)
 edge=lambda u,y:np.abs(u-112)-(112+WIDE(y)+13*np.sin(y*T*3+np.sign(u-112))+9*np.sin(y*T*8+1))              # 0 より外は、敷石の無い草地
 lv=lambda u,y:((y-(STEP+(u-112)*.16+7*np.sin(u*.045))+H/2)%H)-H/2      # 段差の線。負＝奥（高い側）
 wd=lv(cu_,cy_);gone=(rnd[:,0]<.05)|(edge(cu_,cy_)+(rnd[:,1]-.5)*40>0);loose=np.clip((edge(cu_,cy_)+50)/50,0,1)
@@ -37,7 +37,7 @@ def crack(pts,w0,w1,sd):
         w=w0+(w1-w0)*f;x0,y0=int(x_+OX),int(y_/GY+J0)
         for k in(-JH,0,JH):
             if 5<x0<W-6 and 5<y0+k<D-6:Yg,Xg=np.mgrid[-5:6,-5:6];crk[y0+k-5:y0+k+6,x0-5:x0+6]=np.maximum(crk[y0+k-5:y0+k+6,x0-5:x0+6],np.clip(w-np.hypot(Xg,Yg),0,1.5)/1.5)
-crack([(236,1040),(178,985),(196,930),(120,862),(132,800),(74,742),(44,704)],4.6,1.3,1);crack([(120,862),(70,850),(30,872),(-30,858)],3.,1.,2);crack([(132,800),(190,772),(206,740)],2.6,.9,3)
+crack([(236,1040),(178,985),(196,930),(120,862),(132,800),(96,730),(100,650),(72,580),(66,536)],4.6,1.3,1);crack([(120,862),(70,850),(30,872),(-30,858)],3.,1.,2);crack([(132,800),(190,772),(206,740)],2.6,.9,3)
 z-=crk*7;hole=crk>.45
 # ── 影・光：物の影は、ほかの面と同じ柔らかい影（T_.shade）だけ ──
 sh=np.zeros((D,W))
@@ -92,10 +92,10 @@ def pic(n,box,wide,roof,fl=0,gain=1.):                                          
     if k not in ART:p=R+'ArtSource/raw/ch1/village_'+n+'.png';ART[k]=np.array(Image.open(p if os.path.exists(p) and not GD else R+'ArtSource/raw/ch1/pose/village_'+n+'_guide.png').convert('RGB')).astype(float)
     if n=='chapel' and ART[k].shape[0]==1254:ART[k][864:948,106:176]=(255,0,255)          # 掛け場所の最後の 1 つは、もう持ち出された
     return art(k,1,1,0,1,roof,fl,gain,box,wide)
-HP={('h1',0):('houses1',(0,0,.585,1),238),('h1',1):('houses1',(.59,0,1,1),170),('h2',0):('houses2',(0,0,.5,1),234),('h2',1):('houses2',(.503,0,1,1),204),('ch',0):('chapel',(0,0,1,1),263),('cf',0):('chief',(0,0,1,1),300)}
+HP={('h1',0):('houses1',(0,0,.585,1),238),('h1',1):('houses1',(.59,0,1,1),170),('h2',0):('houses2',(0,0,.5,1),234),('h2',1):('houses2',(.503,0,1,1),204),('ch',0):('chapel',(0,0,1,1),230),('cf',0):('chief',(0,0,1,1),240)}
 house=lambda k,i,fl:pic(*HP[k,i],.60,fl)
 PB=[((0,0,.31,.5),97),((.31,0,.665,.5),150),((.67,0,1,.5),118),((0,.5,.31,1),94),((.33,.5,.65,1),76),((.7,.5,1,1),36)];PR=lambda i,fl=0:pic('props',*PB[i],.0,fl,.76 if i==1 else 1.);WOODP,WASH,BARR,CART,CHOP,LAMPS=[PR(i) for i in range(6)];WOODP2,CHOP2,CART2=PR(0,1),PR(4,1),PR(3,1)
-QB=[((0,0,.333,.5),112),((.333,0,.667,.5),106),((.667,0,1,.5),84),((0,.5,.333,1),82),((.333,.5,.667,1),38),((.667,.5,1,1),50)];QR=lambda i,fl=0:pic('chief_props',*QB[i],.0,fl)
+QB=[((0,0,.36,.5),104),((.36,0,.66,.5),88),((.68,0,1,.5),80),((0,.5,.36,1),86),((.40,.5,.60,1),38),((.70,.5,1,1),46)];QR=lambda i,fl=0:pic('chief_props',*QB[i],.0,fl)
 TABLE,RACK,POSTS,CALL,FIRE,PILLAR=[QR(i) for i in range(6)];PILLAR2=QR(5,1)
 MK=lambda i,fl=0:art('props',3,3,i,7.84/1.22,0.,fl);BAR,BARO,BKT,CR0=[MK(i) for i in range(4)]
 def feet(x,Y,w,sd):                                                    # 足元：目地の草と、こぼれた砂
@@ -104,7 +104,7 @@ def feet(x,Y,w,sd):                                                    # 足元�
 def house_(x,Y,sp,sd):w=sp[1];T_.shade(im,x+OX+8,Y-46,w*.98,54,.52);T_.shade(im,x+OX+2,Y-34,w*.78,38,.62);T_.put(im,sp,x+OX,Y);feet(x,Y-6,w*.5,sd)
 for i,(x,y,k,j,fl) in enumerate(HOUSES):add(y+6,lambda Y,x=x,sp=house(k,j,fl),i=i:house_(x,Y,sp,i))
 def small(sp,x,y,rx=11,ry=5,sd=0):add(y%H,lambda Y,b=(11 if rx in(36,40,44) else 0):(T_.shade(im,x+OX+3,Y-b-ry*.45,rx,ry,.58),T_.shade(im,x+OX+2,Y-b-ry*.9,rx*.8,ry*.8,.62),T_.put(im,sp,x+OX,Y),feet(x,Y+2,rx*.6,int(x*7+y)) if rx<20 and int(x+y)%2 else None))
-for sp,x,y,rx in((BARR,10,1160,44),(BKT,64,1186,13),(LAMPS,172,1290,14),(CR0,48,1400,18),(PILLAR,14,918,18),(PILLAR2,214,900,18),(TABLE,16,826,46),(RACK,240,838,42),(BARO,190,866,14),(FIRE,184,668,13),(POSTS,246,650,34),(CALL,232,560,30),(LAMPS,52,455,14),(WOODP,216,320,40),(CART2,28,190,36),(CHOP,180,216,26),(BAR,170,30,14),(LAMPS,60,40,14)):small(sp,x,y,rx,8)
+for sp,x,y,rx in((BARR,14,1160,44),(BKT,64,1186,13),(LAMPS,190,1300,14),(CR0,48,1400,18),(PILLAR,22,918,18),(PILLAR2,206,900,18),(TABLE,22,816,46),(RACK,216,822,42),(BARO,176,868,14),(FIRE,184,566,13),(POSTS,208,662,34),(CALL,24,676,30),(WOODP,216,320,40),(CART2,28,190,36),(CHOP,180,216,26),(BAR,170,30,14),(LAMPS,60,40,14)):small(sp,x,y,rx,8)
 def dot(x,y,r,c_,sd):                                                 # 転がった実
     def f(Y):
         T_.shade(im,x+OX+1.5,Y+.5,r+1.5,r*.7+.6,.66)
@@ -133,8 +133,8 @@ for i in range(30):
     add(y,tr_)
 T_.OVER=np.zeros((HH,W),bool)
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+150],key=lambda q:q[0]):f(int(y))
-for x,y,r,k in((206,1172,110,.9),(243,1076,60,.7),(172,1288,56,.42),(172,1259,15,.7),(52,453,56,.42),(52,424,15,.7),(60,38,56,.42),(60,9,15,.7),   # 地面に落ちる灯り
- (42,654,150,1.25),(16,596,46,.8),(-92,590,60,.6),(14,914,50,.45),(14,874,16,.8),(214,896,50,.45),(214,856,16,.8),(184,664,60,.7),(184,636,18,.8),(-50,318,60,.5),(250,108,60,.5),(256,462,60,.5)):
+for x,y,r,k in((164,1174,100,.9),(193,1089,52,.7),(190,1298,56,.42),(190,1269,15,.7),(60,38,56,.42),(60,9,15,.7),   # 地面に落ちる灯り
+ (18,526,130,1.2),(22,478,38,.6),(-70,462,40,.5),(-28,466,30,.5),(22,914,44,.45),(22,850,18,.8),(206,896,44,.45),(206,832,18,.8),(184,562,56,.6),(-50,318,60,.5),(250,108,60,.5),(256,462,60,.5)):
     for q_ in(-1,0,1):
         if -120<y+M+q_*H<HH+120:lamp(x,y+M+q_*H,r,k)
 out=np.round(np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')

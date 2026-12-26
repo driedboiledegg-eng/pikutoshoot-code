@@ -14,7 +14,7 @@ import c1_6_props as G
 OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else R+'Assets/Resources/Scenery/C1_Stage07/';os.makedirs(OUT,exist_ok=True);START=368;T=2*math.pi/H;U=X-OX
 s.MOON=np.array([1.24,1.02,.80]);s.AMB=np.array([.38,.36,.49])
 STEP=930                                                               # 地震で持ち上がった段差（ここから奥が 1 段高い）
-HOUSES=[(-52,1345,'h1',0,0),(274,1165,'h1',1,0),(-54,900,'h2',0,0),(262,668,'ch',0,0),(-42,470,'h2',1,1),(276,262,'h2',1,0)]   # (横, 手前の y, 絵, 何番目, 裏返すか)
+HOUSES=[(-52,1345,'h1',0,0),(274,1165,'h1',1,0),(-54,900,'h2',0,0),(212,668,'ch',0,0),(-42,470,'h2',1,1),(276,262,'h2',1,0)]   # (横, 手前の y, 絵, 何番目, 裏返すか)
 # ── 石畳：ずらして並べた石を、いちばん近い中心で分ける（上下がつながる） ──
 q=np.random.RandomState(31);SX,SJ=25.,JH/round(JH/21.);nr,nc=round(JH/SJ),int(W/SX)+4
 P=np.array([((c_+.5*(r_%2)-1.5)*SX+(q.rand()-.5)*11,(r_+.5)*SJ+(q.rand()-.5)*8) for r_ in range(nr) for c_ in range(nc)]);n=len(P);PP=np.vstack([P,P-[0,JH],P+[0,JH]])
@@ -88,7 +88,7 @@ def pic(n,box,wide,roof,fl=0,gain=1.):                                          
     k='v:'+n
     if k not in ART:p=R+'ArtSource/raw/ch1/village_'+n+'.png';ART[k]=np.array(Image.open(p if os.path.exists(p) and not GD else R+'ArtSource/raw/ch1/pose/village_'+n+'_guide.png').convert('RGB')).astype(float)
     return art(k,1,1,0,1,roof,fl,gain,box,wide)
-HP={('h1',0):('houses1',(0,0,.585,1),238),('h1',1):('houses1',(.59,0,1,1),170),('h2',0):('houses2',(0,0,.5,1),234),('h2',1):('houses2',(.503,0,1,1),204),('ch',0):('chapel',(0,0,1,1),263)}
+HP={('h1',0):('houses1',(0,0,.585,1),238),('h1',1):('houses1',(.59,0,1,1),170),('h2',0):('houses2',(0,0,.5,1),234),('h2',1):('houses2',(.503,0,1,1),204),('ch',0):('chapel',(0,0,1,1),230)}
 house=lambda k,i,fl:pic(*HP[k,i],.60,fl)
 PB=[((0,0,.31,.5),97),((.31,0,.665,.5),150),((.67,0,1,.5),118),((0,.5,.31,1),94),((.33,.5,.65,1),76),((.7,.5,1,1),36)];PR=lambda i,fl=0:pic('props',*PB[i],.0,fl,.76 if i==1 else 1.);WOODP,WASH,BARR,CART,CHOP,LAMPS=[PR(i) for i in range(6)];WOODP2,CHOP2,CART2=PR(0,1),PR(4,1),PR(3,1)
 MK=lambda i,fl=0:art('props',3,3,i,7.84/1.22,0.,fl);BAR,BARO,BKT,CR0=[MK(i) for i in range(4)]
@@ -127,8 +127,8 @@ for i in range(30):
     add(y,tr_)
 T_.OVER=np.zeros((HH,W),bool)
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+150],key=lambda q:q[0]):f(int(y))
-for x,y,r,k in((-8,1338,80,.7),(244,1160,80,.7),(-6,892,80,.7),(200,664,135,1.),(164,450,56,.42),(62,328,56,.42),(60,1008,56,.42),(164,421,15,.7),(62,299,15,.7),(60,979,15,.7),(256,250,70,.6),(-20,458,70,.6),   # 地面に落ちる灯り
- (-15,1293,26,.8),(247,1124,26,.8),(-9,854,26,.8),(241,568,60,.7),(149,609,26,.8),(259,216,22,.7),(-25,424,22,.7)):
+for x,y,r,k in((-8,1338,80,.7),(244,1160,80,.7),(-6,892,80,.7),(164,666,120,1.),(164,450,56,.42),(62,328,56,.42),(60,1008,56,.42),(164,421,15,.7),(62,299,15,.7),(60,979,15,.7),(256,250,70,.6),(-20,458,70,.6),   # 地面に落ちる灯り
+ (-15,1293,26,.8),(247,1124,26,.8),(-9,854,26,.8),(193,581,52,.7),(113,617,24,.8),(259,216,22,.7),(-25,424,22,.7)):
     for q_ in(-1,0,1):
         if -120<y+M+q_*H<HH+120:lamp(x,y+M+q_*H,r,k)
 out=np.round(np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
