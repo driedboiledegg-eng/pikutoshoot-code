@@ -60,6 +60,7 @@ public abstract class CodeFigure
         public double trick, sinceTrick;                // 化かし：構えの進み（0〜1）・発動してからの秒
         public double caw, sinceCaw;                    // 黒羽の群れ：鳴く構えの進み（0〜1）・放ってからの秒
         public double charge;                           // 幻猪の突進：地面をかく構えの進み（0〜1）
+        public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
