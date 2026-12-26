@@ -37,6 +37,22 @@ public class HeronFigure : BrushFigure
     }
 
 
+    // 登場（3.4 秒）：霧の中でうずくまる → 首をもたげる → 沈む → 外套が一気に開いて弓が現れる（1.85 秒が決め）→ ゆっくり下ろす
+    public const double EnterOpen = 1.8, EnterClimax = 1.85, EnterLength = 3.4;
+    static readonly Pose Hunched = With(Stand, p => { p.hy = 27; p.lean = .5; p.head = .5; return p; });
+    static readonly Pose Raised = With(Stand, p => { p.hy = 41; p.lean = -.02; p.head = -.3; return p; });
+    static readonly Pose Gather = With(Stand, p => { p.hy = 31; p.lean = .34; p.head = .2; return p; });
+    static readonly Pose Spread = With(Aim0, p => { p.hy = 40; p.lean = -.14; p.head = -.12; p.bx = 30; p.by = 13; p.dx = -23; p.dy = 11; p.ba = .12; p.light = 1; return p; });
+    static Shot Enter(double t)
+    {
+        Shot o = new Shot { yaw = .61, pose = Hunched, speed = Slow };
+        if (t < .8) return o;
+        if (t < 1.6) { o.pose = Raised; o.speed = 6; return o; }
+        if (t < EnterOpen) { o.pose = Gather; o.speed = Quick; return o; }
+        if (t < 2.65) { o.pose = Spread; o.release = t < 2.1 ? 1 : 0; o.sway = t < 1.95 ? 6 : t < 2.2 ? 2 : 0; o.speed = t < 2 ? Snap : Slow; return o; }
+        o.pose = Stand; o.speed = 7; return o;
+    }
+
     static readonly Pose Touch = With(Plant, p => { p.lean = .34; p.head = .12; p.bx = 22; p.by = -14; p.dx = 4; p.dy = -20; p.ba = -.62; p.open = .34; p.hy = 34; return p; });
     static readonly Pose Sweep = With(Touch, p => { p.bx = 25; p.by = -8; p.ba = -1; p.lean = .2; return p; });
 
@@ -58,6 +74,7 @@ public class HeronFigure : BrushFigure
             if (i.dead >= 1.6) o.pose.drop = 1;
             return o;
         }
+        if (i.entering) return Enter(i.enter);
         if (i.leap) { o.pose = Air; o.sway = 3; o.speed = Quick; return o; }
         if (i.volley)   // 矢雨：弓の先で水面をなでる → 掲げて引く（節が 1 つずつ灯る）→ 放つ
         {

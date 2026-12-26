@@ -55,6 +55,7 @@ public abstract class CodeFigure
         public bool leap, kneel;                        // 跳んでいる・片膝
         public bool volley, volleyFired; public double volleyWind, sinceVolley;   // 矢雨
         public bool melee; public double sinceStrike;   // 近接の攻撃の最中・一撃が当たる瞬間からの秒
+        public bool entering; public double enter;      // ボスの登場の芝居の最中か・始まってからの秒
         public double puff, sincePuff;                  // ほおをふくらませるスキル：ふくらみ（0〜1）・吐いてからの秒
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
