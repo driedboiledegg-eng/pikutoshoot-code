@@ -9,7 +9,7 @@ using UnityEngine;
 //     first.png  … あれば、始まりの 1 枚だけこれを使う（0 章 1 面の封印の紋様のように、くり返すと困る物。上下は strip とつながる）
 //     last.png   … あれば、最後の波で着く終わりの 1 枚（0 章 3 面の昔の岸）。StageScrollManager が、始まりの高さまで早送りして止める
 //     home の行  … ホームの背景にした時に、自機が立つ高さ（絵の下から。layout.txt の中）
-//     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、
+//     layout.txt … strip の大きさと始まりの高さ、揺れる物（葦・舟）の場所、光と霧の色（light／fog 赤 緑 青 強さ）、流れない水（still）、波の寄せる海（sea）、
 //                  どの面にも重ねている色の板（シーンの DepthOverlay：奥は暗い青・手前は茶）を使わない（nodepth）
 //   絵は 2 枚を交互に送るだけ。水と光は StageScenery.shader が動かす
 //   色と霧は絵の側で仕上げてあるので、背景の落ち着き（BackgroundCalm）は重ねない
@@ -114,6 +114,7 @@ public class StageScenery : MonoBehaviour
                 if (depth != null) depth.SetActive(false);
                 continue;
             }
+            if (w[0] == "sea") { water.SetFloat("_Still", 2f); continue; }   // 海：波が岸へ寄せる
             if (w[0] == "still") { water.SetFloat("_Still", 1f); continue; }
             if ((w[0] == "light" || w[0] == "fog") && w.Length >= 5)
             {
