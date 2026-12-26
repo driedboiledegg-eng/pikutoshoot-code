@@ -533,3 +533,40 @@ Bark and earth: dark grey-brown. Moss and fern: dark green with cool shadows, pa
 Clear light and shadow in 5 or 6 flat tones for each material. Dim, greenish light from the top-left, deep blue-green shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, no people, no living animals, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章 12 面「獣のねぐら」（2026-12-26）
+案は `CHAPTER1_REWORK.md` §23。下絵＝`Tools/scenery/c1_12_guides.py`。地面・立っている木・茂み・草・這う根・光る目はコード。まず①を作る。骨は全部、獣の骨（人の骨は×）。洞窟の中に目や獣を描かない（目はコードで光らせる）。
+
+## 1 章 12 面「獣のねぐら」①古い木の根が抱えこんだ岩の洞窟と、積み上がった骨の山（2×1）
+見る所：①洞窟の口が真っ暗で、中に目や獣が描かれていないか　②太い根が岩をつかんでいて、置いただけに見えないか　③岩がつるつるでなく、ひび・苔が描かれているか　④骨の山が、岩に骨を貼った形でなく、骨だけで積み上がっているか　⑤人の頭の骨が無いか
+見本：ArtSource/raw/ch1/pose/lair_big_guide.png, ArtSource/raw/ch1/pose/lair_ref.png
+→ `ArtSource/raw/ch1/lair_big.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image, two equal halves: one object in the left half, one object in the right half. They do not touch each other or the center line, with a wide magenta gap between them.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, DIRECTION and CAMERA of both objects. Trace each one exactly and never turn it to a front view or a side view. The smooth plain balls, the ring bulges and the thin dark seams are only placeholders. IMAGE 2 shows finished art of the same forest and the forest floor where these objects will stand. Match its hand-painted brushwork, rock, bark, moss, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a clearing at the very heart of a huge ancient forest at night, the lair of great beasts. A lonely child who can talk to animals lives here with them. The mood is eerie, cold and sad, not gory.
+Left: the mouth of a beast's cave. Huge old boulders lean on each other, and the thick gnarled roots of an ancient tree grip them from above like long fingers and run down into the ground on both sides. Two thinner roots hang down over the opening. The wide low opening is completely black and empty. Rock and roots close tightly around it: no magenta gap may show between the opening and the rocks. The rock is cold grey, rough, cracked and layered, with chipped edges, damp dark streaks and patches of thick dark moss on top. In front of the opening lie a few old bones and two weathered animal skulls, one with horns.
+Right: a big heap of old animal bones piled up over many years: long leg bones, ribs, shoulder blades, jaws and spines lying in every direction, large ones and small ones, tightly interlocked with black gaps between them. Four long curved ribs rise out of it on the right. Several animal skulls of different sizes lie in the heap: a horned bull skull, a wolf skull, a boar skull. The whole heap is made of bones only, there is no rock inside. Dark moss and dead leaves have gathered between the lowest bones.
+Bone: weathered ivory-grey, darker and brownish near the ground, dry and clean.
+Clear light and shadow in 5 or 6 flat tones for each material. Dim, cold moonlight from the top-left, deep blue shadows, crisp square pixels of one single size, as if the cave were about 225 pixels wide and the heap about 130 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no eyes in the dark, no human bones, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
+
+## 1 章 12 面「獣のねぐら」②ねぐらの物 6 種（3×2）
+見る所：①獣の頭の骨が枝に結ばれ、細い骨がひもで吊られているか　②寝床の中に、くしゃっとした毛布が 1 枚見えるか　③折れた枝のからまりの、まん中が押し分けられているか　④隠れ場所が、子どもが作ったように粗く小さいか（中は空）　⑤6 つのドットの細かさがそろっているか
+見本：ArtSource/raw/ch1/pose/lair_props_guide.png, ArtSource/raw/ch1/pose/lair_ref.png
+→ `ArtSource/raw/ch1/lair_props.png`
+```
+Pixel art game scenery sprite sheet on a flat magenta (#FF00FF) background, horizontal image: a grid of 3 columns and 2 rows of equal cells. One object per cell, nothing touching or crossing the cell edges, wide magenta gaps between objects.
+IMAGE 1 is a sheet of plain 3D block models. It defines the exact position, size, shape, direction and CAMERA of every object. Trace it cell by cell. The smooth plain surfaces, balls and tubes are only placeholders. IMAGE 2 shows finished art of the same forest and the forest floor where these objects will stand. Match its hand-painted brushwork, rock, bark, moss, colors, light, pixel size and amount of detail exactly. Do not copy its objects.
+Camera: orthographic, looking down from above at a steep angle, no perspective: all vertical edges are vertical and parallel, and parallel edges stay parallel. The upper side of every object is clearly visible.
+Style: a richly detailed 2D illustration painted by hand in pixels, that gives a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render: no smooth gradients, no plastic or clay surfaces, no perfectly straight machine edges.
+Story: a clearing at the very heart of a huge ancient forest at night, the lair of great beasts. A lonely child who can talk to animals lives here with them. The mood is eerie, cold and sad, not gory.
+Row 1: a crooked dead branch standing upright in a small ring of stones as a border mark of the beasts' land, a horned animal skull tied to its top with old rope, and thin bones hanging on strings from its side twigs; a large round nest of dry straw, dead grass and leaves where a beast sleeps, pressed flat in the middle, with one small crumpled old cream-colored blanket lying inside; a small low heap of old animal bones with one animal skull, made of bones only, no rock inside.
+Row 2: a thick tangle of dry broken branches that blocks the way, but the middle has just been pushed apart by someone who forced a way through: the snapped ends there show pale fresh wood; a small rough shelter built by a child from sticks leaned against a cross branch and covered with leafy twigs and moss, low, crooked, with a dark empty opening at the front and one small cloth bundle beside it; a low flat boulder that beasts use to sharpen their claws, its top and front covered with many deep parallel pale scratch marks, moss at the back.
+Wood: dark grey-brown. Straw: dull greyish tan. Moss and leaves: dark green with cool shadows, painted as clear leaf shapes, not as noise. Rock: cold grey, rough and cracked. Bone: weathered ivory-grey.
+Clear light and shadow in 5 or 6 flat tones for each material. Dim, cold moonlight from the top-left, deep blue shadows, crisp square pixels of one single size, as if each cell were about 90 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
+NOT cute, not a toy, no people, no living animals, no eyes in the dark, no human bones, no blood, no flesh, no letters, no emblem, no cross, no red, no gold, no glow, no smoke, no fire, no sparkles, no flowers, no text, no numbers, no ground, no grass around the objects, no shadow on the ground, no pink or magenta tint on the objects.
+```
