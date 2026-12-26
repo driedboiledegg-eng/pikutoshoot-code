@@ -27,8 +27,8 @@ wd=lv(cu_,cy_);gone=(rnd[:,0]<.05)|(edge(cu_,cy_)+(rnd[:,1]-.5)*40>0)|((np.abs(w
 cov=ss((N(13,60,70,3,4.)+(N(41,12,12,2)-.5)*.35-.50)*7);st=~gone[ID];half=np.clip((gapd-(1.3+loose[ID]*2.+cov*1.3))/1.6,0,1);stone=st&(half>.0)      # cov＝土をかぶって、石がまばらに見える所
 quiet=np.exp(-((U-112)/84)**4)
 # ── 高さ：石は少し丸く、1 枚ずつ傾く。井戸の周りは丸ごと 1 段沈む ──
-LV=lv(U,SY)+(N(41,10,10,2)-.5)*9;up=ss(-LV/3.5)*np.clip(1-(-LV-60)/260,0,1)
-z=(N(5,60,60,2,7.)-.5)*5+np.where(st,ss(half)*.7,(N(41,8,8,2)-.5)*1.4);z+=up*13
+LV=lv(U,SY)+(N(41,14,14,2)-.5)*10;up=(LV<0)*1.*np.clip(1-(-LV-60)/260,0,1)
+z=(N(5,60,60,2,7.)-.5)*5+np.where(st,ss(half)*.7,(N(41,8,8,2)-.5)*1.4);z=nd.gaussian_filter(z,.4)+up*15
 crk=np.zeros((D,W))                                                    # 段差から走る割れ目
 for x0,a0,l0,sd in((60,-1.9,95,1),(168,-1.2,80,2),(120,1.9,70,3)):
     t=np.arange(0,l0,1.);a=a0+np.cumsum((np.random.RandomState(sd).rand(len(t))-.5)*.34);px=x0+OX+np.cumsum(np.cos(a));pj=(STEP/GY)+J0+np.cumsum(np.sin(a))
@@ -56,14 +56,19 @@ soil=(100+big*20+f1*26+f2*18)[...,None]*np.array([1.09,.90,.70]);col=np.where(st
 wear=ss((N(13,34,44,3,9.)-.52)*5)*(1-quiet*.4);k_=(wear*.10+cov*.20)[...,None];col=col*(1-k_)+soil*1.16*k_                                                       # 踏まれて土をかぶった石
 E_=edge(U,SY);gm=np.clip((N(13,20,24,3,8.)-.5)*1.5+.10+np.clip((E_-58)/30+.4,0,1)*.70,0,.92);gm=np.where(stone,gm*np.clip((N(5,14,16,2,4.)-.70)*5,0,.5)*(1-quiet),gm*(1-.55*quiet)*np.where(st,.62,1.));gm=np.where(hole|(np.abs(LV)<5),0,gm)
 gc=np.stack([104+f1*30+big*24,112+f1*34+big*24,58+f1*20+big*10],-1);col=col*(1-gm[...,None]*.85)+gc*gm[...,None]*.85
-rim=np.clip(1-np.abs(LV-2)/7,0,1)*(.55+.6*(N(41,9,9,2,3.)-.5));col=col*(1-.62*np.clip(rim,0,1))[...,None]            # 段差の面は土の影
+rim=np.clip(1-np.abs(LV-4)/6,0,1)*(LV>0)*(.55+.6*(N(41,9,9,2,3.)-.5));col=col*(1-.62*np.clip(rim,0,1))[...,None]            # 段差の面は土の影
 col=np.where(hole[...,None],np.array([62,52,44.]),col)
 lit=(.20+.80*dif)*(1-sh*.60)-occ;lit*=(1-band*.24)*(1-np.clip((np.abs(U-112)-150)/160,0,1)*.24);lit=np.clip(lit,0,1)
 top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,gm,lit]);top[...,:3]=land.flat(top[...,:3],7.,3,hole|stone)
-im=np.zeros((H+M*2+140,W,6));xs=np.arange(W);sy=SY-z*HZ+M+60
+im=np.zeros((H+M*2+140,W,6));nt=nd.gaussian_filter(np.random.RandomState(4).rand(im.shape[0]%H+H,W),(1.1,1.8),mode='wrap');nt=(nt-nt.min())/(nt.max()-nt.min())
+xs=np.arange(W);sy=SY-z*HZ+M+60
 for j in range(D-1):
     a=np.round(sy[j]).astype(int);n_=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
-    for q_ in range(int(n_.max())):yy=a+q_;ok=(q_<n_)&(yy>=0)&(yy<im.shape[0]);im[yy[ok],xs[ok]]=top[j][ok]
+    for q_ in range(int(n_.max())):
+        yy=a+q_;ok=(q_<n_)&(yy>=0)&(yy<im.shape[0]);im[yy[ok],xs[ok]]=top[j][ok]
+        cl=ok&(n_>4)&(q_>0)                                             # 段差の面：崩れた土に小石がまじる（上の色を縦に引き伸ばさない）
+        if cl.any():
+            v_=nt[(yy[cl]-60-M)%H,xs[cl]];f_=q_/n_[cl];g_=np.where(v_>.62,118.,64+44*v_)*(1.-.42*f_);im[yy[cl],xs[cl],:3]=np.round(g_/9)[:,None]*9*np.where(v_[:,None]>.62,np.array([.98,.93,.84]),np.array([1.05,.82,.62]))
 im=im[60:60+H+M*2];HH=im.shape[0];hs=im[...,3]>.5;gg=im[...,4];lt=im[...,5];im=im[...,:3].copy();YY,XX=np.mgrid[0:HH,0:W]
 land.blades(im,gg,lt,hs,[(1,120000,lambda g,c:(g>.15)*g*(.25+.75*c)*.80,2,4),(2,60000,lambda g,c:(g>.66)*(.25+c*c)*.7,5,8)],(68,78,42),(134,122,64))
 T_.SUN=np.array([1.10,1.00,.86])*(1-np.clip((np.abs(XX-OX-112)-150)/160,0,1)*.22)[...,None]
@@ -71,29 +76,29 @@ T_.SUN=np.array([1.10,1.00,.86])*(1-np.clip((np.abs(XX-OX-112)-150)/160,0,1)*.22
 it=[];add=lambda y,f:it.append((y,f));OV=[]
 # 開発者が生成した絵（ArtSource/raw/ch1/market_*.png）を、下絵と同じ比で 32 ドットにする。per＝絵の何ドットが 1 ドットか、roof＝上から何割が頭の上に来るか
 RAW=R+'ArtSource/raw/ch1/market_';ART={}
-def art(f,cols,rows,i,per,roof=0.,flip=0,gain=1.):
+def art(f,cols,rows,i,per,roof=0.,flip=0,gain=1.,box=None,wide=0):     # box＝絵の中の切り出す所（0〜1）、wide＝出来上がりの横幅（ドット）
     if f not in ART:ART[f]=np.array(Image.open(RAW+f+'.png').convert('RGB')).astype(float)
-    a=ART[f];h,w=a.shape[0]//rows,a.shape[1]//cols;a=a[i//cols*h:(i//cols+1)*h,i%cols*w:(i%cols+1)*w];mg=np.minimum(a[...,0],a[...,2])-a[...,1];al=np.where(mg>60,0.,1.)
-    al=al*(nd.uniform_filter(al,5)>.3);ys,xs_=np.where(al>0);y0,y1,x0,x1=ys.min(),ys.max()+1,xs_.min(),xs_.max()+1;a,al=a[y0:y1,x0:x1],al[y0:y1,x0:x1];tw,th=round((x1-x0)/per),round((y1-y0)/per)
+    a=ART[f];h,w=a.shape[0]//rows,a.shape[1]//cols;a=a[i//cols*h:(i//cols+1)*h,i%cols*w:(i%cols+1)*w] if box is None else a[int(box[1]*a.shape[0]):int(box[3]*a.shape[0]),int(box[0]*a.shape[1]):int(box[2]*a.shape[1])];mg=np.minimum(a[...,0],a[...,2])-a[...,1];al=np.where(mg>60,0.,1.)
+    al=al*(nd.uniform_filter(al,5)>.3);ys,xs_=np.where(al>0);y0,y1,x0,x1=ys.min(),ys.max()+1,xs_.min(),xs_.max()+1;a,al=a[y0:y1,x0:x1],al[y0:y1,x0:x1];per=(x1-x0)/wide if wide else per;tw,th=round((x1-x0)/per),round((y1-y0)/per)
     q=lambda m:np.array(Image.fromarray(m.astype('float32')).resize((tw,th),Image.BOX));A=q(al);C_=np.dstack([q(a[...,c]*al)/np.maximum(A,1e-3) for c in range(3)])
     C_=np.array(Image.fromarray(np.clip(C_,0,255).astype('uint8')).filter(ImageFilter.UnsharpMask(1,45,2))).astype(float);mg=np.minimum(C_[...,0],C_[...,2])-C_[...,1];C_[...,2]-=np.maximum(mg-4,0)*.9;C_[...,0]-=np.maximum(mg-14,0)*.5
     L=(C_@L3)[...,None];o=np.dstack([(L+(C_-L)*.86)*gain,(A>.5)*255.]);o=o[:,::-1].copy() if flip else o;T_.CROWN[id(o)]=(o[...,3]>0)&(np.arange(th)[:,None]<th*roof);return o,tw/2,th-1
 GD=os.environ.get('GUIDE');GD=os.environ.get('GUIDE')
-def pic(n,cols,rows,i,per,roof,fl=0,gain=1.):                         # 絵が無ければ下絵を仮に使う
+def pic(n,box,wide,roof,fl=0,gain=1.):                                          # 絵が無ければ下絵を仮に使う
     k='v:'+n
     if k not in ART:p=R+'ArtSource/raw/ch1/village_'+n+'.png';ART[k]=np.array(Image.open(p if os.path.exists(p) and not GD else R+'ArtSource/raw/ch1/pose/village_'+n+'_guide.png').convert('RGB')).astype(float)
-    return art(k,cols,rows,i,per*ART[k].shape[1]/{1:1024}.get(cols,1536),roof,fl,gain)
-BIG=dict(h1=1.26,h2=1.26,ch=1.40);HP=dict(h1=('houses1',2,1),h2=('houses2',2,1),ch=('chapel',1,1));PER=dict(h1=3.92,h2=3.92,ch=4.5)
-def house(k,i,fl):return pic(*HP[k],i,PER[k]/BIG[k],.62,fl)
-PR=lambda i,fl=0:pic('props',3,2,i,4.32/1.2,.0,fl);WOODP,WASH,BARR,CART,CHOP,LAMPS=[PR(i) for i in range(6)];WOODP2,CHOP2,CART2=PR(0,1),PR(4,1),PR(3,1)
+    return art(k,1,1,0,1,roof,fl,gain,box,wide)
+HP={('h1',0):('houses1',(0,0,.585,1),238),('h1',1):('houses1',(.59,0,1,1),170),('h2',0):('houses2',(0,0,.5,1),234),('h2',1):('houses2',(.503,0,1,1),204),('ch',0):('chapel',(0,0,1,1),263)}
+house=lambda k,i,fl:pic(*HP[k,i],.60,fl)
+PB=[((0,0,.31,.5),97),((.31,0,.665,.5),150),((.67,0,1,.5),118),((0,.5,.31,1),94),((.33,.5,.65,1),76),((.7,.5,1,1),36)];PR=lambda i,fl=0:pic('props',*PB[i],.0,fl,.76 if i==1 else 1.);WOODP,WASH,BARR,CART,CHOP,LAMPS=[PR(i) for i in range(6)];WOODP2,CHOP2,CART2=PR(0,1),PR(4,1),PR(3,1)
 MK=lambda i,fl=0:art('props',3,3,i,7.84/1.22,0.,fl);BAR,BARO,BKT,CR0=[MK(i) for i in range(4)]
 def feet(x,Y,w,sd):                                                    # 足元：目地の草と、こぼれた砂
     q=np.random.RandomState(sd)
     for a in(-w,-w*.35,w*.4,w):T_.foot(im,x+OX+a+(q.rand()-.5)*6,Y+q.rand()*2,2.6,q,1.)
 def house_(x,Y,sp,sd):w=sp[1];T_.shade(im,x+OX+8,Y-46,w*.98,54,.52);T_.shade(im,x+OX+2,Y-34,w*.78,38,.62);T_.put(im,sp,x+OX,Y);feet(x,Y-6,w*.5,sd)
 for i,(x,y,k,j,fl) in enumerate(HOUSES):add(y+6,lambda Y,x=x,sp=house(k,j,fl),i=i:house_(x,Y,sp,i))
-def small(sp,x,y,rx=11,ry=5,sd=0):add(y%H,lambda Y:(T_.shade(im,x+OX+3,Y-ry*.45,rx,ry,.58),T_.shade(im,x+OX+2,Y-ry*.9,rx*.8,ry*.8,.62),T_.put(im,sp,x+OX,Y),feet(x,Y+2,rx*.6,int(x*7+y)) if rx<20 and int(x+y)%2 else None))
-for sp,x,y,rx in((WOODP,196,1290,40),(CHOP,58,1262,26),(WOODP2,8,1090,40),(CR0,72,1388,18),(WASH,20,706,60),(BKT,60,742,13),(BARO,172,886,14),(WASH,226,850,60),(BARR,28,560,44),(LAMPS,164,452,14),(LAMPS,62,330,14),(CART,196,416,36),(BARR,196,120,44),(CART2,20,190,36),(LAMPS,60,1010,14),(BAR,166,290,14),(WOODP,4,40,40),(CHOP2,64,70,26)):small(sp,x,y,rx,8)
+def small(sp,x,y,rx=11,ry=5,sd=0):add(y%H,lambda Y,b=(11 if rx in(36,40,44) else 0):(T_.shade(im,x+OX+3,Y-b-ry*.45,rx,ry,.58),T_.shade(im,x+OX+2,Y-b-ry*.9,rx*.8,ry*.8,.62),T_.put(im,sp,x+OX,Y),feet(x,Y+2,rx*.6,int(x*7+y)) if rx<20 and int(x+y)%2 else None))
+for sp,x,y,rx in((WOODP,196,1290,40),(CHOP,58,1262,26),(WOODP2,8,1090,40),(CR0,72,1388,18),(WASH,20,706,60),(BKT,60,742,13),(BARO,172,886,14),(WASH,226,850,60),(BARR,14,556,44),(LAMPS,164,452,14),(LAMPS,62,330,14),(CART,196,416,36),(BARR,196,120,44),(CART2,20,190,36),(LAMPS,60,1010,14),(BAR,166,290,14),(WOODP,4,40,40),(CHOP2,64,70,26)):small(sp,x,y,rx,8)
 def dot(x,y,r,c_,sd):                                                 # 転がった実
     def f(Y):
         T_.shade(im,x+OX+1.5,Y+.5,r+1.5,r*.7+.6,.66)
@@ -122,7 +127,8 @@ for i in range(30):
     add(y,tr_)
 T_.OVER=np.zeros((HH,W),bool)
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+150],key=lambda q:q[0]):f(int(y))
-for x,y,r,k in((-20,1335,76,.6),(238,1150,76,.6),(-10,885,76,.6),(204,650,130,1.),(164,438,48,.7),(62,316,48,.7),(60,996,48,.7),(226,245,64,.5)):
+for x,y,r,k in((-8,1338,80,.7),(244,1160,80,.7),(-6,892,80,.7),(200,664,135,1.),(164,450,56,.42),(62,328,56,.42),(60,1008,56,.42),(164,421,15,.7),(62,299,15,.7),(60,979,15,.7),(256,250,70,.6),(-20,458,70,.6),   # 地面に落ちる灯り
+ (-15,1293,26,.8),(247,1124,26,.8),(-9,854,26,.8),(241,568,60,.7),(149,609,26,.8),(259,216,22,.7),(-25,424,22,.7)):
     for q_ in(-1,0,1):
         if -120<y+M+q_*H<HH+120:lamp(x,y+M+q_*H,r,k)
 out=np.round(np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
