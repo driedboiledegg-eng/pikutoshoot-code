@@ -69,6 +69,7 @@ public abstract class CodeFigure
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
         public double rally, sinceRally, pray, sincePray;   // 村長の号令・聖職者の祈りの灯：構えの進み（0〜1。していない間は 0）・放ってからの秒
+        public double flute, sinceFlute, burst, sinceBurst; public bool demon;   // 獣使いの笛・半魔の目覚め：構えの進み（0〜1。していない間は 0）・放ってからの秒・目覚めた後
         public double kin; public bool widowed;         // 村長：妻の祈りの明るさ（0〜1）・妻が先に倒れたか
         public int strikes;                             // 近接の攻撃：この攻撃で当てた数（三連の何太刀目か）
         public double dead;                             // 倒れてからの秒（生きている間は -1）

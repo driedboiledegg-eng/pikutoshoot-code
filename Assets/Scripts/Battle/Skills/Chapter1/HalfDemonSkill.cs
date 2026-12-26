@@ -235,7 +235,7 @@ public class HalfDemonSkill : AutoSkillBase
         SkillFx.Burst(pos, 0.5f, 4f, color, 0.6f);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 50, 6f, 1f, 0.22f, -0.4f);
         CameraShake.Shake(0.2f, 0.4f);
-        StartCoroutine(EnemyHorns(self));
+        CodeFigureView drawn = CodeFigureView.For(self); if (drawn != null) drawn.Waken(); else StartCoroutine(EnemyHorns(self));   // コードで描く獣使いは、描いた 1 本の角が伸びる
     }
 
     IEnumerator HitStop(float realSeconds)

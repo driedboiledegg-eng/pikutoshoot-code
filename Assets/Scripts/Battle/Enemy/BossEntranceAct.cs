@@ -1072,6 +1072,8 @@ public class BossEntranceAct : MonoBehaviour
         Bounds b = parts.BodyBounds;
         float px = 1f / 16f;
         Vector3 mouth = new Vector3(b.center.x, b.center.y + b.extents.y * 0.45f, 0f);
+        gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描く獣使い：描いた体が招いて、笛を吹く（TamerFigure.Enter）。音の輪は笛の先から
+        if (gate != null) { gate.enterAt = t; mouth = gate.Muzzle; }
         parts.actWeapon = false;
         parts.actHands = t < 2.1f;
         if (t < 0.9f)
@@ -1668,7 +1670,7 @@ public class BossEntranceAct : MonoBehaviour
         bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
         wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
         if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.25f; lift = 1.3f; }
-        if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; }   // 門番：背が高いので角の先まで入れる
+        if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer || e.profile.entranceAct == BossEntranceActKind.BeastCall) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; }   // 門番：背が高いので角の先まで入れる
     }
     void MistEnter(float at)
     {

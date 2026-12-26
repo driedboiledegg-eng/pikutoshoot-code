@@ -436,6 +436,7 @@ public class EnemySpawner : MonoBehaviour
         float side = halfW * 0.6f;
         float x = total <= 1 ? 0f : Mathf.Lerp(-side, side, index / (float)(total - 1));
         if (gap > 0f) x = (index - (total - 1) * 0.5f) * gap;
+        if (total == 1 && StageScenery.BossSpot(out float spot)) top = Mathf.Min(top, spot + 0.35f);
         return new Vector3(cx + x, top, 0f);
     }
 

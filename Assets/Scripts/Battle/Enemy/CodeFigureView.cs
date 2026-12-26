@@ -104,6 +104,7 @@ public class CodeFigureView : MonoBehaviour
             case "熊": f = new BearFigure(); break;
             case "村の門番": f = new GatekeeperFigure(); break;
             case "村長": f = new ChiefFigure(); break;
+            case "魔族の動物使い": f = new TamerFigure(); break;
             case "聖職者_礼拝堂": f = new MothFigure(); break;
             default: return null;
         }
@@ -129,7 +130,7 @@ public class CodeFigureView : MonoBehaviour
 
     CodeFigure.Input input;
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
-    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, ralliedAt = -10f, prayedAt = -10f, lastStrike = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
+    float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, ralliedAt = -10f, prayedAt = -10f, flutedAt = -10f, burstAt = -10f, lastStrike = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
     bool aiming, hopping, howling;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed; float restFoot;
@@ -364,6 +365,12 @@ public class CodeFigureView : MonoBehaviour
         bool pray = parts.PoseNow == EnemyPartsVisual.SkillPose.Pray, prayed = pray && parts.PoseReleased;       // 聖職者：祈りの灯
         if (prayed && input.pray > 0) prayedAt = clock;
         input.pray = pray && !prayed ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sincePray = clock - prayedAt;
+        bool flute = parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle, blown = flute && parts.PoseReleased;   // 獣使い：獣使いの笛
+        if (blown && input.flute > 0) flutedAt = clock;
+        input.flute = flute && !blown ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceFlute = clock - flutedAt;
+        bool waken = parts.PoseNow == EnemyPartsVisual.SkillPose.Awaken, woke = waken && parts.PoseReleased;       // 獣使い：半魔の目覚め（目覚めた後は、倒れるまで続く）
+        if (woke && input.burst > 0) Waken();
+        input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
         if (figure is ChiefFigure) Kin(dt);
         bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
         if (hop && !hopping) hoppedAt = clock;
@@ -392,6 +399,9 @@ public class CodeFigureView : MonoBehaviour
         float lit = wife == null ? 0f : wife.input.pray > 0 ? (float)wife.input.pray : wife.input.sincePray < 2.5 ? 1f : 0f;
         input.kin = Mathf.MoveTowards((float)input.kin, lit, dt / 0.5f);
     }
+
+    // 獣使い：半魔の目覚め（HalfDemonSkill が発動した瞬間に呼ぶ。すぐ次の構えが重なっても、必ず角が伸びる）
+    public void Waken() { if (input.demon) return; burstAt = clock; input.demon = true; }
 
     void Face(float to)
     {

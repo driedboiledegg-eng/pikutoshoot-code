@@ -185,6 +185,20 @@ public class StatusIconRow : MonoBehaviour
         Rebuild();
     }
 
+    // ★ 2026-12-26 コードで描く背の高い敵：印が顔に重ならないよう、描いた頭の上まで上げる（下げることはない）
+    EnemyController owner; bool lookedUp;
+    void LateUpdate()
+    {
+        if (alignLeft || shown.Count == 0) return;
+        if (!lookedUp) { lookedUp = true; GameObject g = target != null ? target() : null; if (g != null) owner = g.GetComponent<EnemyController>(); home = Rect.anchoredPosition; }
+        if (owner == null) return;
+        Rect.anchoredPosition = home;
+        float head = CodeFigureView.HeadOf(owner); if (head <= 0f) return;
+        Vector3 p = transform.position; float y = owner.transform.position.y + head + 0.05f;
+        if (p.y < y) transform.position = new Vector3(p.x, y, p.z);
+    }
+    Vector2 home;
+
     bool Same()
     {
         if (now.Count != shown.Count) return false;

@@ -81,6 +81,16 @@ public class StageScenery : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-12-26 終わりの 1 枚で、ボスが初めに立つ高さ（layout.txt の boss 足元の y。絵の上から）：ねぐらの屋根の上に浮かず、口の前に立つ（1 章 12 面）
+    float bossFoot = -1f;
+    public static bool BossSpot(out float y)
+    {
+        y = 0f;
+        if (!HasLast || current.bossFoot < 0f || current.lastTile == int.MaxValue) return false;
+        y = current.transform.TransformPoint(new Vector3(0f, current.origin.y + current.lastTile * current.length + current.bossFoot, 0f)).y;
+        return true;
+    }
+
     // GroundTileGenerator が Grid を作った直後に呼ぶ
     public static void Spawn(Transform grid)
     {
@@ -129,6 +139,7 @@ public class StageScenery : MonoBehaviour
             string[] w = line.Trim().Split(' ');
             if (w[0] == "strip") { start = Num(w[3]); continue; }
             if (w[0] == "home") { if (home) start = Num(w[1]); continue; }
+            if (w[0] == "boss") { bossFoot = (strip.height - Num(w[1])) / Ppu; continue; }
             if (w[0] == "gate") { gateFoot = (strip.height - Num(w[1])) / Ppu; gateEaves = (strip.height - Num(w[2])) / Ppu; continue; }
             if (w[0] == "nodepth")
             {
