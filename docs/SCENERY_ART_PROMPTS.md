@@ -54,11 +54,12 @@ Rocks: broad planes and small cracks, natural irregular outlines, not smooth bal
 NOT cute, no cartoon shine, no sparkles, no flowers, no text, no numbers, no grid lines, no water, no ground, no shadow on the ground, no pink or magenta tint on the objects.
 ```
 
-## 0 章 1 面「封印跡」（2026-12-26。開発者の生成待ち）
+## 0 章 1 面「封印跡」（2026-12-26。小物は届いた絵を使う。柱は前の絵に戻した）
 決まり＝`docs/CHAPTER0_REWORK.md` §1-1。下絵を作る道具＝`Tools/scenery/c0_guides.py`。形と広さの見本＝`Tools/scenery/c0_seal.py`。
 **昼のふつうの光で、灰色の石として作る**。月明かりの青・影・鎖・塩の線はコードで付けるので、絵を青くしない。
 
 ## 0 章 1 面①封印の石柱 6 種（3×2）
+**使わない**（開発者「柱は前の見た目の方がイメージに合っている」→ `pillar_standing`・`pillar_leaning`・`pillar_fallen` を使う）
 見る所：①柱の頭の四角い石の上の面が、下絵と同じ広さで見えるか　②6 本の太さがそろっているか　③傾きの向きが下絵と同じか　④鎖が付いていないか（鎖はコードで描く）
 見本：ArtSource/raw/seal/pose/seal_v2_pillars_guide.png, ArtSource/raw/seal/pose/seal_v2_pillars_ref.png
 → `ArtSource/raw/seal/seal_v2_pillars.png`

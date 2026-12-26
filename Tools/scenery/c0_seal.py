@@ -31,7 +31,7 @@ PO=np.maximum.reduce([pool(170,98,30,15),pool(48,176,24,11),pool(56,452,34,15),p
 # ── 石柱（奥行きの順は後で並べる）：角度・高さ・半径・傾き
 PIL=[(-100,74,10,(9,0)),(-52,96,10.5,(11,0)),(-12,30,11,(3,0)),(30,30,10,(-2,0)),(150,24,10.5,(-2,0)),(186,86,10,(-9,0))]   # 奥の半分は右へ、手前の半分は左へ傾く
 pos=[(PX+math.cos(math.radians(a))*(RX+13),cy+math.sin(math.radians(a))*(RX+13)) for a,*_ in PIL]
-pz=[UP if y*GY-40<float(fl(x)) else 0 for x,y in pos];pos=[(x+(SL*.6 if u else 0),y) for (x,y),u in zip(pos,pz)]
+pz=[UP if y*GY-40<float(fl(x)) else 0 for x,y in pos];pos=[(x+(SL*.6 if u else 0)+q,y) for (x,y),u,q in zip(pos,pz,(-6,2,0,0,0,11))]
 zs=z.copy()
 for (x,y),(_,h,q,_t) in zip(pos,PIL):zs=np.where(np.hypot(X-x,J-y)<q,h+z,zs)
 # ── 影：光は左の手前から（右の奥へ伸びる）
@@ -120,6 +120,19 @@ def pillar(h,q,tilt,seed):
     lum=np.round((c@np.array([.3,.59,.11]))/12)*12;c=np.dstack([lum]*3)*np.array([1.,.99,.95]);out=light(c,np.clip(lum/175-.02,0,1))
     ed=m&~nd.binary_erosion(m);out[ed]*=.55
     return np.dstack([out,m*255.]),(w//2,hh-18),(tp[0]*.64,tp[1]*.64,h*.64)
+from c_river import soft
+def art(n,w,sat=.35,gain=1.,flip=0):   # 届いた絵を幅 w ドットへ。色を石の灰色に寄せる
+    i=Image.open(R+f'ArtSource/work/c0_seal/{n}.png').convert('RGBA');i=i.transpose(0) if flip else i;p=np.array(i).astype(float);al=p[...,3:]/255;h=round(i.height*w/i.width)
+    q=np.array(Image.fromarray(np.dstack([p[...,:3]*al,p[...,3:]]).astype('uint8')).resize((w,h),Image.BOX)).astype(float);t=np.maximum(q[...,3:]/255,.02);c=np.clip(q[...,:3]/t,0,255);l=(c@np.array([.3,.59,.11]))[...,None]
+    return soft(np.dstack([np.clip((l+(c-l)*sat)*gain,0,255),np.where(q[...,3]>118,255.,0)]),.25)
+# 柱ごとの絵：名前・幅・左右の反転・地面に付く点（幅と高さに対する割合）・鎖の輪の場所
+ART=[('p_standing',58,0,(.5,.86),(.24,.34)),('p_leaning',72,0,(.42,.84),(.77,.40)),('p_stub',52,0,(.52,.80),(.88,.40)),('p_head',42,0,(.6,.74),(.25,.55)),('p_stub',50,1,(.48,.80),(.12,.40)),('p_leaning',64,1,(.72,.84),(.23,.40))]
+def pillar_art(i):
+    n,w,f,g_,c_=ART[i];a=art(n,w,.22,1.,f);h=a.shape[0];lb,k=nd.label(a[...,3]>0,np.ones((3,3)));z_=nd.sum(a[...,3]>0,lb,range(k+1));a[...,3]*=(z_>40)[lb]   # 離れた細かい破片は消す
+    c=a[...,:3];md=np.dstack([nd.median_filter(c[...,q],3) for q in range(3)]);yy=(np.arange(h)/h)[:,None];dn=np.clip((yy-.42)/.35,0,1);c=c*(1-dn[...,None]*.75)+md*dn[...,None]*.75   # 足元ほど細かさを抑える
+    l=c@np.array([.3,.59,.11]);xx=np.arange(w)/w;L=np.clip(.36+(l-60)/210,0,1)*(1.08-.26*xx[None,:])*(1-.16*dn);c=(l.mean()+(c-l.mean())*(1-.35*dn[...,None]))*(1-.02*dn[...,None])
+    a[...,:3]=light(c*1.04+6,np.clip(L,0,1));m=a[...,3]>0;ed=m&~nd.binary_erosion(m);a[ed,:3]*=.6
+    return a,(g_[0]*w,g_[1]*h),(c_[0]*w,c_[1]*h)
 def chain(im,ps,seed=0,lay=False):   # 鎖：太い輪と細い輪を交互に
     ps=np.array(ps,float);d=np.r_[0,np.cumsum(np.hypot(*np.diff(ps,axis=0).T))];n=int(d[-1]/4)
     for i in range(n+1):
@@ -131,26 +144,25 @@ def chain(im,ps,seed=0,lay=False):   # 鎖：太い輪と細い輪を交互に
 scr=lambda x,y,h=0:(x,y*GY-40-h*HZ)
 def sag(p,q,s,n=40):t=np.linspace(0,1,n)[:,None];p,q=np.array(p),np.array(q);c=p*(1-t)+q*t;c[:,1]+=(4*t*(1-t)*s)[:,0];return c
 def props(im,ch=True):
-    P=[pillar(h,q,t,i+3) for i,(a,h,q,t) in enumerate(PIL)];anc=[]
-    for (x,y),(a,o,t) in zip(pos,P):anc.append(scr(x+t[0],y-t[1],t[2]+pz[len(anc)]))
+    P=[pillar_art(i) for i in range(6)];anc=[]
+    for i,((x,y),(a,o,t)) in enumerate(zip(pos,P)):u,v_=scr(x,y,pz[i]);anc.append((u-o[0]+t[0],v_-o[1]+t[1]))
     order=sorted(range(6),key=lambda i:pos[i][1]);hang=[(5,0,20),(0,1,16),(1,2,12),(5,4,10)]
     def lay():
         for i,e_ in((1,(16,-10)),(5,(-22,4)),(3,(26,16))):   # 真ん中へ伸びて、切れた鎖（床に落ちている）
             x,y=pos[i];q=np.array(scr(x,y,pz[i]));c=np.array([PX+e_[0],PY+e_[1]]);t=np.linspace(0,1,50)[:,None];pt=q*(1-t)+c*t;pt[:,0]+=np.sin(t[:,0]*7+i)*5;pt[:,1]+=np.cos(t[:,0]*5+i)*3;chain(im,pt[6:],i,True)
     lay()
     for i in order:
-        a,o,_=P[i];x,y=scr(*pos[i],pz[i]);paste(im,a,x-o[0],y-o[1])
+        a,o,_=P[i];x,y=scr(*pos[i],pz[i]);w_=a.shape[1];ya,xa=np.mgrid[0:H,0:W];im[np.hypot((xa-x-5)/(w_*.56),(ya-y-2)/(w_*.26))<1]*=.62;paste(im,a,x-o[0],y-o[1])
         for p,q,s in hang:
             if max(pos[p][1],pos[q][1])==pos[i][1]:chain(im,sag(anc[p],anc[q],s))
     return im
-def small(im):   # 仮の小物（今ある絵を縮めて、夜の色に）
-    def o(n,w,x,y,f=0,k=.75):
-        i=Image.open(R+'Assets/assets/objects_seal/'+n+'_00.png').convert('RGBA');i=i.transpose(0) if f else i;h=round(i.height*w/i.width);a=np.array(i.resize((w,h),Image.BOX)).astype(float);l=(a[...,:3]@np.array([.3,.59,.11]))[...,None]
-        c=(l+(a[...,:3]-l)*.3)*.86+16;a[...,:3]=light(c,np.full(c.shape[:2],k));a[...,3]=(a[...,3]>120)*255
+def small(im):   # 小物（2026-12-26 に届いた絵）。色を夜へ
+    def o(n,w,x,y,f=0,k=.72,sat=.4):
+        a=art(n,w,sat,.95,f);h=a.shape[0];a[...,:3]=light(a[...,:3],np.full(a.shape[:2],k))
         yy,xx=np.mgrid[0:H,0:W];m=np.hypot((xx-x-3)/(w*.5),(yy-y+3)/(w*.17+1))<1;im[m]*=.66;paste(im,a,x-w/2,y-h)
-    for q in(('barnacle_rock',40,18,128),('coral',22,46,98),('barnacle_rock',36,204,196,1),('coral',20,186,176,1),('driftwood',46,62,196),('fish_skeleton',30,164,430),('barnacle_rock',40,26,440),('coral',18,206,448,1),('pillar_fallen',0,0,0)):
-        if q[1]:o(*q)
+    for q in PROPS:o(*q)
     return im
+PROPS=[('anchor',38,176,60),('shrine',27,62,74),('coral',20,40,112),('rock',42,16,136),('rock',38,206,200,1),('coral',17,184,182,1),('drift',42,62,200),('shells',14,150,132),('rubble',30,54,372),('bones',34,164,430),('slab',48,24,448),('coral',18,206,446,1),('shells',12,86,410,1)]
 def glow(im,x,y,r,c,a):
     yy,xx=np.mgrid[0:H,0:W];d=np.hypot(xx-x,(yy-y)/.75)/r;f=np.round(np.clip(1-d,0,1)**1.6*7)/7*a;im+= (np.array(c)*(.35+im/255)-im*.0)*f[...,None]*.8
 def villager(im,x,y,s=1.,flip=1):   # 仮の敵：蓑と竿の灯り（大きさと光だけを見る）
@@ -164,13 +176,13 @@ def hero(im,stick=True):
     s=g.slime(1);yy,xx=np.mgrid[0:H,0:W];im[np.hypot((xx-PX)/14,(yy-PY-5)/4.5)<1]*=.55;paste(im,s,PX-14,PY-13)
 if __name__=='__main__':
     b=props(small(im.copy()));bg=np.clip(b,0,255);Image.fromarray(bg.astype('uint8')).save(O+'bg.png')
-    f=b.copy();ps=[(112,236,1),(163,284,1),(146,345,1),(78,345,-1),(61,284,-1)]
+    f=b.copy();ps=[(143,226,1),(163,284,1),(146,345,1),(78,345,-1),(61,284,-1)]
     villager(f,120,60,1.)
     for x,y,fl in ps[:2]+[ps[4]]:villager(f,x,y,1.,fl)
     hero(f)
     for x,y,fl in ps[2:4]:villager(f,x,y,1.,fl)
     f=np.clip(f,0,255)
-    fig=b.copy();hero(fig);fig=np.clip(fig,0,255);K=3;F=ImageFont.truetype('/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc',26)
-    old=Image.open(O+'check_v1.png').crop((0,56,W*K,56+H*K));gr=np.dstack([f@np.array([.3,.59,.11])]*3);Image.fromarray(gr.astype('uint8')).resize((W*2,H*2),0).save(O+'gray.png');o=Image.new('RGB',(W*K*3+40,H*K+56),(20,20,28));d=ImageDraw.Draw(o)
-    for i,(n,a) in enumerate((('前回',np.array(old.resize((W,H),0))),('今回：地震で割れて持ち上がった遺跡',fig),('囲まれる場面（敵は仮）',f))):x=i*(W*K+20);o.paste(Image.fromarray(a.astype('uint8')).resize((W*K,H*K),0),(x,56));d.text((x+8,10),n,font=F,fill=(235,235,245))
-    o.save(O+'check_v2.png');print(o.size,'平均の明るさ',gr.mean()/255)
+    fig=b.copy();hero(fig);fig=np.clip(fig,0,255);K=3;v2=Image.open(O+'check_v2.png');F=ImageFont.truetype('/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc',26)
+    old=v2.crop((W*K+20,56,W*K*2+20,56+H*K));gr=np.dstack([f@np.array([.3,.59,.11])]*3);Image.fromarray(gr.astype('uint8')).resize((W*2,H*2),0).save(O+'gray.png');o=Image.new('RGB',(W*K*3+40,H*K+56),(20,20,28));d=ImageDraw.Draw(o)
+    for i,(n,a) in enumerate((('前の見本（柱も小物も仮）',np.array(old.resize((W,H),0))),('今回：前の柱と、新しい小物',fig),('囲まれる場面（敵は仮）',f))):x=i*(W*K+20);o.paste(Image.fromarray(a.astype('uint8')).resize((W*K,H*K),0),(x,56));d.text((x+8,10),n,font=F,fill=(235,235,245))
+    o.save(O+'check_v3.png');print(o.size,'平均の明るさ',gr.mean()/255)
