@@ -1,120 +1,181 @@
 # 1 章 1 面「砂浜」の背景をゲーム用に書き出す：幅 20×長さ 48 ユニット（640×1536）を 1 枚。上下がつながる
-#   見本＝c1_1_try.py。左に海・右に草の土手。真ん中の 224 ドットがふつうの画面、その外は iPad などの広い画面用
+#   ★ 2026-12-26 描き直し：物を貼るのをやめ、海の底 → 砂 → 岩 → 草の丘を 1 つの高さの地図として描く（光・影・粒の細かさがそろう）
+#     岩＝島の傾いた地層。同じ向きの板状の岩の帯が、海の中から砂の下をくぐって丘まで続く
+#     水＝底を先に描き、深さの分だけ色を重ねる（浅い所は底の砂・石・海藻が見える）
+#     草＝地面の色と、1 本ずつの葉。丘の光と影をそのまま受ける。人の物＝古い杭の列・舟だけ
 #   透明度：海＝0.5 から小さいほど沖（岸からのドット数）／0.62〜0.98＝波が寄せる浜（岸からのドット数）／1＝そのほか
 #   波は StageScenery.shader（layout.txt の sea）が動かす。出力 → Assets/Resources/Scenery/C1_Stage01/
 import os,math,uuid,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 import c0_seal as s
+from c0_strip import N,X,J,SY,W,H,M,OX,J0,JH,D,GY,HZ,L3,tl_
 from c_ground import R,paste
 OUT=R+'Assets/Resources/Scenery/C1_Stage01/';os.makedirs(OUT,exist_ok=True)
-W,H,M,OX,OY,START=640,1536,150,208,880,368;HH=H+M*2
-s.MOON=np.array([1.17,1.09,.96]);s.AMB=np.array([.56,.62,.74])   # 朝：日は暖かく、影は青み
-YY,XX=np.mgrid[0:HH,0:W];X=XX+.5-OX;Y=(YY+.5-M)%H;T=2*math.pi/H
-GR={i:np.random.RandomState(i).rand(256,256) for i in(5,13,29,41)}
-def N(i,sx,sy,o=1,ox=0.,x=None,y=None):   # 上下がつながるノイズ
-    x=X+OX if x is None else x;y=Y if y is None else y;t=0;a=.5;n=0;P=max(1,round(H/sy))
-    for k in range(o):
-        u=x/sx*2**k+ox+k*17;q=P*2**k;v=y/H*q;I=np.floor(u).astype(int);K=np.floor(v).astype(int);fu=u-I;fv=v-K;fu=fu*fu*(3-2*fu);fv=fv*fv*(3-2*fv);g=lambda a_,b_:GR[i][(b_%q)%256,a_%256]
-        t=t+a*((g(I,K)*(1-fu)+g(I+1,K)*fu)*(1-fv)+(g(I,K+1)*(1-fu)+g(I+1,K+1)*fu)*fv);n+=a;a/=2
-    return t/n
-sea=31+12*np.sin(Y*T*3+.9)+7*np.sin(Y*T*8+2)+(N(5,40,36,3)-.5)*12-X     # 0 より上が海
-bank=X-(190+8*np.sin(Y*T*4+2)+5*np.sin(Y*T*7)+(N(13,1e6,18,3,3.3)-.5)*20) # 0 より上が土手の上
-g=N(29,60,42,3)
-rip=np.sin((Y*T*94+X*.06)+(N(5,46,30,2)-.5)*15);v=150+np.sign(rip-.45)*3+rip*2+(N(41,5,4,2)-.5)*9+(g-.5)*30
-col=v[...,None]*np.array([1.05,.965,.80])
-wet=np.round(np.clip((sea+26+(N(29,20,12,2)-.5)*12)/9,0,1)*3)/3;col=col*(1-wet[...,None]*.30)+np.array([92,104,108])*wet[...,None]*.18
-line=(np.abs(sea+31+(N(5,14,9,2)-.5)*8)<1.)&(N(41,3,3)>.38);col[line]*=.80
-dep=np.clip(sea/34,0,1);dq=np.floor(np.clip(dep*5+(N(13,22,9,3)-.5)*2.2,0,5))/5;w=np.array([124,166,160])*(1-dq[...,None])+np.array([58,104,122])*dq[...,None]
-far=np.clip((sea-34)/170,0,1)[...,None];w=w*(1-far*.22);m=sea>0;col=np.where(m[...,None],w,col)
-top=bank>0;face=(bank>-7)&(bank<=0);gl=np.floor(N(41,2.4,3.2)*4)/4
-gr=np.stack([92+gl*34+(g-.5)*34,108+gl*36+(g-.5)*34,62+gl*20],-1);gr=gr*(1-np.clip((bank-30)/220,0,1)[...,None]*.25);col=np.where(top[...,None],gr,col)
-st=(bank+(N(5,9,7,2)-.5)*2)%3.4;fc=np.where(st<1.1,132,np.where(st<2.2,104,82))[...,None]*np.array([1.02,.94,.82]);col=np.where(face[...,None],fc,col);col[np.abs(bank-.6)<1]=[136,142,84]
-col[(bank<=-7)&(bank>-14)]*=.80;col[(~m)&(~top)&(N(41,3,2.4)>.90)]*=.86
-lit=np.clip(.62+.30*np.round(np.clip((N(41,70,96,2)-.3)*2.4,0,1)*4)/4,0,1);im=s.light(col,lit)
-SRC={'net':'beach_net/pieces/beach_net_00','weed':'beach_seaweed/pieces/beach_seaweed_00','barrels':'barrels_group/pieces/barrels_group_00','rocks':'beach_rocks/pieces/beach_rocks_00'}
-def art(n,w_,sat,f):
-    if n not in SRC:return s.art(n,w_,sat,1.,f)
-    i=Image.open(R+'ArtSource/work/'+SRC[n]+'.png').convert('RGBA');i=i.crop(i.getbbox());i=i.transpose(0) if f else i;p=np.array(i).astype(float);al=p[...,3:]/255;h=round(i.height*w_/i.width)
-    q=np.array(Image.fromarray(np.dstack([p[...,:3]*al,p[...,3:]]).astype('uint8')).resize((w_,h),Image.BOX)).astype(float);t=np.maximum(q[...,3:]/255,.02);c_=np.clip(q[...,:3]/t,0,255);l=(c_@np.array([.3,.59,.11]))[...,None]
-    return s.soft(np.dstack([np.clip(l+(c_-l)*sat,0,255),np.where(q[...,3]>118,255.,0)]),.2)
+START=368;T=2*math.pi/H;U=X-OX;ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+s.MOON=np.array([1.16,1.07,.94]);s.AMB=np.array([.50,.55,.64])   # 朝：日は暖かく、影は青み
+rs=np.random.RandomState(21)
+# ── 高さ ──
+shx=33+13*np.sin(SY*T*3+.9)+6*np.sin(SY*T*8+2)+(N(5,40,60,3)-.5)*20
+d=shx-U                                                   # 0 より上が海（岸からのドット数）
+z=np.where(d>0,-(1-np.exp(-np.maximum(d,0)/80))*25,np.minimum(-d,60)*.045)
+z+=np.where(d>4,(N(13,34,40,3)-.5)*9*np.clip(d/40,0,1),0)
+z+=1.5*ss((-d-25-(N(29,20,24,2)-.5)*16)/5)                # 満ち潮の跡の低い段
+dn=178+9*np.sin(SY*T*4+2)+6*np.sin(SY*T*7)+(N(13,40,46,4,3.3)-.5)*46    # 丘のすそ
+u=U-dn;hill=ss(u/40)*(13+(N(29,46,60,3,2.)-.5)*20)+ss((u-50)/60)*10
+z=z+np.maximum(hill,0)
+z+=(N(5,60,70,3,7.)-.5)*3
+# 岩：平らな面を組み合わせた板状の石。全部の石が同じ向き（地層の傾き）
+AN=math.radians(-24);ca,sa=math.cos(AN),math.sin(AN);rock=np.full((D,W),-99.);tone=np.zeros((D,W))
+RN=N(41,5,7,2)-.5
+def slab(x,sy,a,b,h,sd):
+    q=np.random.RandomState(sd);yj=(sy%H+M)/GY;x+=OX;R_=int(max(a,b)*1.5)+4
+    x0,x1=max(0,int(x-R_)),min(W,int(x+R_))
+    if x1<=x0:return
+    ds=((J[:,0]-yj+JH/2)%JH)-JH/2;rows=np.where(np.abs(ds)<R_*1.2)[0];sl=np.ix_(rows,range(x0,x1))
+    dx=X[sl]-x;dy=ds[rows][:,None];p=(dx*ca+dy*sa)/a;r=(-dx*sa+dy*ca)/b;t=np.full(p.shape,1.)
+    for k in range(7):
+        g_=k*2*math.pi/7+q.rand()*.7;c=.82+q.rand()*.3;st=.55+q.rand()*.9;t=np.minimum(t,(c-(p*math.cos(g_)+r*math.sin(g_)))*st*2.2)
+    t=t*h*np.clip(1-.16*r-.10*p,.6,1.4)+RN[sl];bz=z0[sl];cur=rock[sl];n=np.where(t>0,bz+t-1.2,-99.);m=n>cur;cur[m]=n[m];rock[sl]=cur;tt=tone[sl];tt[m]=(q.rand()-.5)*26;tone[sl]=tt
+z0=z.copy()
+for bi,(c,w,k) in enumerate(((120,30,1.),(430,20,.75),(655,34,1.05),(960,18,.7),(1190,32,1.),(1425,16,.65))):   # 地層の帯：海から丘へ、斜めに
+    for i in range(int(150*k)):
+        x=-200+rs.rand()*620;y=c+x*math.tan(AN)*GY*1.0+rs.randn()*w*.55;y+=0
+        side=1. if x<10 else np.clip((x-165)/40,0,1) if x>150 else .0
+        if 26<x<172:
+            if rs.rand()>.16:continue
+            a,b,h=7+rs.rand()*9,3+rs.rand()*3,1.6+rs.rand()*1.6              # 浜の真ん中は、砂から頭だけ出る
+        else:a,b,h=9+rs.rand()*17,5+rs.rand()*7,(5+rs.rand()*13)*(.55+.45*side)*k
+        slab(x,y,a,b,h,1000*bi+i)
+for i in range(420):                                       # 小石：岩の近く・海の底・丘のすそ
+    x=-200+rs.rand()*430 if i%3 else 176+rs.rand()*40;y=rs.rand()*H
+    if 40<x<165 and rs.rand()<.8:continue
+    q=1.8+rs.rand()**2*6;slab(x,y,q*1.3,q,q*.8,9000+i)
+isr=rock>z+.15;z=np.where(isr,rock,z);z=np.where(isr,z,nd.gaussian_filter(z,(1.,.8)))
+# 岩のすそに砂がたまる（いきなり生えて見えないように）
+near=nd.gaussian_filter(isr*1.,(5,4));z=np.where(~isr,z+near*2.6*(d<2),z)
+# ── 影と光 ──
+sh=np.zeros((D,W))
+for k in range(2,90,2):q=nd.shift(z,(s.ly*k,s.lx*k),order=0,mode='nearest');sh=np.maximum(sh,(q>z+s.lz*k+.5)*1.)
+sh=nd.gaussian_filter(sh,.9);gy,gx=np.gradient(np.where(isr,z,nd.gaussian_filter(z,1.6)));nz=1/np.sqrt(gx**2+gy**2+1);dif=np.clip((gx*.56-gy*.40+.72)*nz,0,1.1)
+occ=nd.gaussian_filter(z,(7,5))-z;occ=np.clip(occ*.05,0,.32)
+# ── 色 ──
+l=np.tile(tl_@L3,(10,3))[:JH];l=np.vstack([l[-J0:],l,l[:J0]])[:D,:W];l=l-l.mean()
+big=N(29,70,90,3)-.5;rp=np.sin(((J-J0)*2*math.pi*150/JH+X*.05)+(N(5,46,50,2)-.5)*17);cal=ss((N(13,60,80,3)-.42)*5)
+v=176+(np.sign(rp-.5)*2.6+rp*2.2)*cal+(N(41,4,5,2)-.5)*13+big*40+l*.10
+warm=N(5,80,110,2,4.)[...,None];col=v[...,None]*(np.array([1.10,.985,.80])*warm+np.array([1.04,.975,.87])*(1-warm))
+wet=np.round(ss((d+25+(N(29,20,24,2)-.5)*18)/13)*3)/3;col*=(1-wet*.23)[...,None];col+=wet[...,None]*np.array([0,2,3])
+tide=ss(1-np.abs(d+29+(N(5,16,20,3)-.5)*26)/4.5)*(N(41,4,5,2)>.50);col=col*(1-tide[...,None]*.42)+np.array([66,62,46])*tide[...,None]*.42   # 打ち上げられた海藻の屑
+peb=(N(41,2.6,3.2,1,9)>.90)&(N(13,20,26,2,5.)>.60);col[peb]*=.86;peb2=nd.shift(peb,(-1,-1),order=0)&~peb;col[peb2]*=1.10
+bed=np.clip(d/12,0,1)[...,None];col=col*(1-bed)+(col*np.array([.96,1.,.98])+4)*bed
+weed=(ss((N(13,26,40,3,6.)-.53)*9)*np.clip((d-12)/16,0,1))[...,None];col=col*(1-weed*.62)+np.array([58,80,62])*weed*.62
+sv=(-(X*sa)+(J-J0)*ca)+z*1.7+(N(5,30,40,2)-.5)*9;band=np.floor((sv%13)/13*4)
+rc=122+tone+l*.42+np.array([10,-8,3,-14])[band.astype(int)]+(N(41,5,6,2)-.5)*20;rcol=rc[...,None]*np.array([1.09,1.,.88]);
+low=ss((6-z)/7)*(d>-34);rcol=rcol*(1-low[...,None]*.30)+np.array([40,50,38])*low[...,None]*.22            # 潮のかかる所は暗い
+dust=(ss((nz-.80)*8)*ss((N(29,12,15,3)-.46)*6)*(d<-20))[...,None];rcol=rcol*(1-dust*.55)+col*dust*.55      # 平らな所に砂が積もる
+col=np.where(isr[...,None],rcol,col)
+# 草：丘の上ほど濃い。砂との境目はまだら
+gn=N(13,30,38,4,1.5)-.5;gv=np.clip((u-10)/34+gn*2.6+(N(41,5,6,2,3)-.5)*.9,0,1)*(U>140);gv=np.where(isr,gv*np.clip((nz-.86)*7,0,1)*.7,gv)
+dry=np.clip(.5+(N(29,44,56,3,8.)-.5)*3.2-np.clip((u-30)/160,-.2,.35),0,1)
+gb=np.stack([82+dry*38,88+dry*24,56+dry*10],-1)*(1+(N(41,3,4,1,5)-.5)*.30)[...,None]
+col=col*(1-gv[...,None]*.88)+gb*gv[...,None]*.88
+lit=(.10+.74*dif)*(1-sh*.66)-occ;beam=np.round(N(41,80,130,2)*5)/5;lit=lit*(.86+.28*beam)
+lit=np.where(d>6,lit*.6+.30,lit);lit=np.where(U>262,lit*(1-np.clip((U-262)/170,0,1)*.30),lit);lit=np.clip(lit,0,1)
+top=np.dstack([s.light(np.clip(col,0,255),lit),np.where(d>0,np.maximum(-z,0),0),isr*1.,gv,lit])
+# ── 画面へ写す（奥行き ×0.6・高さ ×0.8）──
+im=np.zeros((H+M*2+140,W,7));xs=np.arange(W);sy=SY-z*HZ+M+60
+for j in range(D-1):
+    a=np.round(sy[j]).astype(int);n=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
+    for q in range(int(n.max())):yy=a+q;ok=(q<n)&(yy>=0)&(yy<im.shape[0]);im[yy[ok],xs[ok]]=top[j][ok]
+im=im[60:60+H+M*2];HH=im.shape[0];dep=im[...,3];rk=im[...,4]>.5;gm=im[...,5];lt=im[...,6];im=im[...,:3].copy();s.W,s.H=W,HH
+YY,XX=np.mgrid[0:HH,0:W];Yp=(YY-M)%H
+def P(a):return a[(Yp).astype(int),XX]                     # 画面の座標で上下がつながるノイズ
+SN=lambda i,sx,sy_,o=1,ox=0.:N(i,sx,sy_/GY,o,ox,XX+.5,Yp/H)
+# ── 水：底の色に、深さの分だけ色を重ねる ──
+sea=dep>.05
+e1=np.abs(SN(5,15,11,2)-SN(29,17,12,2,3.));cau=np.clip(1-e1/.045,0,1)*np.exp(-dep/17)*np.clip(dep/2.5,0,1);bedc=im*(1+.42*cau)[...,None]
+k=np.exp(-dep[...,None]*np.array([.066,.019,.015]));DEEP=np.array([54,122,140.]);wc=bedc*k+DEEP*(1-k);wc=wc*np.array([.97,1.02,1.05])
+sky=np.clip((SN(41,20,3.4,2)-.66)*7,0,1)*np.clip(dep/14,0,1);wc=wc+sky[...,None]*np.array([14,18,18]);im=np.where(sea[...,None],wc,im)
+rim=nd.binary_dilation(rk&~sea&(XX-OX<70),iterations=2)&sea&~(rk&~sea)&(SN(41,4,3,1)>.42);im[rim]=im[rim]*.55+np.array([186,202,194])*.45
 def px(y,x,h=1,w_=1):return slice(max(0,int(y)),max(0,int(y)+h)),slice(max(0,int(x)+OX),max(0,int(x)+OX+w_))
-def at(a,y,x):return a[int(y-M)%H+M,int(np.clip(x+OX,0,W-1))]
-V={}
-def o(n,w_,x,y,f=0,sat=.62,k=.86):
-    if (n,w_,f,sat,k) not in V:q=art(n,w_,sat,f);q[...,:3]=s.light(q[...,:3],np.full(q.shape[:2],k));V[n,w_,f,sat,k]=q
-    q=V[n,w_,f,sat,k];y0,y1=max(0,int(y-w_*.3)),min(HH,int(y+w_*.3)+2)
-    if y1>y0 and not(n=='rocks' and x<40):sl=slice(y0,y1);im[sl][np.hypot((X[sl]-x-w_*.10)/(w_*.52),(YY[sl]-y+1)/(w_*.17+1))<1]*=.70
-    paste(im,q,x+OX-w_/2,y-q.shape[0])
-def jetty(x0,x1,y,hw=9):   # 桟橋：浜から海へ。先は揺れで沈み、板が水に消える
-    for x in range(x1,x0-1,-1):
-        d=5*max(0,(x0+44-x)/44);yy=y+d;pl=(x//5)%2;q=np.array([152,120,84])*(1. if pl else .9)*(1 if x%5 else .62);im[px(yy+hw,x,7)]*=.62
-        im[px(yy-hw,x,hw*2)]=s.light(q[None]*(1+.10*(np.arange(hw*2)[:,None]%6==0)),np.full(hw*2,.9))[:im[px(yy-hw,x,hw*2)].shape[0],None];im[px(yy+hw,x,3)]=[84,62,44];im[px(yy-hw,x)]=[70,52,38]
-    for x in range(x0+4,x1,17):
-        for sd in(-hw,hw+3):yy=y+sd+5*max(0,(x0+44-x)/44);im[px(yy-9,x,13,4)]=[118,92,64];im[px(yy-9,x+3,13)]=[74,56,40];im[px(yy-10,x,2,4)]=[168,138,98]
-def foot(x,y,an,n):
-    for i in range(n):q=1 if i%2 else -1;im[px(y+math.sin(an)*i*4.2+math.cos(an)*q*1.6,x+math.cos(an)*i*7-math.sin(an)*q*2.4,2,3)]*=.76
-def groove(x0,y0,x1,y1):
-    for t in np.linspace(0,1,90):
-        for q in(-5,5):im[px(y0+(y1-y0)*t+q*.6,x0+(x1-x0)*t,1,2)]*=.90
-def crack(x,y,an,L):
-    rs=np.random.RandomState(int(x)+L)
-    b=an
-    for i in range(L):an=b+(an-b)*.86+(rs.rand()-.5)*.8;x+=math.cos(an);y+=math.sin(an)*.6;im[px(y,x,2 if i<L*.6 else 1,2)]*=.66
-def stones(y):             # 崩れた土手を石で積み直した所
-    rs=np.random.RandomState(int(y)%H)
-    for r in range(7):
-        yy=y+r*5
-        if not 6<yy<HH-6:continue
-        e=[k for k in range(140,230) if -8<at(bank,yy,k)<=1]
-        for k in range(e[0]-2,e[-1],6):q=5+rs.randint(2);im[px(yy-4,k,4,q)]=np.array([150,146,132])*(.84+rs.rand()*.26);im[px(yy-1,k,1,q)]=[92,86,78];im[px(yy-4,k,4)]=[108,102,92]
-def fence(y,n,dx=15):      # 土手のふちに沿った杭と縄
-    ps=[]
-    for i in range(n):yy=y+i*28;ps.append((next(k for k in range(150,240) if at(bank,yy,k)>dx+(i%2)*4),yy))
-    for i,(x,yy) in enumerate(ps):
-        tl=[0,2,-2,1][i%4]
-        for h in range(17):im[px(yy-h,x+int(tl*h/17),1,3)]=np.array([[142,112,78],[118,90,62],[80,60,42]])[:im[px(yy-h,x+int(tl*h/17),1,3)].shape[1]]
-        if i:
-            x0,y0=ps[i-1]
-            for u in np.linspace(0,1,60):im[px(y0+(yy-y0)*u-13+math.sin(u*math.pi)*4,x0+(x-x0)*u+1)]=[188,166,122]
-def tuft(x,y,n,sd):
-    rs=np.random.RandomState(sd)
-    for i in range(n*2):
-        an=(i/(n*2-1)-.5)*1.7;L=4+rs.rand()*5;c_=np.array([96,112,60])*(1-rs.rand()*.3)
-        for u in np.linspace(0,1,int(L)+1):im[px(y-L*u*math.cos(an),x+(i/(n*2-1)-.5)*n+math.sin(an)*L*u*u)]=c_*(.7+.5*u)
-def bush(x,y,r,sd):        # 土手の奥の茂み（広い画面だけに見える）
-    rs=np.random.RandomState(sd)
-    for i in range(int(r*1.6)):
-        a,q=rs.rand()*6.28,math.sqrt(rs.rand());cx,cy=x+math.cos(a)*q*r,y-r*.5+math.sin(a)*q*r*.5;t=np.clip((y-cy)/r,0,1);im[px(cy-2,cx-3,5,6)]=np.array([58,78,44])*(.75+.75*t)+rs.rand()*8
-Q=lambda y:y+OY
-flat=[(lambda y:foot(70,y,-.55,14),Q(250)),(lambda y:foot(82,y,-.62,13),Q(262)),(lambda y:foot(60,y,-.5,16),Q(400)),(lambda y:groove(26,y,64,y-18),Q(424)),(lambda y:foot(58,y,-.7,17),300),(lambda y:foot(76,y,-.6,14),318),(lambda y:foot(64,y,-.45,15),760),
- (lambda y:crack(196,y,2.75,70),Q(132)),(lambda y:crack(188,y,3.4,46),Q(392)),(lambda y:crack(190,y,2.9,84),210),(lambda y:crack(186,y,3.5,50),610)]
-it=[(Q(86),lambda y:jetty(-34,76,y)),(Q(196),stones),(Q(40),lambda y:fence(y,4)),(Q(182),lambda y:o('net',46,160,y,1)),(Q(214),lambda y:o('barrels',27,204,y)),(Q(236),lambda y:o('weed',18,56,y)),(Q(330),lambda y:o('weed',15,60,y,1)),(Q(352),lambda y:o('drift',36,164,y,1,.4)),
- (Q(412),lambda y:o('boat',66,74,y)),(Q(158),lambda y:o('shells',11,66,y)),(Q(478),lambda y:o('rocks',46,14,y)),(Q(452),lambda y:o('lantern',26,206,y,1)),(Q(500),lambda y:fence(y,3)),(Q(16),lambda y:o('rocks',30,10,y,1)),
- # ここから、見本より先の浜
- (96,lambda y:o('drift',40,70,y,0,.4)),(150,lambda y:o('net',50,158,y)),(168,lambda y:o('barrels',24,206,y,1)),(120,lambda y:fence(y,3)),(236,lambda y:o('weed',17,66,y,1)),(270,lambda y:o('coral',18,172,y,0,.35)),(330,lambda y:o('rocks',38,8,y)),
- (392,lambda y:o('boat',58,150,y,1)),(372,lambda y:o('lantern',26,208,y,1)),(420,stones),(452,lambda y:fence(y,4)),(480,lambda y:o('shells',12,62,y,1)),(540,lambda y:o('weed',18,70,y)),(566,lambda y:o('rocks',44,168,y,1)),(640,lambda y:o('drift',34,160,y,1,.4)),
- (690,lambda y:o('rocks',50,6,y,1)),(712,lambda y:o('barrels',26,202,y)),(735,lambda y:o('net',48,160,y,1)),(800,lambda y:fence(y,2)),(830,lambda y:o('weed',16,64,y)),(1420,lambda y:o('shells',12,160,y))]
-r0=np.random.RandomState(7)
-for i in range(190):x,y=196+r0.rand()*236,r0.rand()*H;it.append((y,lambda y,x=x,i=i:tuft(x,y,3+i%3,i)))
-for i in range(16):x,y=150+r0.rand()*38,r0.rand()*H;it.append((y,lambda y,x=x,i=i:tuft(x,y,3,i+500)))
-for i in range(34):x,y=262+r0.rand()*160,r0.rand()*H;it.append((y,lambda y,x=x,i=i:bush(x,y,13+i%9,i)))
-for i in range(12):x,y=-190+r0.rand()*165,r0.rand()*H;it.append((y,lambda y,x=x,i=i:o('rocks',28+i*2,x,y,i%2)))
-b0=im.copy()
-wrap=lambda l:sorted([(y+M+k*H,f) for y,f in l for k in(-1,0,1) if -60<y+M+k*H<HH+90],key=lambda q:q[0])
-for y,f in wrap([(y,f) for f,y in flat]):f(y)
-f0=im.copy()
-for y,f in wrap(it):f(y)
-solid=np.abs(im-f0).sum(2)>1.
-a=np.where(sea>0,np.clip(.5-sea/77.5,.012,.5),np.where(sea>-16,.62-sea/16*.36,1.));a[solid]=1.
-out=np.dstack([np.clip(im,0,255),a*255])[M:M+H];out=np.round(out);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png')
+def wrap(y):return [y+M+k*H for k in(-1,0,1) if -90<y+M+k*H<HH+90]
+solid=np.zeros((HH,W),bool)
+BN=SN(41,4,3,2)
+def blob(x,y,a,b,m,k):                                     # 地面に落ちる影・湿り（ふちはまだら）
+    y0,y1=max(0,int(y-b*2)),min(HH,int(y+b*2)+1)
+    if y1<=y0:return
+    sl=slice(y0,y1);r=np.hypot((XX[sl]-OX-x)/a,(YY[sl]-y)/b)+(BN[sl]-.5)*m;im[sl]*=np.where(r<1,k,1.)[...,None]
+# ── 草の葉：1 本ずつ。手前の葉が上に重なる ──
+def blades(seed,n,dens,Lr):
+    q=np.random.RandomState(seed);x=q.rand(n)*W;y=q.rand(n)*H;yi=(y+M).astype(int);xi=x.astype(int);keep=(q.rand(n)<dens(gm[yi,xi],XX[yi,xi]-OX,yi))&~sea[yi,xi];x,y,yi,xi=x[keep],y[keep],yi[keep],xi[keep]
+    m=len(x);L=Lr[0]+q.rand(m)*Lr[1];ln=(q.rand(m)-.42)*1.5;b=lt[yi,xi];dr=np.clip(N(29,44,56,3,8.,x,((y%H)/H))*3-1.1+q.rand(m)*.45,0,1)[:,None]
+    c=(np.array([70,84,46])*(1-dr)+np.array([148,136,86])*dr)*(.52+.72*b)[:,None]*(.86+q.rand(m)*.28)[:,None]
+    A=[]
+    for k in(-1,0,1):
+        for t in range(int(L.max())+1):
+            f=t/L;ok=f<=1;py=np.round(y+M+k*H-t*.86).astype(int);pxx=np.round(x+ln*L*f*f*.9).astype(int);ok&=(py>=0)&(py<HH)&(pxx>=0)&(pxx<W);A.append(np.column_stack([py[ok],pxx[ok],(y+k*H)[ok],c[ok]*(.66+.52*f[ok])[:,None]]))
+    return np.vstack(A)
+def draw(A):A=A[np.argsort(A[:,2],kind='stable')];im[A[:,0].astype(int),A[:,1].astype(int)]=A[:,3:]
+clump=lambda x,y:np.clip((N(41,9,11,2,2.,x+.5,((y-M)%H)/H)-.42)*4.5,0,1)
+draw(np.vstack([blades(1,110000,lambda g,x,y:g*.85*(.35+.65*clump(x+OX,y)),(3,4)),blades(2,34000,lambda g,x,y:(g>.35)*clump(x+OX,y)**2*.7,(5,6)),blades(3,30000,lambda g,x,y:((g>.10)&(g<.6))*(clump(x+OX,y)>.75)*.8,(3,5))]))
+# ── 人の物 ──
+def posts(x0,x1,y0):                                       # 古い桟橋の杭の列：板は流され、数枚だけ残る
+    q=np.random.RandomState(5);it=[]
+    for i,x in enumerate(np.arange(x1,x0,-17)):
+        for sd in(0,1):it.append((y0+sd*19+(i%2)*1.5-(x-x1)*.05,x+q.rand()*3+sd*3,int(8+q.rand()*7-(4 if x<0 else 0)),q.rand()-.5,i,sd))
+    pl=[(1,-3,.0),(1,4,.1),(2,1,-.1),(4,2,.16)]
+    for y in wrap(0):
+        for i,o_,tl in pl:                                 # 残った渡し板
+            x=x1-i*17+o_;Y=y+y0+9-(x-x1)*.05
+            for t in range(-13,14):
+                xx=x+t*tl+(t*.12);c=np.array([112,104,90])*(1+.12*((t+i)%7==0)-.0*t);im[px(Y+t+7,xx+3,1,5)]*=.84;im[px(Y+t-4,xx,1,5)]=c*np.array([1.02,1.,.96]);im[px(Y+t-4,xx+4)]=c*.62;im[px(Y+t-4,xx)]=c*1.16;solid[px(Y+t-4,xx,1,5)]=True
+        for yy,x,h,tl,i,sd in sorted(it):
+            Y=y+yy
+            if not 20<Y<HH-6:continue
+            blob(x+7,Y,8,2.4,.5,.80);blob(x+2,Y+1,5,2.4,.5,.86)
+            for t in range(h):
+                f=t/h;xx=x+tl*t*.35;w_=np.array([[122,112,96],[104,95,80],[84,76,64],[58,52,46]])*(.50+.5*min(1,(t+2)/6))
+                if t<4:w_=w_*.8+np.array([44,54,40])*.2
+                a=im[px(Y-t,xx,1,4)];a[:]=w_[:a.shape[1]];solid[px(Y-t,xx,1,4)]=True
+            xx=x+tl*h*.35;im[px(Y-h-1,xx,2,4)]=[146,136,118];im[px(Y-h,xx+1,1,2)]=[108,98,82];solid[px(Y-h-1,xx,2,4)]=True
+posts(-58,60,Q:=966)
+def obj(n,w_,x,y0,f=0,sat=.40,k=.66,bury=5):               # 舟・流木：色を地面に寄せ、すそを砂に埋める
+    a=s.art(n,w_,sat,.95,f);a[...,:3]=s.light(a[...,:3],np.full(a.shape[:2],k));h=a.shape[0];cu=np.arange(w_)
+    cut=h-bury*(.55+.9*N(41,7,JH,2,x*.1,cu+.5,np.zeros(w_)+.2))*np.where(True,1,1)
+    bot=np.array([np.max(np.where(a[:,i,3]>0)[0],initial=0) for i in cu]);cut=bot-bury*(.2+1.1*N(41,7,JH,2,x*.1,cu+.5,np.zeros(w_)+.2));a[...,3]=np.where(np.arange(h)[:,None]>cut[None,:],0,a[...,3])
+    for y in wrap(y0):
+        if not -5<y<HH+h:continue
+        for i in range(w_):
+            X_=int(x-w_/2+i)
+            for t in range(int(h*.30)):                    # 影：右の奥へ
+                yy=int(y-h+cut[i])+2-int(t*.35);im[px(yy,X_+int(t*.62)+3)]*=1.
+        blob(x+w_*.10,y-h*.18,w_*.50,h*.30,.5,.72);paste(im,a,x+OX-w_/2,y-h)
+        if 0<=y<HH:
+            for i in range(w_):
+                if a[...,3][:,i].any():
+                    yy=int(y-h+cut[i])+1;im[px(yy,x-w_/2+i,1)]*=.72;im[px(yy+1,x-w_/2+i,2)]*=1.07
+        m=np.zeros((HH,W),bool);q=np.ones((HH,W,3))*0;paste(q,np.dstack([np.ones_like(a[...,:3])*255,a[...,3]]),x+OX-w_/2,y-h);solid[q[...,0]>0]=True
+obj('boat',62,82,1292,0);obj('boat',56,146,398,1)
+obj('drift',34,150,1240,1,.22,.60,3);obj('drift',38,86,770,0,.22,.60,3)
+def foot(x,y0,an,n):                                       # 走って逃げた足跡：舟から丘へ
+    for y in wrap(y0):
+        for i in range(n):
+            q=1 if i%2 else -1;a,b=y+math.sin(an+.12*math.sin(i*.5))*i*4.2+q*1.5,x+math.cos(an)*i*7-math.sin(an)*q*2
+            if im[px(a,b)].size and not solid[px(a,b)].any():im[px(a,b,2,3)]*=.80;im[px(a+2,b,1,3)]*=1.06
+foot(108,1262,-.55,10);foot(92,1050,-.6,9);foot(100,372,-.4,5);foot(76,560,-.62,13)
+# ── 透明度（波の動く所）──
+main,_=nd.label(~sea);ids=np.unique(main[:,OX+150]);land=np.isin(main,ids[ids>0])
+sm=nd.gaussian_filter(np.where(XX-OX<np.round(nd.gaussian_filter1d((shx*0+shx)[np.clip(((Yp+M)/GY).astype(int)[:,0],0,D-1)],3,axis=0)[:, :]),1.,0.),1.)>.5
+do=nd.distance_transform_edt(sm);di=nd.distance_transform_edt(~sm)
+a=np.where(sm,np.clip(.5-do/77.5,.012,.5),np.where(di<16,.62+di/16*.36,1.));stone=(rk&(dep<1.2))|solid;a=np.where(~sea&sm,.63,a);a=np.where(stone,1.,a)
+out=np.round(np.dstack([np.clip(im,0,255),a*255])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png')
 print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'ふつうの隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1))
-open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 236 196 0.13\nfog 206 214 206 0.12\nsea\nnodepth\n')
+open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 255 238 204 0.12\nfog 206 214 210 0.06\nsea\nnodepth\n')
 SC=R+'Assets/Resources/Scenery/'
 def meta(p,src):
     if not os.path.exists(p+'.meta'):t=open(src).read().split('\n',2)[2];open(p+'.meta','w').write(f'fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n'+t)
 meta(OUT[:-1],SC+'Stage0.meta')
 for n in('layout.txt','strip.png'):meta(OUT+n,SC+'Stage0/'+n+'.meta')
-v_=np.vstack([out,out])[...,:3].astype('uint8');I=Image.fromarray(v_);c=Image.new('RGB',(W+3*250,H),(20,20,26));c.paste(I.crop((0,0,W,H)),(0,0))
-for i in range(3):c.paste(I.crop((OX,H//2*0+i*512+200,OX+224,i*512+684)).resize((240,519)),(W+10+i*250,0))
+v_=np.vstack([out,out])[...,:3].astype('uint8');I=Image.fromarray(v_);c=Image.new('RGB',(1420,970),(20,20,26));c.paste(I.crop((0,0,W,H)).resize((400,960)),(0,0))
+for i,y in enumerate((760,150)):c.paste(I.crop((OX,y,OX+224,y+430)).resize((500,960),0),(408+i*506,0))
 c.save(R+'ArtSource/work/c1_1/strip.png')
