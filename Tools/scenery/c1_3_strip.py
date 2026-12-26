@@ -127,7 +127,7 @@ for x,y,r,h,c in TREES+BUSH:
 can=np.clip((can+(N(41,13,15,3)-.5)*1.5)*2.2,0,1);can=np.round(can*3)/3
 rp=lambda a,b,c:np.sin(2*math.pi*(a*X/W-b*J/JH)+c);ray=np.clip((rp(4,10,.4)+.7*rp(6,15,2.)+.5*rp(10,25,1.)+(N(29,30,40,2,3.)-.5)*1.2)*.9+.35,0,1)
 lit=(.20+.76*dif)*(1-sh*.62)-occ;lit=lit*(1-can*.46)*(.76+.46*ray);lit=lit*(1-np.clip((np.abs(U-112)-130)/140,0,1)*.40);lit=lit*(1-sidem*np.clip((np.abs(U-112)-76)/26,0,1)*.80);lit=np.clip(lit,0,1)
-top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,np.maximum(gm,mo*.55*~(isr|isw|hole)),lit])
+mo=mo*(pq<-.12);top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,np.maximum(gm,mo*.55*~(isr|isw|hole)),lit])
 mud=(ss((pq+.30)/.22)*(pq<=0))[...,None];top[...,:3]*=1-.34*mud                 # 濡れた岸
 dp=np.clip(pq*1.7,0,1)[...,None];wc=np.array([112,122,84.])*(1-dp)+np.array([64,98,92.])*dp;rp_=np.sin(SY*.62+6*N(13,18,22,3,4.)+2*N(41,7,8,2,1.));gl=((rp_>.93)&(N(29,12,12,2,3.)>.50))[...,None]
 wc=wc*(.80+.34*ray[...,None])*(1+(f1*.10)[...,None])+gl*np.array([62,70,62.])-((pq<.09)[...,None]*np.array([26,22,16.]));top[...,:3]=np.where((pq>0)[...,None],wc,top[...,:3])     # 浅い所は底が透け、深い所は青緑

@@ -120,9 +120,9 @@ for x,y,r,h in((10,740,10,30),(207,960,9,40),(12,1240,9,24)):it.append((y,lambda
 for i,(x,y,r,h,c) in enumerate(TREES):it.append((y,lambda Y,a=(x,r,h,c,i):tree(a[0],Y,a[1],a[2],a[3],900+a[4])))
 BIG=props.pic('day_fallen',(0,0,1,1),222);DAY=np.array([1.02,1.0,.92])
 def big(Y):                                                          # 根鉢の下は濃く、幹の下は低い影
-    for x,dy,rx,ry in((34,-6,40,13),(70,-20,34,9),(112,-30,40,9),(158,-42,40,8),(200,-52,26,7)):T_.shade(im,x+OX+3,Y+dy,rx,ry,.60)
+    for x,dy,rx,ry in((58,-5,46,12),(92,-22,34,10),(128,-34,38,9),(168,-46,38,8),(204,-56,26,7)):T_.shade(im,x+OX+3,Y+dy,rx,ry,.60)
     T_.put(im,BIG,116+OX,Y,DAY)
-    for i,(x,dy) in enumerate(((8,0),(26,2),(48,0),(66,-12),(92,-22),(134,-32),(170,-42),(206,-50))):T_.foot(im,x+OX,Y+dy,2.6,np.random.RandomState(60+i),1.)
+    for i,(x,dy) in enumerate(((30,-6),(48,0),(66,1),(82,-10),(100,-24),(136,-34),(172,-46),(206,-56))):T_.foot(im,x+OX,Y+dy,2.6,np.random.RandomState(60+i),1.)
 it.append((576,big))
 g=np.random.RandomState(33);ez=lambda x,y:e[int((y+M)/GY),int(x+OX)]
 for i in range(240):
