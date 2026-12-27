@@ -75,6 +75,9 @@ public abstract class CodeFigure
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
         public double rally, sinceRally, pray, sincePray;   // 村長の号令・聖職者の祈りの灯：構えの進み（0〜1。していない間は 0）・放ってからの秒
         public double flute, sinceFlute, burst, sinceBurst; public bool demon;   // 獣使いの笛・半魔の目覚め：構えの進み（0〜1。していない間は 0）・放ってからの秒・目覚めた後
+        public double reeled;   // 村長・ルチア：崩されて動けない間の秒（していない間は -1）
+        public double guardWind, sinceGuard, guardAim; public int guards;   // 村長：矢を弾く構えの秒（していない間は -1）・弾いてからの秒・矢の来る向き（want と同じ）・何度目か
+        public bool hail, iai; public double sinceLamp;     // 村長：登場で剣を掲げたまま妻の灯を待つ・今の踏み込みが居合か・灯が剣に届いてからの秒（届く前は負）
         public double kin; public bool widowed;         // 村長：妻の祈りの明るさ（0〜1）・妻が先に倒れたか
         public int strikes;                             // 近接の攻撃：この攻撃で当てた数（三連の何太刀目か）
         public double low, stuck, reload, fumble; public bool shiver, flinch, stagger, open;   // 1 章の村人（EnemyFolkMoves）：沈み・鍬が刺さっている進み（していない間は -1）・震え・すくみ・よろけ
@@ -304,6 +307,8 @@ public abstract class CodeFigure
     public Held Weapon { get; private set; }
     protected void Reaches(double inD, double inW, double outD, double outW, bool thrust = false) { Held h = Weapon; h.inD = inD; h.inW = inW; h.outD = outD; h.outW = outW; h.thrust = thrust; h.paint = lastPaint; Weapon = h; }
     FolkArms.Paint lastPaint;
+    // 自分で描いた武器（村長の木剣）の位置も、残像に使う。a＝先への向き
+    protected void Track(P o, double ax, double ay, double d1, double wide, double inD, double outD, bool thrust, FolkArms.Paint paint) { Weapon = paint == null ? default : new Held { x = o.x, y = o.y, ax = ax, ay = ay, bx = -ay, by = ax, d0 = -9, d1 = d1, w0 = -wide, w1 = wide, inD = inD, outD = outD, thrust = thrust, paint = paint }; }
 
     static readonly FolkArms.Ink[] carved = new FolkArms.Ink[W * H];
     protected void Carve(P o, P d10, P w10, double d0, double d1, double w0, double w1, FolkArms.Paint paint)

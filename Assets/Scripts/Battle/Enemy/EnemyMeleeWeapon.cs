@@ -139,8 +139,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
         attackTimer += Time.deltaTime;
 
+        // ★ 2026-12-27 村長：矢を弾くのは、剣を振る体の動きで（構える → 刃が届く所で弾き落とす）。攻撃の待ちとは別に数える
+        guardTimer += Time.deltaTime;
+        CodeFigureView bodyGuard = weaponType == WeaponType.Defense ? BodyGuard() : null;
+        if (bodyGuard != null) { if (GuardTick(bodyGuard)) return; }
         // ★ 防御タイプは常に弾を探す（クールタイム関係なし）
-        if (weaponType == WeaponType.Defense)
+        else if (weaponType == WeaponType.Defense)
         {
             List<WeaponProjectile> bullets =
                 FindIncomingPlayerBullets();
@@ -229,12 +233,12 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
     // ★ 2026-10-26：弾の名簿から探す（以前は毎フレーム OverlapCircleAll で配列を作り、1つずつ GetComponent していた）
     readonly List<WeaponProjectile> incomingBuffer = new List<WeaponProjectile>();
-    List<WeaponProjectile> FindIncomingPlayerBullets()
+    List<WeaponProjectile> FindIncomingPlayerBullets(float watch = BulletWatchRange)
     {
         List<WeaponProjectile> result = incomingBuffer;
         result.Clear();
         Vector3 center = transform.position;
-        float radius = Mathf.Max(attackRange, BulletWatchRange);
+        float radius = Mathf.Max(attackRange, watch);
         foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
             if (proj == null || proj.isEnemyProjectile) continue;
@@ -245,6 +249,33 @@ public class EnemyMeleeWeapon : MonoBehaviour
             result.Add(proj);
         }
         return result;
+    }
+
+    // ─── 体の動きで弾く（村長）───
+    Collider2D body;
+    float guardTimer = 99f, guardWind = -1f; Vector3 guardFrom;
+    const float GuardSee = 3.4f, GuardLast = 0.45f;
+    float GuardWait => attackCooldown / Mathf.Max(0.1f, cooldownScale);   // 弾く間は武器のデータのまま（この敵だけの「攻撃の重さ」は掛けない）
+    CodeFigureView BodyGuard() { if (folk == null) folk = GetComponentInParent<EnemyController>(); CodeFigureView v = folk != null ? CodeFigureView.For(folk) : null; return v != null && v.GuardsByBody ? v : null; }
+    bool GuardTick(CodeFigureView v)
+    {
+        if (guardWind < 0f && (guardTimer < GuardWait || !v.MayGuard || (folk.bossMove != null && folk.bossMove.Acting))) return false;
+        List<WeaponProjectile> bullets = FindIncomingPlayerBullets(GuardSee);
+        float near = 99f, fast = 0f; foreach (WeaponProjectile b in bullets) { float d = Vector2.Distance(transform.position, b.transform.position); if (d < near) { near = d; fast = b.Speed; guardFrom = b.transform.position; } }
+        if (guardWind < 0f)
+        {
+            if (bullets.Count == 0) return false;
+            guardWind = 0f; v.GuardWind(guardFrom); folk.PauseMovement(0.75f);
+        }
+        guardWind += Time.deltaTime;
+        if (bullets.Count == 0) { if (guardWind > GuardLast) { guardWind = -1f; guardTimer = GuardWait * 0.6f; v.GuardDrop(); } return true; }
+        if (body == null) body = folk.GetComponentInChildren<Collider2D>();
+        float reach = (body != null ? Mathf.Max(body.bounds.extents.x, body.bounds.extents.y) : 0.5f) + 0.25f + fast * 0.05f;   // 体に当たる少し手前で払う
+        if (near > reach && guardWind < GuardLast) return true;
+        guardWind = -1f; guardTimer = 0f; attackTimer = Mathf.Min(attackTimer, attackCooldown - 0.6f);
+        bullets.RemoveAll(b => Vector2.Distance(transform.position, b.transform.position) > near + 0.6f);   // 刃の届く所だけ
+        InterceptBullets(bullets); v.Guarded(guardFrom); Sound.Play(Sound.MeleeSwing, 0.45f, null, 0.05f, 0.05f);
+        return true;
     }
 
     // ★ 浮かべている武器を、型ごとの動き（振り抜き・突き・叩きつけ・押し出し）で振る。
@@ -335,14 +366,15 @@ public class EnemyMeleeWeapon : MonoBehaviour
     // ★ プレイヤーの近接の一撃を、この盾（防御の近接武器）で受け止める（2026-10-23。MeleeParry）
     public bool TryParryMelee(Vector3 attackerPos, ref float damage)
     {
-        if (weaponType != WeaponType.Defense || attackTimer < attackCooldown) return false;
-        attackTimer = 0f;
+        CodeFigureView v = weaponType == WeaponType.Defense ? BodyGuard() : null;
+        if (weaponType != WeaponType.Defense || (v != null ? guardTimer < GuardWait || !v.MayGuard || (folk.bossMove != null && folk.bossMove.Acting) : attackTimer < attackCooldown)) return false;
+        if (v != null) { guardTimer = 0f; v.Guarded(attackerPos); folk.PauseMovement(0.4f); } else attackTimer = 0f;
         float power = GuardPower();
         damage = MeleeParry.Reduce(damage, power, BlockMultiplier);
         Vector3 at = Vector3.Lerp(transform.position, attackerPos, 0.35f);
         MeleeImpactEffect.PlayParry(at, attackerPos - at);
         BattleEvents.RaiseEnemyBlocked(at);
-        PlayMotion(() => attackerPos, () => true, defend: true);
+        if (v == null) PlayMotion(() => attackerPos, () => true, defend: true);
         GetComponentInParent<EnemyController>()?.FolkBlocked();
         return true;
     }

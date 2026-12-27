@@ -50,6 +50,7 @@ public class BossEntranceAct : MonoBehaviour
     float speed = 1f, prevT;         // ★ 2026-12-08 続けて出る 2 体目からは速め（speed 倍）
     public float Climax => climax / speed;   // 実際の秒
     public float Length => length / speed;
+    public bool KeepsCamera => kind == BossEntranceActKind.Prayer && length == LampEnd && t < length - 0.2f;
     bool skill;                      // ★ 2026-12-15 スキルの構え（時間を止めない・カメラを動かさない）
     float bodyAlpha = 1f, weaponAlpha = 1f; bool alphaCtl;   // ★ 2026-12-15 体・武器の透け具合（召喚で現れる）
     readonly Dictionary<SpriteRenderer, float> baseAlpha = new Dictionary<SpriteRenderer, float>();
@@ -111,8 +112,8 @@ public class BossEntranceAct : MonoBehaviour
                 gate = CodeFigureView.For(GetComponent<EnemyController>());
                 if (gate != null) { length = (float)GatekeeperFigure.EnterLength; climax = (float)GatekeeperFigure.EnterLit; } else { length = 2.3f; climax = 1.55f; }
                 break;
-            case BossEntranceActKind.SwordDraw: length = 2.4f; climax = 1.25f; break;
-            case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
+            case BossEntranceActKind.SwordDraw: if (CodeFigureView.For(GetComponent<EnemyController>()) != null) { length = (float)ChiefFigure.EnterLength; climax = (float)ChiefFigure.EnterLit; } else { length = 2.4f; climax = 1.25f; } break;
+            case BossEntranceActKind.Prayer: { bool drawn = CodeFigureView.For(GetComponent<EnemyController>()) != null; length = drawn ? LampEnd : 2.4f; climax = drawn ? 2.4f : 1.2f; if (drawn) speed = 1f; break; }
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
             case BossEntranceActKind.ElfSummon:
@@ -908,12 +909,59 @@ public class BossEntranceAct : MonoBehaviour
     static readonly Color Warm = new Color(1f, 0.92f, 0.62f, 1f);
     static Vector3 Dir(float deg) => new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad), 0f);
 
+    // ━━━ ★ 2026-12-27 コードで描く村長とルチア：2 人で 1 つの芝居（開発者「剣を掲げる動きを、登場とスキルで大事に」）━━━
+    //   村長：戸口の上着の山が起き上がり、剣を天へ掲げる（決め）→ 掲げたまま待つ
+    //   ルチア：翅が開いて胸の火が伸びる（決め）→ 火が夫の剣先へ飛ぶ → 刃を伝って石の溝にともる → 2 人とも構える
+    const float LampFly = 2.9f, LampLand = 4.2f, LampEnd = 6.2f;
+    void Hoist()
+    {
+        gate.enterAt = t; parts.actWeapon = false; parts.actHands = false;
+        parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+        WildDots.RealUntil = Time.unscaledTime + 1.2f;
+        CameraLift = 0.5f * Ease(K((float)ChiefFigure.EnterProper, (float)ChiefFigure.EnterLit, t)) * (1f - Ease(K(length - 0.4f, length, t)));
+        if (Cross((float)ChiefFigure.EnterStir)) ChiefFx.Grip(gate);
+        if (t > (float)ChiefFigure.EnterRise && t < (float)ChiefFigure.EnterBack && t >= nextGhost) { nextGhost = t + 0.09f; ChiefFx.Scrape(gate); }
+        if (!climaxed && t >= climax) { climaxed = true; ChiefFx.Hoist(gate); }
+        // 妻が続けて出る時は、掲げたまま待つ
+        if (t + Time.unscaledDeltaTime * speed * 2f >= length && !gate.hail && Kin() != null && StageCinematics.MoreBosses) gate.Hail(true);
+    }
+    EnemyController Kin()
+    {
+        foreach (EnemyController e in EnemyController.Active) if (e != null && !e.IsDeadNow && e.profile != null && e.profile.entranceAct == BossEntranceActKind.Prayer) return e;
+        return null;
+    }
+    SpriteRenderer[] flames;
+    void GiveLamp()
+    {
+        gate.enterAt = t; parts.actWeapon = false; parts.actHands = false; parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+        WildDots.RealUntil = Time.unscaledTime + 1.2f;
+        if (!climaxed && t >= climax) { climaxed = true; ChiefFx.Open(gate); chief = FindChief(); }
+        CodeFigureView he = chief != null ? CodeFigureView.For(chief) : null;
+        if (t >= LampFly && t < LampLand)
+        {
+            if (flames == null)
+            {
+                lampFrom = gate.Muzzle + new Vector3(0f, 0.12f, 0f); flames = new SpriteRenderer[7];
+                for (int i = 0; i < flames.Length; i++) { flames[i] = new GameObject("GivenLamp").AddComponent<SpriteRenderer>(); RenderLayers.Set(flames[i], "Effect"); flames[i].sortingOrder = 20 - i; flames[i].transform.localScale = Vector3.one * (i == 0 ? 1.8f : 1.5f - i * 0.16f); }
+            }
+            Vector3 to = he != null && he.hail ? he.SwordTip : he != null ? he.Feet + Vector3.up * 1.9f : lampFrom + new Vector3(0f, 2.2f, 0f), mid = (lampFrom + to) * 0.5f + new Vector3(0f, 0.8f, 0f);
+            for (int i = 0; i < flames.Length; i++)
+            {
+                float k = Ease(K(LampFly, LampLand, t - i * 0.03f)); flames[i].enabled = t - i * 0.03f >= LampFly; flames[i].sprite = PrayerRingFx.Fire((int)(t * 14f) + i);
+                Vector3 p = Vector3.Lerp(Vector3.Lerp(lampFrom, mid, k), Vector3.Lerp(mid, to, k), k); flames[i].transform.position = new Vector3(Mathf.Round(p.x * 48f) / 48f, Mathf.Round(p.y * 48f) / 48f, 0f);
+            }
+        }
+        if (Cross(LampLand)) { DropFlames(); if (he != null) { he.LampLands(); ChiefFx.Lit(he); } }
+        if (Cross(LampEnd - 0.6f) && he != null) he.Hail(false);
+    }
+    void DropFlames() { if (flames != null) foreach (SpriteRenderer f in flames) if (f != null) Destroy(f.gameObject); flames = null; }
+
     // ━━━ 村長：剣を抜き放つ ━━━
     void SwordDraw()
     {
         Bounds b = parts.BodyBounds;
         gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描く村長：同じ時刻で、描いた体が剣を抜く（ChiefFigure.Enter）
-        if (gate != null) gate.enterAt = t;
+        if (gate != null) { Hoist(); return; }
         float px = 1f / 16f;
         Vector3 hip = new Vector3(b.center.x - face * 0.16f, b.center.y - b.extents.y * 0.3f, 0f);
         float sheathDeg = face > 0f ? -115f : -65f;            // 鞘の向き（下・相手と反対へ）
@@ -996,7 +1044,7 @@ public class BossEntranceAct : MonoBehaviour
     {
         Bounds b = parts.BodyBounds;
         gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描くルチア：翅がひらき、胸の火が高く燃える（MothFigure）
-        if (gate != null) gate.enterAt = t;
+        if (gate != null) { GiveLamp(); return; }
         float px = 1f / 16f;
         Vector3 chest = new Vector3(b.center.x, b.center.y + b.extents.y * 0.12f, 0f);
         parts.actWeapon = false;
@@ -1677,13 +1725,20 @@ public class BossEntranceAct : MonoBehaviour
     //   体の動きと時間割は HeronFigure.Enter、霧は EntranceMist。前の絵で出す時は、下の葉の繭のまま
     static readonly Color WaterGlow = new Color(0.8f, 0.93f, 0.9f, 1f);
     bool misty; EntranceMist mist; float mistIn;
+    // ルチアの番は、灯を待つ夫も一緒に映す
+    public static Vector3 PairShift(EnemyController e)
+    {
+        if (e == null || e.profile == null || e.profile.entranceAct != BossEntranceActKind.Prayer) return Vector3.zero;
+        foreach (EnemyController o in EnemyController.Active) { CodeFigureView v = o != null && o != e ? CodeFigureView.For(o) : null; if (v != null && v.hail) return (o.transform.position - e.transform.position) * 0.5f; }
+        return Vector3.zero;
+    }
     // カメラの引き・上げ（背が高いので、いつもの寄り方だと頭と弓が切れる）
     public static void Framing(EnemyController e, out float wide, out float lift)
     {
         bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
         wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
         if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.38f; lift = 1.62f; }
-        if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer || e.profile.entranceAct == BossEntranceActKind.BeastCall) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; }   // 門番：背が高いので角の先まで入れる
+        if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer || e.profile.entranceAct == BossEntranceActKind.BeastCall) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; if (e.profile.entranceAct != BossEntranceActKind.BeastCall) { bool wife = e.profile.entranceAct == BossEntranceActKind.Prayer; wide = wife ? 1.9f : 1.4f; lift = wife ? 1.45f : 1f; } }   // 門番：背が高いので角の先まで入れる
     }
     void MistEnter(float at)
     {
@@ -2082,6 +2137,7 @@ public class BossEntranceAct : MonoBehaviour
         if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; }
         if (mist != null) Destroy(mist.gameObject);
         CodeFigureView mistFigure = misty ? CodeFigureView.For(GetComponent<EnemyController>()) : null;
+        DropFlames(); if (kind == BossEntranceActKind.Prayer && chief != null && CodeFigureView.For(chief) is CodeFigureView waitingKin) waitingKin.Hail(false);
         if (gate != null) gate.enterAt = -1f;
         if (mistFigure != null) { mistFigure.enterAt = -1f; mistFigure.hide = 0f; mistFigure.enterAlpha = 1f; }
         if (summonCircle != null) summonCircle.Close();

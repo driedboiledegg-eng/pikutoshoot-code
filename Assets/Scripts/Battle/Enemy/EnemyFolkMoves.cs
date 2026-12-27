@@ -57,6 +57,26 @@ public partial class EnemyController
         return folkView == null ? 1f : Mathf.Lerp(1f, 0.32f + 1.35f * Mathf.Abs(Mathf.Sin(folkView.StepPhase * Mathf.PI)), heavy);
     }
 
+    // ★ 2026-12-27 ルチア：村長が立っている間は、夫の斜め後ろに付く（前へ出て、夫の構えを隠さない）
+    EnemyController husband; float husbandCheck, mateSide;
+    bool StandBehindMate()
+    {
+        if (profile == null || profile.entranceAct != BossEntranceActKind.Prayer || CodeFigureView.For(this) == null) return false;
+        if ((husbandCheck -= Time.deltaTime) <= 0f)
+        {
+            husbandCheck = 0.5f; husband = null;
+            foreach (EnemyController e in Active) if (e != null && !e.isDead && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SwordDraw && CodeFigureView.For(e) != null) { husband = e; break; }
+        }
+        if (husband == null || husband.isDead) return false;
+        Vector2 me = transform.position, he = husband.transform.position, p = MoveTargetPos; float side = me.x - he.x;
+        if (mateSide == 0f || Mathf.Abs(side) > 0.9f) mateSide = side < 0f ? -1f : 1f;
+        Vector2 spot = he + new Vector2(mateSide * 1.5f, 0.9f), away = spot - p; float far = Mathf.Max(1f, keepDistanceRange * 0.8f);
+        if (away.magnitude < far) spot = p + (away.sqrMagnitude > 0.01f ? away.normalized : Vector2.up) * far;
+        Vector2 to = (Vector2)InView(spot) - me; float d = to.magnitude;
+        if (d > 0.12f) transform.position += (Vector3)(to / d) * Mathf.Min(d, CurrentSpeed * Mathf.Clamp(d * 0.8f, 0.25f, 1f) * Time.deltaTime);
+        return true;
+    }
+
     // 自分で動いたら true
     bool UpdateFolk()
     {

@@ -56,8 +56,24 @@ public class RallySkill : SkillBase
     SkillRangeMark enemyMark;
     Coroutine spinRoutine;
     SunCrestFx crest;
+    // ★ 2026-12-27 コードで描く村長：剣を天へ掲げ、足元の石畳の目地に灯が染みていく（JointLightFx）。大きな円・紋章は出さない
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
+    JointLightFx joints; float waitFrom = -1f;
+    // 踏み込み・居合の途中では掲げない（終わった所で掲げる）
+    protected override bool AIWantsToCast()
+    {
+        if (!BodyOnly) return true;
+        if (caster is EnemySkillCaster ec && ec.Enemy.bossMove != null && ec.Enemy.bossMove.Acting) return false;
+        if (StageCinematics.BossBusy || Time.time - StageCinematics.BossDoneAt >= 0f && Time.time - StageCinematics.BossDoneAt < 4f) return false;   // 登場の後、少し歩いてから（登場の「掲げる」と続けて同じ形にならないように）
+        Camera cam = Camera.main;   // 掲げた剣が、画面の上の HP の帯に隠れない所まで来てから
+        if (cam == null || DrawnCaster.Feet.y + 3.3f < cam.transform.position.y + cam.orthographicSize * 0.82f) { waitFrom = -1f; return true; }
+        if (waitFrom < 0f || Time.time - waitFrom > 8f) waitFrom = Time.time;   // 縦の短い画面では、そこまで来ないこともある：2.5 秒待ったら掲げる
+        if (Time.time - waitFrom < 2.5f) return false;
+        waitFrom = -1f; return true;
+    }
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
+        if (BodyOnly) { if (joints != null) joints.Close(); joints = JointLightFx.Spawn(DrawnCaster.Feet, radius, duration); return base.BeginChargeFx(duration); }
         SkillCastFx.Charge c = IsEnemyCast ? base.BeginChargeFx(duration) : null;
         if (crest != null) crest.Close();
         crest = SunCrestFx.Spawn(CasterTransform, Vector3.zero, IsEnemyCast ? 3.4f : 3.0f, SkillFx.A(color, 1f), duration);
@@ -106,6 +122,7 @@ public class RallySkill : SkillBase
         if (spinRoutine != null) StopCoroutine(spinRoutine);
         if (spinKey != null && PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.ClearMood(spinKey);
         spinKey = null;
+        if (joints != null) { joints.Close(); joints = null; if (DrawnCaster != null) ChiefFx.Choke(DrawnCaster); }
         if (enemyMark != null) enemyMark.Close();
         if (crest != null) { SkillBreakFx.Shatter(crest.transform.position, color, 3f); crest.Close(); crest = null; }
     }
@@ -194,6 +211,16 @@ public class RallySkill : SkillBase
     void EnemyRally(Vector3 pos)
     {
         if (enemyMark != null) { enemyMark.Close(); enemyMark = null; }
+        if (joints != null)
+        {
+            ChiefFx.Call(DrawnCaster); List<Vector3> feet = new List<Vector3>();
+            foreach (Component ally in SkillEffects.AlliesIn(caster, pos, radius))
+            {
+                SkillStatus.Of(ally).Add(enemyDuration, speed: enemySpeed, power: enemyPower, color: color);
+                EnemyController who = ally as EnemyController; CodeFigureView v = who != null ? CodeFigureView.For(who) : null; feet.Add(v != null ? v.Feet : SkillEffects.PosOf(ally));
+            }
+            joints.Run(feet); joints = null; return;
+        }
         SkillFx.Burst(pos, 0.5f, radius * 2f, color, 0.6f);
         SkillFx.Burst(pos, 0.3f, radius * 1.4f, SkillFx.A(color, 0.6f), 0.45f);
         SkillParticles.Burst(pos, color, 40, 6f, 0.7f, 0.16f);

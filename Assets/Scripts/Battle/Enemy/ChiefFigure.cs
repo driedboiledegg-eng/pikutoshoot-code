@@ -5,7 +5,7 @@ using System;
 //   本当の姿：出て行った村人の上着を、返す日まで着ている村長（中身は描かない）
 //   号令：剣を天へ上げ、空の袖がいっせいに持ち上がる。妻が祈ると、板の溝がともる（回復の合図）。妻が先に倒れると、二度とともらない
 //   Pose：hy＝背（20 がふつう）、bx・by＝剣を握る手（前・高さ）、dy＝剣の向き（0＝前、下が正、-π/2＝まっすぐ上）、nx・ny＝空いた手（前・高さ）、
-//         fx＝指の開き（0〜1）、head＝板の傾き（前が正）、open＝上着と袖の持ち上がり（0〜1）、draw＝.5 より大きいと剣を持っている、light＝溝の明るさ
+//         fy＝刃を伝う灯（0〜10）、ba＝納めた剣の赤い光（居合）、fx＝指の開き（0〜1）、head＝板の傾き（前が正）、open＝上着と袖の持ち上がり（0〜1）、dx＝腰から前へ折れた角（度。負はのけぞり）、wear＝剣を上着の中へ納めている（0〜1）、great＝1 なら突き、draw＝.5 より大きいと剣を持っている、light＝溝の明るさ
 public class ChiefFigure : BrushFigure
 {
     public override float ShadowWidth => 96f;
@@ -28,16 +28,35 @@ public class ChiefFigure : BrushFigure
         if (i.dead >= 0) return Fallen(i.dead);
         Shot o = new Shot { yaw = Front, pose = i.awake ? Awake : Calm }; double aim = Clamp(i.want, -.5, 1.45), lamp = i.kin; o.pose.light = lamp;
         if (i.entering) return Enter(i.enter);
+        if (i.hail) return Hail(i);
+        if (i.reeled >= 0)   // 崩された：のけぞって灯が消える → 背を丸めて沈み、剣を杖のように突いてこらえる
+        {
+            o.pose = Calm; o.pose.light = 0;
+            if (i.reeled < .22) { o.pose.hy = 19; o.pose.dx = -8; o.pose.head = -.3; o.pose.bx = 58; o.pose.by = 70; o.pose.dy = -.5; o.pose.hx = -5; o.pose.open = .7; o.sway = 10; o.speed = Snap; }
+            else { o.pose.hy = 17; o.pose.dx = 34; o.pose.head = .6 + .04 * Math.Sin(i.time * 2.6); o.pose.bx = 54; o.pose.by = 62; o.pose.dy = 1.5; o.pose.nx = 44; o.pose.ny = 22; o.pose.open = 0; o.speed = Normal * .6; }
+            return o;
+        }
         if (i.grip >= 0)   // 構え直し：板がうつむき、上着がしぼむ → 背を伸ばし、空の袖が起き上がる
         {
             if (i.grip < 1) { o.pose = Calm; o.pose.hy = 16; o.pose.head = .5; o.pose.lean = .2; o.speed = Quick; }
             else { o.pose = Awake; o.pose.hy = 22; o.pose.open = .8; o.pose.head = -.14; o.pose.lean = -.06; o.pose.nx = 50; o.pose.ny = 52; o.pose.fx = 1; o.sway = 8; o.speed = Snap; }
             return o;
         }
-        if (i.rally > 0 || i.sinceRally < .6)   // 号令：剣を天へ、袖がいっせいに持ち上がる → 前へ振り下ろして指す
+        if (i.rally > 0 || i.sinceRally < 1 && i.lunge <= 0 && !i.melee)   // 号令：剣を天へ、袖がいっせいに持ち上がる → 前へ振り下ろして指す
         {
-            if (i.rally > 0) { double q = Ease(i.rally * 2.2); o.pose.hy = 20 + 2 * q; o.pose.lean = .04 - .1 * q; o.pose.head = .16 - .26 * q; o.pose.bx = Mix(50, 57, q); o.pose.by = Mix(60, 93, q); o.pose.dy = Mix(Down - .06, -Down - .04, q); o.pose.open = Ease(i.rally * 1.7 - .25); o.pose.nx = Mix(25, -34, q); o.pose.ny = Mix(21, 44, q); o.pose.fx = q; o.pose.light = Math.Max(lamp, i.widowed ? 0 : q); o.sway = 2.4 * Math.Sin(i.time * 9) * o.pose.open; o.speed = Normal; }
-            else { o.pose.bx = 58; o.pose.by = 58; o.pose.dy = Math.Min(aim, .5); o.pose.lean = .22; o.pose.head = .1; o.pose.open = i.sinceRally < .2 ? .7 : .25; o.pose.light = i.widowed ? 0 : 1; o.pose.nx = 20; o.pose.ny = 24; o.pose.fx = 1; o.sway = -9; o.speed = i.sinceRally < .2 ? Snap : Normal; }
+            // 剣を体の後ろへ引いて沈む → 天へ掲げる（ここをいちばん長く見せる）→ 袖が 1 本ずつ持ち上がり、灯が溝から剣先へ昇る → 放つ時は、掲げたままもう一段伸び上がる → 前へ振り下ろして指す
+            double r = i.rally;
+            if (r > 0 && r < .16) { o.pose = Gather; o.speed = 13; }
+            else if (r > 0) { o.pose = Aloft; double q = Clamp((r - .3) / .6); o.pose.open = r < .22 ? .3 : .3 + .6 * q; o.pose.light = Clamp((r - .26) / .2); o.pose.fy = 10 * Clamp((r - .4) / .5); o.sway = r < .24 ? 9 : 1.6 * Math.Sin(i.time * 11) * q; o.speed = r < .24 ? Quick : Normal; }
+            else if (i.sinceRally < .62) { o.pose = Aloft; o.pose.hy = 23.5; o.pose.bx = 58; o.pose.by = 109; o.pose.dx = -9; o.pose.head = -.72; o.pose.open = 1; o.pose.light = 1; o.pose.fy = 10; o.sway = i.sinceRally < .12 ? 12 : 2 * Math.Sin(i.time * 12); o.speed = Snap; }
+            else { o.pose.bx = 58; o.pose.by = 58; o.pose.dy = Math.Min(aim, .5); o.pose.lean = .22; o.pose.head = .1; o.pose.open = .4; o.pose.light = i.widowed ? 0 : 1; o.pose.nx = 20; o.pose.ny = 24; o.pose.fx = 1; o.sway = -9; o.speed = Snap; }
+            return o;
+        }
+        if (i.iai && (i.lunge > 0 && !i.melee || i.melee && i.strikes == 0))   // 居合：剣を上着の中へ納め、袖が全部止まる → 布のすき間が赤く光る → 納めたまま走る → 抜きざまに斬る
+        {
+            bool dash = i.lunge > 1.01 || i.melee; double w = i.windT, hot = dash ? 1 : Clamp((w - .34) / .5); o.pose = Sheathed; o.pose.ba = hot; o.pose.light = lamp;
+            if (dash) { o.pose.wear = 0; o.pose.bx = 10; o.pose.by = 44; o.pose.dy = 2.62; o.pose.lean = .4; o.pose.hx = 5; o.pose.hy = 16; o.pose.open = .55; o.pose.head = .1; o.sway = -8; o.speed = Quick; }
+            else { if (w > .3) o.sway = hot > .9 ? 1.1 * Math.Sin(i.time * 44) : 0; o.speed = w < .3 ? Normal : Slow; }
             return o;
         }
         if (i.lunge > 0 && !i.melee)   // 踏み込み：沈んで剣を引く → 上着をなびかせて走る
@@ -45,6 +64,7 @@ public class ChiefFigure : BrushFigure
             double q = Ease(i.lunge * 1.4); bool run = i.lunge > 1.01; o.pose = Awake; o.pose.light = lamp;
             o.pose.bx = Mix(44, 8, q); o.pose.by = Mix(54, 40, q); o.pose.dy = Mix(.6, 2.3, q); o.pose.hy = 20 - 3.5 * q; o.pose.lean = run ? .34 : .06 + .12 * q; o.pose.head = run ? .02 : .2 * q; o.pose.hx = run ? 4 : -6 * q; o.pose.open = run ? .5 : .15; o.pose.nx = run ? 52 : 40; o.pose.ny = run ? 44 : 34; o.pose.fx = 1; o.sway = run ? 9 : 0; o.speed = run ? Quick : Normal; return o;
         }
+        if (i.guardWind >= 0 || i.guards > 0 && i.sinceGuard < .55) return Parry(o, i);
         if (i.melee) return Cut(o, i, aim);
         if (i.walking)   // 重い上着を引きずる：片側ずつ、ずるりと進む
         {
@@ -57,30 +77,69 @@ public class ChiefFigure : BrushFigure
         return o;
     }
 
+    // 矢を弾く：足を止め、剣を小さく引く → 矢の来る向きを横切って払う → 払った形で止まる。振り下ろしと振り上げを交互に
+    static Shot Parry(Shot o, in Input i)
+    {
+        Pose p = Awake; p.light = o.pose.light; double a = Clamp(i.guardAim, -.4, 1.2); p.nx = 26; p.ny = 40; p.fx = .4; p.open = .12; p.lean = .04;
+        bool wind = i.guardWind >= 0, down = ((wind ? i.guards : i.guards - 1) & 1) == 0;
+        double low = Ease((a - .3) / .7);   // 下から来る矢ほど、剣を体の正面の低い所で払う
+        if (wind) { if (down) { p.bx = Mix(40, 50, low); p.by = Mix(88, 84, low); p.dy = Mix(a - 1.75, -.7, low); p.hy = 21; p.head = -.08; } else { p.bx = Mix(34, 6, low); p.by = Mix(38, 40, low); p.dy = Mix(a + 1.35, 2.5, low); p.hy = 18.5; p.head = .12; } o.speed = Quick; }
+        else { if (down) { p.bx = Mix(54, 14, low); p.by = Mix(44, 38, low); p.dy = Mix(a + .6, 2.05, low); p.hy = 18.5; p.lean = .16; p.head = .16; } else { p.bx = Mix(54, 30, low); p.by = Mix(66, 42, low); p.dy = Mix(a - .8, .75, low); p.hy = 21; p.lean = .06; p.head = -.1; } p.open = .3; o.sway = i.sinceGuard < .1 ? (down ? -7 : 7) : 0; o.speed = Snap; }
+        o.pose = p; return o;
+    }
+
     // 剣術の三連（EnemySwordMotion と同じ時刻）：袈裟 → 逆袈裟 → 突き。振りかぶる → 止まる → 斬る → 振り切った所で止まる
     static Shot Cut(Shot o, in Input i, double aim)
     {
         Pose p = Awake; p.light = o.pose.light; bool hit = i.strikes > 0 && i.sinceStrike < .26; int k = (hit ? i.strikes - 1 : i.strikes) % 3; p.nx = 40; p.ny = 40; p.fx = 1;
+        if (!hit && i.strikes >= 3) { p.hy = 19; p.bx = 54; p.by = 52; p.dy = .3; p.nx = 22; p.ny = 40; p.head = .06; p.lean = .1; o.pose = p; o.speed = Slow; return o; }   // 残心：剣先を相手へ向けたまま止まる
         if (!hit)
         {
-            if (k == 0) { p.bx = 22; p.by = 88; p.dy = -2.25; p.lean = -.1; p.head = -.08; p.hx = -5; p.hy = 21.5; p.open = .4; }
+            if (k == 0) { p.bx = 34; p.by = 101; p.dy = -2.05; p.dx = -5; p.lean = -.1; p.head = -.08; p.hx = -5; p.hy = 21.5; p.open = .4; }
             else if (k == 1) { p.bx = 14; p.by = 36; p.dy = 2.5; p.lean = .2; p.head = .16; p.hy = 17.5; p.hx = 2; p.open = .2; }
             else { p.bx = 12; p.by = 58; p.dy = aim; p.lean = -.02; p.hx = -6; p.hy = 18.5; p.open = .15; p.nx = 54; p.ny = 48; }
             o.pose = p; o.sway = k == 1 ? -4 : 5; o.speed = Quick; return o;
         }
-        if (k == 0) { p.bx = 50; p.by = 36; p.dy = aim + .75; p.lean = .34; p.hx = 8; p.hy = 18; p.open = .55; p.nx = 6; p.ny = 40; o.sway = -9; }
+        if (i.iai && k == 0) { p.bx = 57; p.by = 66; p.dy = aim - 1.2; p.lean = .3; p.hx = 6; p.hy = 19; p.open = .95; p.nx = -10; p.ny = 40; p.fx = 1; p.ba = .6; o.sway = 12; }
+        else if (k == 0) { p.bx = 50; p.by = 36; p.dy = aim + .75; p.lean = .34; p.hx = 8; p.hy = 18; p.open = .55; p.nx = 6; p.ny = 40; o.sway = -9; }
         else if (k == 1) { p.bx = 52; p.by = 80; p.dy = aim - 1.5; p.lean = .1; p.hx = 8; p.hy = 21.5; p.head = -.1; p.open = .75; p.nx = 10; p.ny = 30; o.sway = 9; }
-        else { p.bx = 60; p.by = 50; p.dy = aim; p.lean = .4; p.hx = 11; p.hy = 17.5; p.open = .5; p.nx = 0; p.ny = 46; o.sway = -9; }
+        else { p.bx = 52; p.by = 54; p.dy = aim; p.great = 1; p.lean = .32; p.hx = 8; p.hy = 17.5; p.open = .5; p.nx = 0; p.ny = 46; o.sway = -9; }
         o.pose = p; o.speed = Snap; return o;
     }
 
-    // 登場（BossEntranceAct.SwordDraw の時刻）：上着の山がうずくまっている → 袖の中から柄をつかみ、半分抜いて止まる → 抜き放つ（決め）→ 胸の前に立てる
+    // 剣を天へ突き上げる：村長の決めの形（登場と号令）。胸を開いて頭（石の板）を持ち上げ、斜め上の剣先を見上げる。空いた手は後ろへ引いて釣り合いを取る
+    static readonly Pose Aloft = new Pose { hy = 22.5, bx = 55, by = 103, dy = -1.05, nx = -30, ny = 38, fx = 1, draw = 1, head = -.62, lean = -.05, dx = -7, open = 1 };
+    // 突き上げる前：剣を胸の前に引き寄せて沈む。剣先はもう天を向いている
+    static readonly Pose Gather = new Pose { hy = 17.5, bx = 43, by = 45, dy = -1.05, nx = 44, ny = 36, fx = .3, draw = 1, head = -.1, lean = .1, dx = 7, open = .04 };
+    // 剣術の正しい構え：背すじを伸ばし、剣を体の前に真っすぐ立てる
+    static readonly Pose Proper = new Pose { hy = 21.5, bx = 37, by = 58, dy = -1.36, nx = 30, ny = 40, fx = .15, draw = 1, head = -.02, lean = -.02, dx = -2, open = 0 };
+    // 剣を上着の中へ納めた形（居合）
+    static readonly Pose Sheathed = new Pose { hy = 16.5, bx = 21, by = 47, dy = 2.72, nx = 32, ny = 40, fx = .1, draw = 1, head = .3, lean = .2, open = 0, wear = 1 };
+
+    // 登場（時間割は BossEntranceAct.Hoist と共通）：戸口で背を丸めた布の山 → 腰・背・頭の順に、だんだん姿勢を正す → 正しい構えで止まる → 剣を引き寄せる → 天へ突き上げて見上げる（決め）→ そのまま妻の灯を待つ
+    public const double EnterStir = .55, EnterRise = .95, EnterBack = 1.75, EnterProper = 2.45, EnterCoil = 3.15, EnterHoist = 3.5, EnterLit = 3.6, EnterLength = 4.7;
+    const double Heavy_ = 4.6;   // だいたい 0.9 秒かけて着く
     static Shot Enter(double t)
     {
-        Shot o = new Shot { yaw = Front, pose = Calm, speed = Normal };
-        if (t < 1.05) { double q = Ease((t - .4) / .35); o.pose.hy = 14; o.pose.lean = .2; o.pose.head = .5; o.pose.bx = Mix(20, 26, q); o.pose.by = Mix(34, 44, q); o.pose.dy = 2.2; o.pose.nx = 34; o.pose.ny = 21; if (t > .75) o.sway = 1.8 * Math.Sin(t * 70); }
-        else if (t < 1.8) { o.pose.hy = 22; o.pose.lean = -.08; o.pose.head = -.16; o.pose.bx = 56; o.pose.by = 92; o.pose.dy = -Down + .12; o.pose.open = 1; o.pose.light = t > 1.2 ? 1 : 0; o.pose.nx = -34; o.pose.ny = 44; o.pose.fx = 1; o.sway = t < 1.35 ? 9 : 2 * Math.Sin(t * 8); o.speed = t < 1.3 ? Snap : Normal; }
-        else { o.pose = Awake; o.pose.bx = 44; o.pose.by = 58; o.pose.dy = -Down + .1; o.pose.light = .4; o.pose.open = .2; }
+        Shot o = new Shot { yaw = Front, pose = Calm, speed = Heavy_ }; o.pose.light = 0; o.pose.open = 0;
+        if (t < EnterRise)   // 背を丸めて、うつむいている（つぶさない。布は肩から垂れたまま）
+        {
+            o.pose.hy = 18; o.pose.dx = 40; o.pose.lean = 0; o.pose.head = .7; o.pose.bx = 52; o.pose.by = 17; o.pose.dy = .16; o.pose.nx = 44; o.pose.ny = 15; o.pose.fx = .2;
+            if (t > EnterStir) { o.pose.fx = .9; o.pose.nx = 50; o.pose.dx = 38; o.speed = Slow; }              // 指が動き、柄を握り直す
+        }
+        else if (t < EnterBack) { o.pose.hy = 19.5; o.pose.dx = 26; o.pose.head = .52; o.pose.bx = 50; o.pose.by = 30; o.pose.dy = .75; o.pose.nx = 44; o.pose.ny = 24; o.pose.fx = .5; o.sway = 2; }          // 膝と腰が伸びる。頭はまだ垂れている
+        else if (t < EnterProper) { o.pose.hy = 21; o.pose.dx = 8; o.pose.head = .26; o.pose.bx = 44; o.pose.by = 48; o.pose.dy = .1; o.pose.nx = 36; o.pose.ny = 34; o.pose.fx = .3; o.sway = -1.5; }   // 背が起きる。剣先が地面を離れる
+        else if (t < EnterCoil) { o.pose = Proper; o.speed = 7; }                                               // 最後に頭が上がり、構えが決まって止まる
+        else if (t < EnterHoist) { o.pose = Gather; o.speed = 13; }
+        else { o.pose = Aloft; o.sway = t < EnterLit + .06 ? 11 : 1.3 * Math.Sin(t * 4); o.speed = t < EnterLit + .12 ? 46 : Slow; }
+        return o;
+    }
+    // 掲げたまま待つ → 灯が剣先に届き、刃を伝って石の溝にともる
+    static Shot Hail(in Input i)
+    {
+        Shot o = new Shot { yaw = Front, pose = Aloft, speed = Normal }; double s = i.sinceLamp; o.sway = 1.5 * Math.Sin(i.time * 5);
+        if (s >= 0) { o.pose.fy = 10 * Clamp(s / .22); o.pose.light = Clamp((s - .2) / .25); if (s > .2) o.pose.hy = 23; if (s < .1) o.sway = 7; }
+        else o.pose.open = .55;
         return o;
     }
 
@@ -95,8 +154,14 @@ public class ChiefFigure : BrushFigure
     }
 
     // ─── 置き場所（x：体の真ん中から右が正、y：地面から上） ───
-    double tall, lean, shift, swing;
-    P T(double x, double y) { double low = Clamp(1 - y / 90), Y = y * tall; return new P(CenterX + x * (1 + (1 - tall) * .22 * low) - Math.Sin(lean) * Y * .8 - shift * (1 - low * .6) + swing * low * .8, GroundY - Y + (x * .04)); }
+    double tall, lean, shift, swing, fold;
+    // 高さ y の所の体の中心は、腰（34）から上が fold だけ前へ折れる。押しつぶさずに、背を丸める・のけぞる
+    P T(double x, double y)
+    {
+        double low = Clamp(1 - y / 90), Y = y * tall, fx = 0, turn = 0;
+        if (Math.Abs(fold) > .01 && Y > 34) { double rest = Y - 34, soft = Math.Min(rest, 30), k = fold / 30; double end = k * soft; fx = (1 - Math.Cos(end)) / k; double up = Math.Sin(end) / k; if (rest > 30) { fx += Math.Sin(fold) * (rest - 30); up += Math.Cos(fold) * (rest - 30); } Y = 34 + up; turn = end; }
+        return new P(CenterX + x * (1 + (1 - tall) * .22 * low) * Mix(1, Math.Cos(turn), .55) - fx - Math.Sin(lean) * Y * .8 - shift * (1 - low * .6) + swing * low * .8, GroundY - Y + x * .04 - x * Math.Sin(turn) * .5);
+    }
     P[] Q(params double[] v) { P[] r = new P[v.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = T(v[i * 2], v[i * 2 + 1]); return r; }
     static P Off(P a, double x, double y) => new P(a.x + x, a.y - y);
 
@@ -144,6 +209,27 @@ public class ChiefFigure : BrushFigure
             S(tip), S(tip - 5, 2.8), S(tip - 11, 4.3), S(tip * .5, 3.8), S(tip * .4, 4.4), S(g + 1, 4), S(g + 1, -4), S(tip * .55, -4.2), S(tip * .65, -3.7), S(tip - 11, -4.3), S(tip - 5, -2.8));
         Strand(S(g, -8), S(g, 8), 0, 2, 2, Blade, 2.6); Strand(S(g, -8.6), S(g, -8), 0, 2.6, 2.6, Blade, 3.2); Strand(S(g, 8), S(g, 8.6), 0, 2.6, 2.6, Blade, 2.8); Strand(S(g - .6, -6), S(g - .6, 6), 0, .6, .6, Blade, 5);
     }
+    // 残像に使う、木剣の形（刃と鍔だけ）
+    static readonly FolkArms.Paint Wooden = (d, w, ld, lw) => { double a = Math.Abs(w); bool on = d >= 8 && d <= 11 ? a < 8.5 : d > 11 && d < 58 && a < (d > 47 ? (58 - d) * .4 : 4.2); Rgb c = Blade[w < 0 ? 4 : 2]; return on ? new FolkArms.Ink { r = (byte)c.r, g = (byte)c.g, b = (byte)c.b, a = 255 } : default; };
+    static readonly Rgb[] Ember = Ramp(0x4a1410, 0x8e2418, 0xd8402a, 0xff7a4a);
+    // 刃を伝う灯：手元から先へ（from〜to は刃の長さの割合）。まわりは橙、芯は明るい
+    void BladeLight(P hand, double angle, double k)
+    {
+        if (k < .05) return; keep = true; double dx = -Math.Cos(angle), dy = Math.Sin(angle), end = 12 + 44 * k;
+        P S(double d, double w = 0) => new P(hand.x + dx * d - dy * w, hand.y + dy * d + dx * w);
+        Strand(S(12), S(end), 0, 1.6, 1.1, Lamp, .7); Strand(S(12), S(end - 1), 0, .7, .6, Lamp, 2.4);
+        if (k > .9) { Strand(S(55, -1), S(61, 0), 0, 2.2, .7, Lamp, 2); Strand(S(56), S(60), 0, 1, .5, Lamp, 3); }   // 剣先に灯がともる
+        keep = false;
+    }
+    // 居合：納めた剣の赤い光が、上着のすき間と虫食いからもれる
+    void SeamGlow(P hand, double angle, double k)
+    {
+        if (k < .05) return; keep = true; double dx = -Math.Cos(angle), dy = Math.Sin(angle);
+        P S(double d, double w = 0) => new P(hand.x + dx * d - dy * w, hand.y + dy * d + dx * w);
+        double[] a = { 7, 17, 25, 36, 47 }, b = { 14, 22, 33, 43, 53 };
+        for (int i = 0; i < a.Length; i++) { double u = Clamp(k * 1.9 - i * .2); if (u <= .05) continue; double w = i % 2 == 0 ? .8 : -1.2; Strand(S(a[i], w), S(Mix(a[i], b[i], u), w * .4), i % 2 == 0 ? .8 : -.8, 2.4 * u, 1.3, Ember, .7 + u); Strand(S(a[i] + 1, w), S(Mix(a[i], b[i] - 1, u), w * .4), i % 2 == 0 ? .8 : -.8, .9, .6, Ember, 3 * u); }
+        keep = false;
+    }
     void Fist(P q, double angle, double tone)
     {
         double ca = -Math.Cos(angle), sa = Math.Sin(angle);
@@ -152,16 +238,18 @@ public class ChiefFigure : BrushFigure
 
     // 顔のあるべき所の石の板：すり減った日の彫り物。右上が欠けている
     static readonly double[] Ray = { .10, .62, 1.08, 1.74, 2.16, 2.80, 3.22, 3.80, 4.36, 4.78 };
+    double look;
     void Disc(P c, double tilt, double light)
     {
+        double kx = 1.05 - .35 * Math.Max(0, look), ky = .45 + .75 * Math.Max(0, look) - .8 * Math.Max(0, -look), flat = 1 - .16 * Math.Abs(look);   // 上を向くと、板の厚みは下に見え、丸が縦に少しつぶれる
         const double R = 20; double cs = Math.Cos(tilt), sn = Math.Sin(tilt); keep = true;
-        for (int i = 0; i < 9; i++) Strand(Off(c, 4 + i, -14 + i), Off(c, 6 + i, -19 + i * .6), 0, 3, 2, Thread, 0);
+        if (look < .15) for (int i = 0; i < 9; i++) Strand(Off(c, 4 + i, -14 + i), Off(c, 6 + i, -19 + i * .6), 0, 3, 2, Thread, 0);
         for (int y = (int)(c.y - R - 3); y <= c.y + R + 6; y++) for (int x = (int)(c.x - R - 3); x <= c.x + R + 9; x++)
         {
             double qx = x + .5 - c.x, qy = y + .5 - c.y; int z = -1; double X = 0, Y = 0, d = 0, a = 0, chip = 0;
             for (int k = 0; k <= 5; k++)   // 0＝表、奥へ 5 ドットの厚み
             {
-                double ex = qx - k * 1.05, ey = qy - k * .45; X = (ex * cs + ey * sn) / .9; Y = -ex * sn + ey * cs; d = X * X + Y * Y; if (d > (R + 1.4) * (R + 1.4)) continue; d = Math.Sqrt(d); a = d > 7.5 ? Math.Atan2(Y, X) : 0;
+                double ex = qx - k * kx, ey = (qy - k * ky) / flat; X = (ex * cs + ey * sn) / .9; Y = -ex * sn + ey * cs; d = X * X + Y * Y; if (d > (R + 1.4) * (R + 1.4)) continue; d = Math.Sqrt(d); a = d > 7.5 ? Math.Atan2(Y, X) : 0;
                 double edge = d < R - 3 ? R : R + .7 * Math.Sin(a * 3 + 1) + .5 * Math.Sin(a * 7) - (Hash(Math.Floor(a * 6 + 20), 4) > .82 ? 1.2 : 0); chip = X * .62 - Y * .78; if (d > edge || chip > 9.9 && chip > 10 + 4.5 * Math.Abs(Math.Sin((X * .78 + Y * .62) * .33 + .6)) + 1.2 * Hash(Math.Floor((X + Y) / 3), 8)) continue; z = k; break;
             }
             if (z < 0) continue;
@@ -182,14 +270,14 @@ public class ChiefFigure : BrushFigure
 
     public override void Draw(in Shot shot)
     {
-        Pose p = Begin(shot, out swing); tall = Math.Max(.1, .25 + .75 * p.hy / 20); lean = p.lean; shift = p.hx; double side = Clamp(Math.Cos(Yaw) / Math.Cos(Front), -1, 1.1), o = Clamp(p.open), fl = swing * o * .6, z = .4 + .6 * tall;
-        P hand = new P(CenterX - (p.hx + p.bx) * side, GroundY - p.by * z), claw = new P(CenterX - (p.nx + p.hx * .5) * side, GroundY - p.ny * z); bool sword = p.draw > .5 && p.drop < .5, back = p.bx < 30 && (p.dy < -1.7 || p.dy > 1.7);
+        Pose p = Begin(shot, out swing); tall = Math.Max(.1, .25 + .75 * p.hy / 20); lean = p.lean; shift = p.hx; fold = p.dx * Math.PI / 180; double side = Clamp(Math.Cos(Yaw) / Math.Cos(Front), -1, 1.1), o = Clamp(p.open), fl = swing * o * .6, z = .4 + .6 * tall;
+        P hand = new P(CenterX - (p.hx + p.bx) * side, GroundY - p.by * z), claw = new P(CenterX - (p.nx + p.hx * .5) * side, GroundY - p.ny * z); bool sword = p.draw > .5 && p.drop < .5, back = p.wear > .5;   // 剣が体の後ろに隠れるのは、居合で納めている間だけ
         Muzzle = new P(hand.x - Math.Cos(p.dy) * 40, hand.y + Math.Sin(p.dy) * 40);
         // 後ろの空の袖（持ち上がる時だけ外へ出る）
         if (o > .12)
         {
-            double e = Ease(o * 1.1); Flap(T(16, 92), T(Mix(26, 34, e), Mix(70, 106, e)), T(Mix(30, 56, e) + fl, Mix(52, 118, e)), 15, 12, Dun, 2.9, 3);
-            Flap(T(-20, 72), T(Mix(-26, -46, e), Mix(56, 74, e)), T(Mix(-28, -68, e) + fl, Mix(40, 80, e)), 15, 11, Coat, 2.9, 5); Flap(T(24, 80), T(Mix(30, 54, e), Mix(60, 84, e)), T(Mix(34, 64, e) + fl, Mix(46, 88, e)), 15, 12, Coat, 2.6, 8);
+            double e = Ease(o * 1.7), e2 = Ease(o * 1.7 - .3), e3 = Ease(o * 1.7 - .65); Flap(T(16, 92), T(Mix(26, 32, e), Mix(70, 106, e)), T(Mix(30, 50, e) + fl, Mix(52, 118, e)), 15, 12, Dun, 2.9, 3);
+            if (e2 > .02) Flap(T(-20, 72), T(Mix(-26, -46, e2), Mix(56, 74, e2)), T(Mix(-28, -68, e2) + fl, Mix(40, 80, e2)), 15, 11, Coat, 2.9, 5); if (e3 > .02) Flap(T(24, 80), T(Mix(30, 48, e3), Mix(60, 84, e3)), T(Mix(34, 56, e3) + fl, Mix(46, 88, e3)), 15, 12, Coat, 2.6, 8);
         }
         if (back && sword) Sword(hand, p.dy);
         hidden = .38 * (1 - Clamp(o * 3)) * Clamp((p.hy - 12) / 6);
@@ -212,10 +300,14 @@ public class ChiefFigure : BrushFigure
         // 剣の腕
         P sh = T(-28, 76), el2 = new P(Mix(sh.x, hand.x, .5) + 2, Mix(sh.y, hand.y, .5) + 5);
         if (!sword && p.drop > .5) { Limbs(sh, el2, hand, 2.4); Claw(hand, el2, .6, 2.6); }
-        else { Limbs(sh, el2, hand, 2.6); Sleeve(sh, Lerp(sh, el2, .6), Lerp(el2, hand, .25), 7.5, 6, Coat, 2.6, 9); Limbs(Lerp(el2, hand, .3), Lerp(el2, hand, .6), hand, 2.8); if (!back) Sword(hand, p.dy); Fist(hand, p.dy, 3); }
+        else { Limbs(sh, el2, hand, 2.6); Sleeve(sh, Lerp(sh, el2, .6), Lerp(el2, hand, .25), 7.5, 6, Coat, 2.6, 9); Limbs(Lerp(el2, hand, .3), Lerp(el2, hand, .6), hand, 2.8); if (!back) { Sword(hand, p.dy); BladeLight(hand, p.dy, p.fy / 10); if (p.ba > .3) SeamGlow(hand, p.dy, p.ba); } else SeamGlow(hand, p.dy, p.ba); Fist(hand, p.dy, 3); }
+        Track(hand, -Math.Cos(p.dy), Math.Sin(p.dy), 60, 9, 34, 56, p.great > .5, sword && !back ? Wooden : null);
         // 襟と板
         P n = T(-24, 86); Cloth(Dun, 2.6, 83, 3, 5, .7, .8, Q(-30, 94, -12, 104, 8, 98), Q(-40, 72, -16, 66, 8, 74));
-        P f = new P(n.x - Math.Sin(p.head + p.lean) * 8, Math.Min(n.y + Math.Max(0, p.head) * 5, GroundY - 13)); Disc(f, -.25 - p.head * .8, p.light);
+        double see = Clamp(-p.head / .7), nod = Clamp(p.head / .7);   // see＝見上げる（首が伸び、板の顔が天を向く）、nod＝うつむく
+        if (see > .15) Limbs(Off(n, 6, -6), Off(n, 5, 4 * see), Off(n, 3, 12 * see), 1.6);   // 襟から伸びる枯れ木の首
+        P f = new P(n.x - Math.Sin(Math.Max(p.head, 0) + p.lean) * 8 + 3 * see, Math.Min(n.y + nod * 6 - 17 * see, GroundY - 13)); look = see - nod; Disc(f, -.25 - Math.Max(p.head, 0) * .8 + see * .42, p.light);
+        if (back && p.ba > .3) for (int i = -3; i <= 3; i++) { P q = Off(f, i * 2.2, -17 - (i & 1)); keep = true; Put(Round(q.x), Round(q.y), Pick(Ember, p.ba * 2.6 - Math.Abs(i) * .4)); keep = false; }
         Outline();
     }
 }

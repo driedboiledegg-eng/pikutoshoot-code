@@ -136,6 +136,7 @@ public class PrayerRingFx : MonoBehaviour
         new[] { "...f...", "..eee..", "..eef..", ".feeff." },
         new[] { "ee.", ".ff" } };
     static readonly Color32[] Ink = { new Color32(150, 70, 30, 255), new Color32(226, 126, 50, 255), new Color32(255, 196, 104, 255), new Color32(255, 242, 206, 255), new Color32(206, 192, 166, 255), new Color32(128, 112, 90, 255) };
+    public static Sprite Fire(int n) => Art(((n % 3) + 3) % 3);   // 同じ灯を、登場の芝居でも使う
     static Sprite[] art;
     static Sprite Art(int n)
     {

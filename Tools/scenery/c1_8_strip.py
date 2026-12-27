@@ -62,8 +62,8 @@ gc=np.stack([104+f1*30+big*24,112+f1*34+big*24,58+f1*20+big*10],-1);col=col*(1-g
 rim=0*LV*(.55+.6*(N(41,9,9,2,3.)-.5));col=col*(1-.62*np.clip(rim,0,1))[...,None]            # 段差の面は土の影
 col=np.where(hole[...,None],np.array([62,52,44.]),col)
 lit=(.20+.80*dif)*(1-sh*.60)-occ;lit*=(1-band*.24)*(1-np.clip((np.abs(U-112)-150)/160,0,1)*.24);lit=np.clip(lit,0,1)
-top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,gm,lit]);top[...,:3]=land.flat(top[...,:3],7.,3,hole|stone)
-im=np.zeros((H+M*2+140,W,6));nt=nd.gaussian_filter(np.random.RandomState(4).rand(im.shape[0]%H+H,W),(1.1,1.8),mode='wrap');nt=(nt-nt.min())/(nt.max()-nt.min())
+JO=(st&~stone)|(st&(gapd<2.0))|hole;top=np.dstack([s.light(np.clip(col,0,255),lit),hole*1.,gm,lit,JO*1.])   # 7 枚目＝石の目地（村長の号令の灯が走る所）;top[...,:3]=land.flat(top[...,:3],7.,3,hole|stone)
+im=np.zeros((H+M*2+140,W,7));nt=nd.gaussian_filter(np.random.RandomState(4).rand(im.shape[0]%H+H,W),(1.1,1.8),mode='wrap');nt=(nt-nt.min())/(nt.max()-nt.min())
 xs=np.arange(W);sy=SY-z*HZ+M+60
 for j in range(D-1):
     a=np.round(sy[j]).astype(int);n_=np.maximum(np.round(sy[j+1]).astype(int)-a,1)
@@ -72,7 +72,7 @@ for j in range(D-1):
         cl=ok&(n_>4)&(q_>0)                                             # 段差の面：崩れた土に小石がまじる（上の色を縦に引き伸ばさない）
         if cl.any():
             v_=nt[(yy[cl]-60-M)%H,xs[cl]];f_=q_/n_[cl];g_=np.where(v_>.62,118.,64+44*v_)*(1.-.42*f_);im[yy[cl],xs[cl],:3]=np.round(g_/9)[:,None]*9*np.where(v_[:,None]>.62,np.array([.98,.93,.84]),np.array([1.05,.82,.62]))
-im=im[60:60+H+M*2];HH=im.shape[0];hs=im[...,3]>.5;gg=im[...,4];lt=im[...,5];im=im[...,:3].copy();YY,XX=np.mgrid[0:HH,0:W]
+im=im[60:60+H+M*2];HH=im.shape[0];hs=im[...,3]>.5;gg=im[...,4];lt=im[...,5];JM=im[...,6]>.5;im=im[...,:3].copy();YY,XX=np.mgrid[0:HH,0:W]
 land.blades(im,gg,lt,hs,[(1,120000,lambda g,c:(g>.15)*g*(.25+.75*c)*.80,2,4),(2,60000,lambda g,c:(g>.66)*(.25+c*c)*.7,5,8)],(68,78,42),(134,122,64))
 T_.SUN=np.array([.92,.87,1.00])*(1-np.clip((np.abs(XX-OX-112)-150)/160,0,1)*.22)[...,None]
 # ── 物 ──
@@ -132,6 +132,9 @@ for i in range(30):
         T_.shade(im,x+OX+4,Y+2,r*2.6,r*1.1);T_.put(im,T_.get('tree',i,r,h*HZ,c),x+OX,Y,dim);T_.foot(im,x+OX,Y,r,q,1.)
     add(y,tr_)
 T_.OVER=np.zeros((HH,W),bool)
+def put_(im,*a,_p=T_.put,**k):                                         # 物が載った所の目地は消す
+    b=im.copy();r_=_p(im,*a,**k);JM[(np.abs(im-b).max(-1)>.5)]=False;return r_
+T_.put=put_
 for y,f in sorted([(y+M+k*H,f) for y,f in it for k in(-1,0,1) if -20<y+M+k*H<HH+150],key=lambda q:q[0]):f(int(y))
 # 夕闇：灯り以外を青紫に沈める。明るい黄色（窓・戸・火）はそのまま残す
 fire=np.clip((im[...,0]-im[...,2]-34)/26,0,1)*np.clip((im[...,0]-176)/24,0,1);fire=nd.gaussian_filter(fire,.6)[...,None];g_=(im@L3)[...,None]
@@ -146,5 +149,5 @@ for x,y,r,k in((164,1174,100,.9),(193,1089,52,.7),(190,1298,56,.42),(190,1262,15
     for q_ in(-1,0,1):
         if -120<y+M+q_*H<HH+120:lamp(x,y+M+q_*H,r,k)
 out=np.round(np.dstack([np.clip(im,0,255),np.full((HH,W),255.)])[M:M+H]);Image.fromarray(out.astype('uint8')).save(OUT+'strip.png');T_.save_over(im,M,H,OUT+'strip_over.png')
-open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 214 186 226 0.12\nfog 150 142 178 0.10\nnodepth\n')
+Image.fromarray((JM[M:M+H]*255).astype('uint8')).save(OUT+'strip_joint.png');open(OUT+'layout.txt','w').write(f'strip {W} {H} {START}\nlight 214 186 226 0.12\nfog 150 142 178 0.10\nnodepth\n')
 a=(out[...,:3]@L3)/255;print('つなぎ目',round(float(np.abs(out[-1,:,:3]-out[0,:,:3]).mean()),1),'隣の行',round(float(np.abs(np.diff(out[:80,:,:3],axis=0)).mean()),1),'真ん中の明るさ',a[:,290:350].mean().round(2),'わき',a[:,215:255].mean().round(2))

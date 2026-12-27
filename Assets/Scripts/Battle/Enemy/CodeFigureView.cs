@@ -225,7 +225,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.reload = -1; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
+        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.reload = -1; input.reeled = -1; input.guardWind = -1; input.sinceGuard = 10; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
         lantern = f as LanternFigure;
         if (lantern != null) { floorLight = NewLight("LampFloor", "Shadow", 5); halo = NewLight("LampHalo", null, body.sortingOrder + 1); }
     }
@@ -272,7 +272,7 @@ public class CodeFigureView : MonoBehaviour
         if (dead) { if (ghost != null) { Destroy(ghost.gameObject); ghost = null; } DeadTick(); OverRoof(); return; }
         if (enemy == null) { Destroy(gameObject); return; }
         HideOld();
-        float dt = parts.actActive && !parts.actScaled ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
+        float dt = (parts.actActive && !parts.actScaled) || hail ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
         clock += dt;
         if (!enemy.MovementPaused) walked += dt;
         ReadState(dt);
@@ -389,19 +389,23 @@ public class CodeFigureView : MonoBehaviour
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
         howling = howl; input.sinceHowl = clock - howledAt; input.pack = Mathf.MoveTowards((float)input.pack, Time.time < packUntil ? packGoal : 0f, dt / 0.35f);
+        bool reel = (figure is ChiefFigure || figure is MothFigure) && !input.entering && (enemy.breaker != null && enemy.breaker.Broken || enemy.Status != null && enemy.Status.Stunned);
+        if (reel && reeledAt < 0f) reeledAt = clock; else if (!reel) reeledAt = -1f;
+        input.reeled = reel ? clock - reeledAt : -1;
         bool rally = parts.PoseNow == EnemyPartsVisual.SkillPose.Rally, rallied = rally && parts.PoseReleased;   // 村長：号令
-        if (rallied && input.rally > 0) ralliedAt = clock;
-        input.rally = rally && !rallied ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;
+        castCut = (rally || parts.PoseNow == EnemyPartsVisual.SkillPose.Pray) && (castCut || reel);   // 崩された技の形へは戻らない
+        if (rallied && input.rally > 0 && !castCut) ralliedAt = clock;
+        input.rally = rally && !rallied && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;
         bool pray = parts.PoseNow == EnemyPartsVisual.SkillPose.Pray, prayed = pray && parts.PoseReleased;       // 聖職者：祈りの灯
-        if (prayed && input.pray > 0) prayedAt = clock;
-        input.pray = pray && !prayed ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sincePray = clock - prayedAt;
+        if (prayed && input.pray > 0 && !castCut) prayedAt = clock;
+        input.pray = pray && !prayed && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sincePray = clock - prayedAt;
         bool flute = parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle, blown = flute && parts.PoseReleased;   // 獣使い：獣使いの笛
         if (blown && input.flute > 0) flutedAt = clock;
         input.flute = flute && !blown ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceFlute = clock - flutedAt;
         bool waken = parts.PoseNow == EnemyPartsVisual.SkillPose.Awaken, woke = waken && parts.PoseReleased;       // 獣使い：半魔の目覚め（目覚めた後は、倒れるまで続く）
         if (woke && input.burst > 0) Waken();
         input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
-        if (figure is ChiefFigure) Kin(dt);
+        if (figure is ChiefFigure) { if (hail && !StageCinematics.BossOnStage) hail = false; input.hail = hail; input.iai = enemy.bossMove != null && enemy.bossMove.Iai; input.sinceLamp = lampAt < 0f ? -1 : Time.unscaledTime - lampAt; Kin(dt); }
         if (IsBear || IsBoar) Beasts(dt);
         bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
         if (hop && !hopping) hoppedAt = clock;
@@ -413,7 +417,10 @@ public class CodeFigureView : MonoBehaviour
         input.sinceStop = lunger != null ? Time.time - lunger.StoppedAt : 10; input.stopped = input.sinceStop < 0.6 || (input.stopped && enemy.Status != null && enemy.Status.Stunned); input.broken = enemy.breaker != null && enemy.breaker.Broken;
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
-        input.entering = enterAt >= 0f; input.enter = enterAt;
+        if (enterAt >= 0f) entered = true;
+        bool before = !entered && enemy.hasEntrance && StageCinematics.BossOnStage && (figure is ChiefFigure || figure is MothFigure);   // 村長・ルチア：芝居の前から、始まりの形（丸くなった布の山・翅を閉じた姿）でいる
+        if (before && !input.entering) mover.Reset();
+        input.entering = enterAt >= 0f || before; input.enter = before ? 0 : enterAt;
         input.grip = grip; input.awake = awake; input.wear = wear;
         if (lunger != null) { input.windT = lunger.WindT; input.windLen = lunger.WindLen; input.tolls = grip >= 0f ? tolls : lunger.Tolls; }
 
@@ -426,9 +433,22 @@ public class CodeFigureView : MonoBehaviour
     }
 
     // 村長：妻（聖職者ルチア）が祈ると、板の溝がともる。先に倒れると、二度とともらない
-    bool hadKin;
+    bool hadKin; float lampAt = -1f;
+    public bool hail { get; private set; }   // 登場：剣を掲げたまま、妻の灯を待っている
+    public void Hail(bool on) { hail = on; if (on) lampAt = -1f; }
+    public void LampLands() { lampAt = Time.unscaledTime; }
+    public Vector3 SwordTip => transform.position + new Vector3((muzzle.x - 0.18f) * side, muzzle.y + 0.33f, 0f) * grow;   // 掲げた剣の先
+    public Vector3 Hand => transform.position + new Vector3((muzzle.x + 0.4f) * side, muzzle.y - 0.73f, 0f) * grow;
+    // ★ 2026-12-27 矢を弾く（守りの近接武器を、体の動きで振る敵。EnemyMeleeWeapon が呼ぶ）
+    float reeledAt = -1f; bool entered, castCut; float guardFrom = -1f, guardedAt = -10f;
+    public bool GuardsByBody => figure is ChiefFigure;
+    public bool MayGuard => (!input.melee || input.strikes >= 3 && input.sinceStrike > 0.5) && input.rally <= 0 && input.sinceRally > 0.8 && input.lunge <= 0 && grip < 0f && reeledAt < 0f && !input.entering && !hail && clock - guardedAt > 0.5f;
+    public void GuardWind(Vector3 from) { guardFrom = clock; Vector3 d = from - enemy.transform.position; if (Mathf.Abs(d.x) > 0.25f) Face(d.x < 0f ? 1f : -1f); input.guardAim = Mathf.Clamp(Mathf.Atan2(-d.y, Mathf.Max(0.1f, Mathf.Abs(d.x))), -1.1f, 1.3f); }
+    public void Guarded(Vector3 from) { if (guardFrom < 0f) GuardWind(from); guardFrom = -1f; guardedAt = clock; input.guards++; }
+    public void GuardDrop() { guardFrom = -1f; }
     void Kin(float dt)
     {
+        input.guardWind = guardFrom < 0f ? -1 : clock - guardFrom; input.sinceGuard = clock - guardedAt;
         CodeFigureView wife = null; foreach (CodeFigureView v in views.Values) if (v != null && v.figure is MothFigure) { wife = v; break; }
         if (wife != null) hadKin = true; input.widowed = hadKin && wife == null;
         float lit = wife == null ? 0f : wife.input.pray > 0 ? (float)wife.input.pray : wife.input.sincePray < 2.5 ? 1f : 0f;
@@ -533,7 +553,7 @@ public class CodeFigureView : MonoBehaviour
         texture.LoadRawTextureData(figure.Pixels);
         texture.Apply(false, false);
         if (ghost == null && figure.Weapon.paint != null) ghost = SwingGhost.Attach(transform, ppu);
-        if (ghost != null) ghost.Feed(figure.Weapon, input.melee && input.sinceStrike > -0.06 && input.sinceStrike < 0.3);
+        if (ghost != null) ghost.Feed(figure.Weapon, input.melee && input.sinceStrike > -0.06 && input.sinceStrike < 0.3 || input.guards > 0 && input.sinceGuard < 0.2);
         CodeFigure.P m = figure.Muzzle;
         headTop = (float)(CodeFigure.GroundY - figure.Eye.y + (figure.Heavy ? 34 : 12)) / ppu;
         muzzle = new Vector3((float)(m.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - m.y) / ppu, 0f);

@@ -410,6 +410,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         if (formation != null && moveStyle != EnemyMoveStyle.File && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
         // ★ 2026-12-16 隊は横並びのまま進む：遠いうちは自分の横の位置の分ずらした所へ向かい、近づくと寄せる（近接が届くように）
         //   行進の敵は、遠いうちは真下へ下りる（横の位置はそのまま）
+        if (StandBehindMate()) return;   // ★ 2026-12-27 村長の後ろに立つルチア
         if (UpdateFolk()) return;   // ★ 2026-12-26 1 章の近づいて斬る村人（EnemyFolkMoves.cs）
         bool marching = ApplyMarch();
         if (!marching && formation != null && formationOffsetX != 0f)

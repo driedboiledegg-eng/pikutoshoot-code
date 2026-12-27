@@ -11,7 +11,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class SwingGhost : MonoBehaviour
 {
-    const int N = 192, MidX = 96, Foot = 134, OffX = MidX - CodeFigure.CenterX, OffY = Foot - CodeFigure.GroundY;   // 絵より広い紙（鍬の先が体の絵からはみ出しても切れない）
+    const int N = 224, MidX = 112, Foot = 170, OffX = MidX - CodeFigure.CenterX, OffY = Foot - CodeFigure.GroundY;   // 絵より広い紙（鍬の先が体の絵からはみ出しても切れない）
     const float Life = 0.32f, Every = 1f / 31f;
 
     struct Mark { public CodeFigure.Held at; public float born; }

@@ -55,9 +55,9 @@ public static class BossMoves
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.Swordsman;
                 b.holdRange = 2.4f; b.holdSlack = 0.4f; b.strafeSpeed = 0.7f; b.strafeFlip = new Vector2(1.5f, 2.8f);   // 2.0〜2.8（周回する武器のすぐ外）
-                b.lungeInterval = 3.2f; b.lungeWindup = 0.3f; b.lungeSpeedMul = 3.5f; b.lungeMaxSeconds = 1.2f; b.lungeDamageRate = 1f;   // 3秒ちょっとごとに切り込む（HP半分で約2.2秒）
+                b.lungeInterval = 3.2f; b.lungeWindup = 0.55f; b.lungeSpeedMul = 3.5f; b.lungeMaxSeconds = 1.2f; b.lungeDamageRate = 1f;   // 3秒ちょっとごとに切り込む（HP半分で約2.2秒）
                 b.retreatSpeedMul = 2.4f;
-                b.iaiEvery = 2; b.iaiWindup = 0.9f; b.iaiSpeedMul = 5.5f; b.iaiDamageRate = 2f;
+                b.iaiEvery = 2; b.iaiWindup = 1.2f; b.iaiSpeedMul = 5.5f; b.iaiDamageRate = 2f;
                 b.phase2Hp = 0.667f; b.phase2IntervalRate = 0.7f; b.phase2StrafeRate = 1.3f; b.phase2FireRate = 1f;   // ★ 2026-12-18 0.5 → 2/3
                 b.phase2Aura = new Color(0.6f, 0.8f, 1f, 0.45f);    // 構え直した後は青白い光をまとう
                 b.stage3Hp = 0.333f;   // ★ 2026-12-18 1/3：切り込み → すぐ居合（2 回続けて）

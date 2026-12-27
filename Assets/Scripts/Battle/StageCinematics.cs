@@ -24,7 +24,7 @@ public static class StageCinematics
         if (!hooked)
         {
             hooked = true;
-            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; bossWaiting = 0; bossQueued = 0; inChain = false; SlowMotion.Release(chainFreeze); };   // ★ 2026-12-08 止めたまま画面を離れた時も戻す
+            SceneManager.sceneLoaded += (s, m) => { introduced.Clear(); bossBusy = false; BossDoneAt = -10f; bossWaiting = 0; bossQueued = 0; inChain = false; SlowMotion.Release(chainFreeze); };   // ★ 2026-12-08 止めたまま画面を離れた時も戻す
         }
         if (canvas != null) return (RectTransform)canvas.transform;
         GameObject go = new GameObject("StageCinematics");
@@ -292,6 +292,8 @@ public static class StageCinematics
     //   判子「脅威A」は名前の右上。判子の瞬間に白い閃光・波紋・強めの揺れ。合計の長さは、二つ名を読む時間と消える 0.6 秒の分だけ前より長い（2026-11-18）
     static bool bossBusy;
     public static bool BossBusy => bossBusy || bossWaiting > 0 || bossQueued > 0;   // ★ 2026-11-15 ボスの登場の演出の最中（0章③の案内は、終わってから始める）
+    public static bool MoreBosses => bossWaiting + bossQueued > 0;   // この後に続けて出るボスがいる
+    public static float BossDoneAt { get; private set; } = -10f;   // 登場の演出が終わった時刻
     public static bool BossOnStage => bossBusy;   // ★ 2026-12-25 カメラがボスへ寄ってから戻るまで（ほかの敵を薄くする）
     static int bossQueued;               // ★ 2026-12-08 出たが、まだ波の旗を待っているボス（この間もボスの HP の板は出さない）
     static int bossWaiting;              // 順番を待っているボスの数
@@ -329,7 +331,7 @@ public static class StageCinematics
             if (bossWaiting == 0 && inChain) yield return ReturnCamera();
             if (bossWaiting == 0 && !inChain) SlowMotion.Release(chainFreeze);   // 見せる前にボスが消えた時も、止めを解く
         }
-        finally { bossBusy = false; }
+        finally { bossBusy = false; BossDoneAt = Time.time; }
     }
 
     static IEnumerator BossWithCameraBody(RectTransform root, EnemyController e)
@@ -356,11 +358,11 @@ public static class StageCinematics
         float need = Mathf.Max(2.2f, baseSize * 0.42f) * wide;
         bool done = false;
         bool started = false;
-        float t = 0f;
+        float t = 0f; Vector3 shift = BossEntranceAct.PairShift(e);   // ★ 2026-12-27 灯を待つ夫も一緒に映す
         while (!done && cam != null)
         {
             t += Time.unscaledDeltaTime;
-            Vector3 boss = e != null ? e.transform.position : home;
+            Vector3 boss = e != null ? e.transform.position + shift : home;
             Vector3 to = new Vector3(boss.x, boss.y - need * 0.4f + BossEntranceAct.CameraLift + lift, home.z);   // ★ 2026-12-15 芝居がカメラを少し上げる（弓長の射ち上げ）   // 画面の中心は、ボスより 0.2×画面の高さ だけ下
             float k = Ease(Mathf.Clamp01(t / (chained ? 0.3f : 0.45f)));
             cam.transform.position = Vector3.Lerp(start, to, k);
@@ -386,7 +388,10 @@ public static class StageCinematics
             for (float w = 0f; w < wait && act != null; w += Time.unscaledDeltaTime) yield return null;
         }
         if (e == null || e.profile == null) { onDone?.Invoke(); yield break; }
-        yield return BossRoutine(root, e.profile, e.profile.enemyClass, onDone, quick);
+        if (act == null || !act.KeepsCamera) { yield return BossRoutine(root, e.profile, e.profile.enemyClass, onDone, quick); yield break; }
+        yield return BossRoutine(root, e.profile, e.profile.enemyClass, null, quick);   // ★ 2026-12-27 ルチア：翅をたたみ終わるまで、カメラを戻さない
+        for (float w = 0f; w < 5f && act != null && act.KeepsCamera; w += Time.unscaledDeltaTime) yield return null;
+        onDone?.Invoke();
     }
 
     // ゆっくり元へ（帯と暗幕も一緒に閉じる）

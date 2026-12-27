@@ -148,10 +148,18 @@ public class EnemySkillController : MonoBehaviour
         }
     }
 
+    bool firstRally;
     void Update()
     {
         if (enemyController == null) return;
         if (enemyController.IsCharmed) return;   // ★ 味方になっている間はスキルを使わない
+        // ★ 2026-12-27 コードで描く村長：最初の号令は乱数で遅らせない（登場の少し後に必ず掲げる。いつ掲げるかは RallySkill.AIWantsToCast）
+        if (!firstRally && StageCinematics.BossDoneAt >= 0f && !StageCinematics.BossBusy)
+        {
+            firstRally = true;
+            if (enemyController.hasEntrance && CodeFigureView.For(enemyController) is CodeFigureView v && v.GuardsByBody)
+                foreach (EnemySkillSlot s in skillSlots) if (s != null && s.skill is RallySkill) { s.cooldownTimer = s.GetCooldown(); s.readyToCast = true; s.waitTimer = -20f; }
+        }
         if (Chapter5Field.IsSilenced(enemyController)) return;   // ★ 2026-11-02 5章 沈黙
         if (enemyController.Burrowed) return;   // ★ 2026-12-21 潜っている間（土竜）は使わない
         if (enemyController.breaker != null && enemyController.breaker.Broken) return;   // ★ 2026-12-18 崩れている間は使わない（クールタイムも進まない）

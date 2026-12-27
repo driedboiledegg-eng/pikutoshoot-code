@@ -113,11 +113,12 @@ public class StageScenery : MonoBehaviour
         Destroy(s.gameObject);
         return null;
     }
-    bool home;
+    bool home; Texture2D joints;   // 石の目地だけの地図（strip_joint。無い面もある）
 
     bool Build(string folder)
     {
         Texture2D strip = Resources.Load<Texture2D>(folder + "strip");
+        joints = Resources.Load<Texture2D>(folder + "strip_joint");
         Texture2D noise = Resources.Load<Texture2D>("Scenery/noise");
         Shader shader = Resources.Load<Shader>("Scenery/StageScenery");
         if (strip == null || noise == null || shader == null)
@@ -289,6 +290,31 @@ public class StageScenery : MonoBehaviour
             foreach (Prop o in props)
                 if (o.boat) boats[i][n++].localPosition = new Vector3(o.pos.x, o.pos.y - bob, 0f);
         }
+    }
+
+    // ★ 2026-12-27 今出ている地面の絵を読む（村長の号令：石畳の目地を光らせる）。centre から上下左右 radius の四角を、背景と同じ細かさで into（下の行から）へ
+    public static bool HasJoints => current != null && current.joints != null;   // あれば、ReadGround は目地の地図（白＝目地）を読む
+    public static bool ReadGround(Vector3 centre, float radius, Color32[] into, int n)
+    {
+        if (current == null) return false;
+        RenderTexture was = RenderTexture.active; bool any = false; Texture2D t = null;
+        foreach (SpriteRenderer s in current.strips)
+        {
+            if (s == null || !s.gameObject.activeInHierarchy || s.sprite == null) continue;
+            Texture2D from = current.joints != null ? current.joints : s.sprite.texture; Bounds b = s.bounds; int ox = Mathf.RoundToInt((centre.x - radius - b.min.x) * Ppu), oy = Mathf.RoundToInt((centre.y - radius - b.min.y) * Ppu), tall = Mathf.RoundToInt(b.size.y * Ppu), y0 = Mathf.Max(0, -oy), y1 = Mathf.Min(n, tall - oy);
+            if (y1 <= y0) continue;
+            RenderTexture rt = RenderTexture.GetTemporary(n, n, 0, RenderTextureFormat.ARGB32); if (t == null) t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            Graphics.Blit(from, rt, new Vector2(n / (b.size.x * Ppu), n / (float)tall), new Vector2(ox / (b.size.x * Ppu), oy / (float)tall));
+            RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, n, n), 0, 0, false); RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt);
+            System.Array.Copy(t.GetPixels32(), y0 * n, into, y0 * n, (y1 - y0) * n); any = true;
+        }
+        if (t != null) Destroy(t); return any;
+    }
+    // 背景の升目にそろえた位置
+    public static Vector3 SnapToGround(Vector3 p)
+    {
+        Vector3 o = current != null && current.strips[0] != null ? current.strips[0].bounds.min : Vector3.zero;
+        return new Vector3(o.x + Mathf.Round((p.x - o.x) * Ppu) / Ppu, o.y + Mathf.Round((p.y - o.y) * Ppu) / Ppu, 0f);
     }
 
     void OnDestroy()

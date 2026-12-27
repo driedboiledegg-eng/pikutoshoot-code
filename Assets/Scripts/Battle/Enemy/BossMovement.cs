@@ -230,7 +230,7 @@ public partial class BossMovement : MonoBehaviour
                 if (lungeInterval > 0f)
                 {
                     lungeTimer -= dt;
-                    if (lungeTimer <= 0f && dist <= holdRange + 2.5f && !(bell != null && (UnderRoof(bell) || Throwing))) { StartCoroutine(Lunge()); return true; }
+                    if (lungeTimer <= 0f && dist <= holdRange + 2.5f && !Calling && !(bell != null && (UnderRoof(bell) || Throwing))) { StartCoroutine(Lunge()); return true; }
                 }
                 if (dist > hold + holdSlack) pos += dir * speed * dt;
                 else if (dist < hold - holdSlack) pos -= dir * speed * 0.8f * dt;
@@ -256,6 +256,8 @@ public partial class BossMovement : MonoBehaviour
         return true;
     }
 
+    // ★ 2026-12-27 村長：号令で剣を掲げている間は、踏み込みを始めない（体は 1 つなので）
+    bool Calling { get { EnemyPartsVisual p = pattern == Pattern.Swordsman ? GetComponent<EnemyPartsVisual>() : null; return p != null && p.PoseNow != EnemyPartsVisual.SkillPose.None && CodeFigureView.For(enemy) != null; } }
     bool HoldWound { get { CodeFigureView b = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; return b != null && (Throwing || UnderRoof(b) || (enemy.Status != null && enemy.Status.Stunned)); } }
     static bool UnderRoof(CodeFigureView who) => StageScenery.Gate(who.Feet.y, out float foot, out _) && who.Feet.y >= foot;
     bool Throwing => visual != null && Mathf.Max(visual.GetHeldWindup(0), visual.GetHeldWeaponDraw(0)) > 0.01f;
@@ -270,6 +272,7 @@ public partial class BossMovement : MonoBehaviour
     [System.NonSerialized] public float WindT, WindLen = 0.9f; [System.NonSerialized] public int Tolls;   // 門番：構えに入ってからの秒・構えの長さ・この構えで鐘を打つ数（鳴った数＝突いて来る数。続けての 2 回目は 0）
     const float TollAt = (float)GatekeeperFigure.TollAt, TollGap = (float)GatekeeperFigure.TollGap, StuckSeconds = 0.6f, GlideSeconds = 0.6f, TollExtra = 0.7f;   // 門番：突いた槍が地面に刺さっている秒・構えと隙が延びた分（次の大技までの間隔から引く）
 
+    [System.NonSerialized] public bool Iai;   // 村長：今の踏み込みは居合（構え〜斬り終わるまで）
     IEnumerator Lunge()
     {
         busy = true;
@@ -278,6 +281,7 @@ public partial class BossMovement : MonoBehaviour
         CodeFigureView bell = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; int tolled = 0;   // ★ 2026-12-26 鐘を被った門番：鐘を打ってから来る
         bool swords = pattern == Pattern.Swordsman && melee != null;
         bool iai = swords && iaiEvery > 0 && lungeCount % iaiEvery == 0;
+        CodeFigureView chief = swords ? CodeFigureView.For(enemy) : null; Iai = iai; WindT = 0f;   // ★ 2026-12-27 コードで描く村長：構えは体の動きで見せる（光の輪・白い点滅は出さない）
         float windup = (iai ? iaiWindup : lungeWindup) * (chained ? 0.7f : 1f);   // 続けての 2 回目は少し短く
         windup += ExtraWindup;
         if (bell != null) { Tolls = chained ? 0 : stage3 ? 2 : 1; if (Tolls == 2) windup += TollGap; WindLen = windup; }
@@ -287,18 +291,19 @@ public partial class BossMovement : MonoBehaviour
         // 予兆：光ってためる（何をしてくるか分かるように）。居合は白く長く、ふつうの踏み込みは赤く短く
         if (bell == null) Sound.Play(Sound.EnemyWindup, 0.7f, null, 0.1f);
         Color glow = iai ? new Color(0.85f, 0.95f, 1f, 0.7f) : new Color(1f, 0.3f, 0.2f, 0.55f);
-        if (bell == null) SkillFx.Burst(transform.position + Vector3.up * 0.3f, iai ? 1.6f : 1.1f, 0.4f, glow, windup, SkillFx.Glow);
-        if (visual != null && bell == null) visual.Flash(windup * 0.5f);
+        if (bell == null && chief == null) SkillFx.Burst(transform.position + Vector3.up * 0.3f, iai ? 1.6f : 1.1f, 0.4f, glow, windup, SkillFx.Glow);
+        if (visual != null && bell == null && chief == null) visual.Flash(windup * 0.5f);
         // ★ 2026-12-20 共通の予告：縁が赤く光り、相手への線が満ちる（居合は白い線・長め。docs/BOSS_READABILITY_PLAN.md 案 E）
         Transform warnTo = EnemyTargets.For(transform.position, null); if (warnTo == null) warnTo = PlayerTransform;
-        Color tellCol = iai ? TellWhite : BossWarnMark.Red;
+        Color tellCol = iai && chief == null ? TellWhite : BossWarnMark.Red;
         TellStart(windup, tellCol);
         BossWarnMark warnLine = BossWarnMark.Line(transform, warnTo, iai ? 0.7f : 0.9f, windup, reach + 0.3f, 12f, tellCol);
         void Broken()   // 構え・走っている間に止められた：やめて下がる
         {
             InWindup = Rushing = lunging = false; chained = false; LungeK = 0f;
             if (warnLine != null) warnLine.Close(); TellEnd();
-            if (bell != null) { StoppedAt = Time.time; BellToll.Choke(bell); } else SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
+            Iai = false;
+            if (bell != null) { StoppedAt = Time.time; BellToll.Choke(bell); } else if (chief != null) { StoppedAt = Time.time; ChiefFx.Choke(chief); } else SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
             lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
             state = State.Retreat; busy = false;
         }
@@ -317,7 +322,8 @@ public partial class BossMovement : MonoBehaviour
         }
         InWindup = false; LungeK = 2f; float straw = 0f, glide = 0f;
         if (warnLine != null) warnLine.Close(); TellEnd();   // 放つ所で予告は消える
-        if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
+        if (chief != null) ChiefFx.Dash(chief, iai);
+        else if (iai) SkillFx.Burst(transform.position + Vector3.up * 0.3f, 0.3f, 2.0f, new Color(0.9f, 0.97f, 1f, 0.6f), 0.25f, SkillFx.Ring);
 
         // 近づく：相手（分身・呼び出した動物がいればそちら）を追いかけて、届く所まで速く寄る
         Transform standIn = EnemyTargets.For(transform.position, null);
@@ -336,6 +342,7 @@ public partial class BossMovement : MonoBehaviour
             if (bell != null) pace = Mathf.Max(pace, (glide = Mathf.Max(glide, dist - reach)) / GlideSeconds * Mathf.Lerp(0.5f, 1.25f, t / GlideSeconds));   // 間合いの外から始まっても、必ず届く（動き出しはゆっくり）
             transform.position += to.normalized * pace * Time.deltaTime;
             t += Time.deltaTime;
+            if (chief != null && t >= straw) { straw = t + 0.04f; ChiefFx.Drag(chief, iai); }
             if (bell != null && t >= straw) { straw = t + 0.05f; BellToll.Glide(bell); }
             yield return null;
         }
@@ -349,8 +356,9 @@ public partial class BossMovement : MonoBehaviour
             if (dist <= reach + 0.4f) melee.StrikeNow(iai ? iaiDamageRate : lungeDamageRate);
             if (enemy.breaker != null) enemy.breaker.MarkRecovery();   // ★ 2026-12-18 振った後の戻り
             yield return new WaitForSeconds(iai ? 0.35f : 0.5f);
+            Iai = false;
             if (ChainNext()) yield break;
-            lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
+            lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f) - (chief != null ? (iai ? 0.3f : 0.25f) : 0f);   // 構えが延びた分は、次までの間隔から引く
             state = State.Retreat;
             busy = false;
             yield break;

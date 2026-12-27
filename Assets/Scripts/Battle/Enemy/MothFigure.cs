@@ -13,12 +13,13 @@ public class MothFigure : BrushFigure
     public override float DropAt => 1.4f;
     public override float FadeFrom => 2.2f;
     public override bool OwnSize => true;
-    protected override double Stride => 18;
+    protected override double Stride => 30;
     protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
     const double Front = .61;
     static readonly Rgb[] Wing = Ramp(0x1d1819, 0x3a3130, 0x5b4e4a, 0x7f7068, 0xa39287, 0xc6b7aa), Fur = Ramp(0x2a2322, 0x4c413d, 0x73665f, 0x9b8c82, 0xc0b1a5, 0xdfd3c7), Spot = Ramp(0x1a1618, 0x2f292b, 0x4b4143, 0x6b5a4e, 0x8e7a66), Void = Ramp(0x0b080a, 0x15100f, 0x211918, 0x30241f),
         Blue = Ramp(0x15141c, 0x282734, 0x3c3b4e, 0x545369, 0x706f88, 0x908fa4), Brown = Ramp(0x1a1214, 0x35251f, 0x533a2d, 0x6d4c3b, 0x8a6650), Fire = Ramp(0xc8702c, 0xf0a04a, 0xffd080, 0xfff0c4);
 
+    public const double EnterOpen = 1.9, EnterFold = 4.5;
     static readonly Pose Calm = new Pose { hy = 20, light = .3, head = .1 };
     public override Shot Motion(in Input i)
     {
@@ -31,21 +32,21 @@ public class MothFigure : BrushFigure
             else { o.pose.hy = t < 1.6 ? 9 : 1; o.pose.head = .8; o.pose.light = 0; o.pose.lean = .3; o.speed = Slow + 4; }
             return o;
         }
-        if (i.entering)   // 登場（BossEntranceAct.Prayer の時刻）：翅をかたく閉じてうつむく → 火がともる → 翅がひらく（決め）→ 夫へ火を送り、翅をたたむ
+        if (i.entering)   // 登場（BossEntranceAct.GiveLamp の時刻）：翅を閉じてうつむく → 火がゆっくりともる → 翅がゆっくりひらく（決め）→ 夫へ火を送る → 深くうなずきながら翅をたたむ。どれも 1 秒より長くかける
         {
-            double t = i.enter; o.pose.light = 0; o.pose.head = .45; o.pose.hy = 18; o.speed = Normal;
-            if (t > .45 && t < 1.2) { double q = (t - .45) / .75; o.pose.light = .15 + .35 * q; o.pose.head = .45 - .2 * q; o.pose.open = .08 * q; o.pose.ba = .25 * q; o.sway = 1.2 * Math.Sin(t * 26) * q; }
-            else if (t >= 1.2 && t < 1.95) { o.pose.light = 1; o.pose.open = 1; o.pose.ba = 1; o.pose.head = -.12; o.pose.hy = 21; o.sway = t < 1.4 ? 6 : 0; o.speed = t < 1.4 ? Quick : Normal; }
-            else if (t >= 1.95) { o.pose = Calm; o.speed = Slow + 4; }
+            double t = i.enter; o.speed = Normal; double lit = Ease((t - .8) / 1.2), rise = Ease((t - EnterOpen) / 1.3), fold = Ease((t - EnterFold) / 1.5), o1 = rise * (1 - fold);
+            o.pose.hy = 17.6 + 1 * lit + 2.4 * o1 + 1.4 * fold; o.pose.head = Mix(.5 - .18 * lit, -.14, rise) + .34 * Math.Sin(Math.PI * Clamp((t - EnterFold) / 1.9)) + .24 * fold; o.pose.light = .4 * lit + .6 * o1 - .1 * fold;
+            o.pose.open = .07 * lit * (1 - rise) + o1; o.pose.ba = .2 * lit * (1 - rise) + o1; o.pose.lean = .05 * (1 - rise); o.sway = 1.6 * Math.Sin(t * 1.7) * (.4 + .6 * o1);
             return o;
         }
+        if (i.reeled >= 0) { o.pose.light = .08; o.pose.open = i.reeled < .25 ? .3 : 0; o.pose.hy = 17.6; o.pose.head = .55; o.pose.lean = .06; o.speed = i.reeled < .25 ? Quick : Slow; return o; }   // 崩された：火が弱まり、翅をすぼめてうつむく
         if (i.pray > 0)   // 祈りの灯の構え：いったん翅を閉じて沈む → ゆっくり開いていく。火が伸びる
         {
-            double q = Ease((i.pray - .18) / .75); bool shut = i.pray < .18; o.pose.open = shut ? 0 : .82 * q; o.pose.ba = q; o.pose.light = .3 + .55 * q; o.pose.hy = shut ? 17.5 : 18 + 2.4 * q; o.pose.head = shut ? .4 : .34 - .4 * q; o.sway = 1.6 * Math.Sin(i.time * 13) * q; o.speed = Normal; return o;
+            double q = Ease((i.pray - .18) / .75); bool shut = i.pray < .18; o.pose.open = shut ? 0 : .82 * q; o.pose.ba = q; o.pose.light = .3 + .55 * q; o.pose.hy = shut ? 17.5 : 18 + 2.4 * q; o.pose.head = shut ? .4 : .34 - .4 * q; o.sway = 1.6 * Math.Sin(i.time * 2.4) * q; o.speed = Slow; return o;
         }
-        if (i.sincePray < 1.5)   // 灯りを放つ：いっぱいに開いて保つ → 静かにたたむ
+        if (i.sincePray < 2.6)   // 灯りを放つ：いっぱいに開いて保つ → 静かにたたむ
         {
-            if (i.sincePray < .9) { o.pose.open = 1; o.pose.ba = 1; o.pose.light = 1; o.pose.head = -.14; o.pose.hy = 21; o.sway = i.sincePray < .15 ? 6 : 1.4 * Math.Sin(i.time * 9); o.speed = Quick; } else { o.pose.light = .5; o.speed = Slow; }
+            if (i.sincePray < 1.3) { o.pose.open = 1; o.pose.ba = 1; o.pose.light = 1; o.pose.head = -.14; o.pose.hy = 21; o.sway = 1.8 * Math.Sin(i.time * 2.2); o.speed = Slow; } else { o.pose.light = .45; o.pose.head = i.sincePray < 2 ? .34 : .12; o.speed = 3.6; }
             return o;
         }
         if (i.bite >= 0)   // 武器を持たない攻撃：身を引く → 翅であおぐ
@@ -55,11 +56,11 @@ public class MothFigure : BrushFigure
         }
         if (i.walking)   // 床をすべる。裾だけが遅れて流れる
         {
-            double u = i.distance / Stride * Math.PI, side = Math.Sin(u); o.pose.lean = .07; o.pose.hx = 1.2 * side; o.pose.open = .05 + .04 * side; o.pose.ba = .12; o.pose.head = .14; o.sway = 3.5 + 2 * side; o.speed = Normal; return o;
+            double u = i.distance / Stride * Math.PI, side = Math.Sin(u); o.pose.lean = .07; o.pose.hx = 1.2 * side; o.pose.open = .05 + .04 * side; o.pose.ba = .12; o.pose.head = .14; o.sway = 3 + 1.6 * side; o.speed = 5; return o;
         }
         o.speed = Slow; double w = i.idle % 6.4, br = Math.Sin(i.idle * 1.5); o.pose.hy += .3 * br; o.pose.open = .03 + .03 * br; o.sway = 1.2 * Math.Sin(i.idle * 1.5 - .7); o.pose.light = .3 + .06 * Math.Sin(i.idle * 5.3);
-        if (w > 2.6 && w < 3) { o.pose.open = .16; o.speed = Quick; } else if (w > 3.2 && w < 3.5) { o.pose.open = .12; o.speed = Quick; }   // 翅がかすかに 2 度ふるえる
-        else if (w > 4.6 && w < 5.8) { o.pose.head = .32; o.pose.ba = .22; }                                                                   // 胸の火をのぞきこむ
+        if (w > 2 && w < 3.6) { o.pose.open = .15; o.pose.hy += .5; o.speed = 3.6; }                                                        // 翅が、深い息のようにゆっくりふくらむ
+        else if (w > 4.6 && w < 5.8) { o.pose.head = .32; o.pose.ba = .22; o.speed = 3.6; }                                                                   // 胸の火をのぞきこむ
         return o;
     }
 
