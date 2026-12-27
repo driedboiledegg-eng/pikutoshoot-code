@@ -12,7 +12,7 @@ using System;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public abstract class CodeFigure
 {
-    public const int W = 170, H = 190, GroundY = 150, CenterX = 88;
+    public const int W = 200, H = 240, GroundY = 200, CenterX = 114;
     public readonly byte[] Pixels = new byte[W * H * 4];   // RGBA。下の行から（Texture2D の並び）
     public readonly byte[] Keep = new byte[W * H];         // 魔物化しても元の色を残す所（弓・節の光・留め具・結び布）
     protected bool keep;
@@ -67,7 +67,7 @@ public abstract class CodeFigure
         public bool back; public double skid, daze;     // 猪：後ずさり・外れて踏ん張る残り秒・ふらつく残り秒
         public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
-        public double lunge; public bool thrust; public double sinceThrust;   // 門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
+        public double lunge; public bool thrust; public double sinceThrust, sinceStop; public bool stopped, broken;   // sinceStop・stopped：構えを止められてからの秒・よろけている間、broken：崩れている間。門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
         public double whirl, spin;                      // 投石紐：待った分の溜まり（0〜1）・回っている角度（ラジアン）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒

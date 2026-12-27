@@ -407,7 +407,8 @@ public class CodeFigureView : MonoBehaviour
         hopping = hop; input.sinceHop = clock - hoppedAt; input.ear = parts.earPerk;
 
         BossMovement lunger = enemy.bossMove;   // 門番：踏み込んで突く
-        input.lunge = lunger != null ? lunger.LungeK : 0; input.sinceThrust = lunger != null ? Time.time - lunger.ThrustAt : 10; input.thrust = input.sinceThrust < 0.4;
+        input.lunge = lunger != null ? lunger.LungeK : 0; input.sinceThrust = lunger != null ? Time.time - lunger.ThrustAt : 10; input.thrust = input.sinceThrust < (figure is GatekeeperFigure ? 0.6 : 0.4);
+        input.sinceStop = lunger != null ? Time.time - lunger.StoppedAt : 10; input.stopped = input.sinceStop < 0.6 || (input.stopped && enemy.Status != null && enemy.Status.Stunned); input.broken = enemy.breaker != null && enemy.breaker.Broken;
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f; input.enter = enterAt;
@@ -542,6 +543,9 @@ public class CodeFigureView : MonoBehaviour
     Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f) * grow;
     // ─── 弾が出る所・撃ってよい時 ───
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
+    public static bool IsGate(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is GatekeeperFigure; }
+    public static float ThrowSeconds(EnemyController e, float usual) => IsGate(e) ? (float)GatekeeperFigure.ThrowTime : usual;   // 門番：持ち替えて振りかぶる分、構えが長い（攻撃の間隔は変えない）
+    public Vector3 Butt => figure is GatekeeperFigure g ? At(g.Butt) : Feet;   // 門番：槍の石突き
     public static Vector3 MuzzleOf(EnemyController e, Vector3 fallback)
     {
         CodeFigureView v = For(e);
@@ -558,6 +562,8 @@ public class CodeFigureView : MonoBehaviour
         CodeFigureView v = For(e);
         if (v == null) return true;
         if (v.parts.moveActive || v.parts.actActive || v.input.melee || v.parts.PoseNow != EnemyPartsVisual.SkillPose.None) return false;
+        if (v.figure is GatekeeperFigure && (v.input.lunge > 0 || v.input.thrust || v.input.stopped || v.input.broken)) return false;   // ★ 2026-12-26 門番：大技・よろけ・崩れの間は槍を投げない
+        if (v.figure is GatekeeperFigure && StageScenery.Gate(v.Feet.y, out float roof, out _) && v.Feet.y >= roof) return false;   // 門の屋根の下では振りかぶりが隠れるので、くぐり抜けてから投げる
         if (e.bossMove != null || v.shots == 0) return true;
         PlayerController p = PlayerController.Current;
         bool far = p != null && Vector2.Distance(p.transform.position, e.transform.position) > e.keepDistanceRange + 0.5f;

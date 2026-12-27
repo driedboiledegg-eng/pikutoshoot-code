@@ -59,6 +59,9 @@ public static class Sound
     // ━━━ スキル ━━━
     public const string SkillCast = "skill_cast";           // スキルを使った
     public const string SkillAuto = "skill_auto";           // 自動のスキルが発動した（無ければ skill_cast）
+    public const string GateSlam = "gate_slam";             // 門番：槍を地面に叩きつける（登場）
+    public const string BellToll = "bell_toll";             // 門番：石突きで自分の鐘を打つ（登場・大技の合図）
+    public const string BellChoke = "bell_choke";           // 門番：大技を止められて、鐘の響きがつぶれる
     public const string EnemySkill = "enemy_skill";         // 敵がスキルを使った
 
     // ━━━ 戦闘の流れ ━━━

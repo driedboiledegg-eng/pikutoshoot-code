@@ -7,7 +7,7 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class WildDots : MonoBehaviour
 {
-    public enum Kind { Leaf, Feather, Breath, Earth, Gouge }
+    public enum Kind { Leaf, Feather, Breath, Earth, Gouge, Straw }
     const float Dot = 1f / 48f;
     const int Most = 300;
 
@@ -16,6 +16,7 @@ public class WildDots : MonoBehaviour
         public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint; public bool steam;
         public Transform around; public float angle, rise, wide, tall, turn;   // 渦：この相手のまわりを回る
     }
+    public static float RealUntil;   // この時刻（unscaledTime）までは、止めた時間の中でも動く（ボスの登場の芝居）
     static WildDots one;
     static WildDots One { get { if (one == null) one = new GameObject("WildDots").AddComponent<WildDots>(); return one; } }
     readonly List<Piece> pieces = new List<Piece>();
@@ -95,7 +96,7 @@ public class WildDots : MonoBehaviour
 
     void Update()
     {
-        float dt = Time.deltaTime;
+        float dt = Time.unscaledTime < RealUntil ? Time.unscaledDeltaTime : Time.deltaTime;
         for (int i = pieces.Count - 1; i >= 0; i--)
         {
             Piece p = pieces[i]; p.age += dt; p.flutter += dt * p.spin;
@@ -110,7 +111,7 @@ public class WildDots : MonoBehaviour
             else if (p.kind != Kind.Gouge)
             {
                 p.v.y -= p.fall * dt; p.v *= Mathf.Exp(-(p.kind == Kind.Breath ? 2.2f : 3.2f) * dt);
-                p.at += p.v * dt; if (p.kind == Kind.Leaf || p.kind == Kind.Feather) p.at.x += Mathf.Sin(p.flutter * 0.8f) * 0.35f * dt;
+                p.at += p.v * dt; if (p.kind == Kind.Leaf || p.kind == Kind.Feather || p.kind == Kind.Straw) p.at.x += Mathf.Sin(p.flutter * 0.8f) * 0.35f * dt;
             }
             Sprite[] set = Set(p.kind);
             p.sr.sprite = p.kind == Kind.Breath ? set[Mathf.Min(3, (int)(k * 4)) + (p.steam ? 4 : 0)] : p.kind == Kind.Gouge ? set[p.tint] : set[p.tint * 4 + ((int)p.flutter & 3)];
@@ -146,6 +147,11 @@ public class WildDots : MonoBehaviour
     static readonly string[][] GougeArt = {
         new[] { "...b.....b.....b", "..ba....ba....ba", "..ba...bba....ba", ".baa...ba....baa", ".ba...baa....ba.", "baa...ba....baa.", "ba...baa....ba..", "ba...ba....baa..", "a....ba....ba...", ".....a.....a...." },
         new[] { "b.....b.....b...", "ab....ab....ab..", "ab....abb...ab..", "aab....ab...aab.", ".ab....aab...ab.", ".aab....ab...aab", "..ab....aab...ab", "..aab....ab...ab", "...ab....ab....a", "....a.....a....." } };
+    static readonly string[][] StrawArt = { new[] { "......b", "...bcb.", ".bcb...", "ab....." }, new[] { "abbccbb", ".......", "......." }, new[] { "ab.....", ".bcb...", "...bcb.", "......b" }, new[] { "..c", ".b.", ".c.", ".b.", "b..", "a.." } };
+    static readonly Color32[][] StrawInk = {
+        new[] { new Color32(51, 37, 30, 255), new Color32(123, 89, 65, 255), new Color32(204, 166, 121, 255) },
+        new[] { new Color32(51, 37, 30, 255), new Color32(82, 58, 43, 255), new Color32(165, 125, 89, 255) },
+        new[] { new Color32(82, 58, 43, 255), new Color32(165, 125, 89, 255), new Color32(224, 192, 146, 255) } };
     static readonly Color32[][] EarthInk = {
         new[] { new Color32(48, 36, 26, 255), new Color32(86, 66, 46, 255), new Color32(124, 100, 72, 255) },
         new[] { new Color32(42, 32, 26, 255), new Color32(74, 56, 42, 255), new Color32(106, 84, 62, 255) },
@@ -160,8 +166,8 @@ public class WildDots : MonoBehaviour
         new[] { new Color32(24, 18, 34, 255), new Color32(50, 38, 70, 255), new Color32(96, 78, 126, 255) },
         new[] { new Color32(16, 16, 22, 255), new Color32(32, 34, 46, 255), new Color32(68, 72, 92, 255) } };
     static readonly Color32[][] BreathInk = { new[] { new Color32(150, 156, 160, 255), new Color32(186, 192, 194, 255), new Color32(224, 226, 222, 255) } };
-    static Sprite[] leaves, feathers, breaths, earths, gouges;
-    static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : k == Kind.Earth ? earths ??= Make(EarthArt, EarthInk) : k == Kind.Gouge ? gouges ??= Make(GougeArt, GougeInk) : breaths ??= Puffs();
+    static Sprite[] straws, leaves, feathers, breaths, earths, gouges;
+    static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : k == Kind.Straw ? straws ??= Make(StrawArt, StrawInk) : k == Kind.Earth ? earths ??= Make(EarthArt, EarthInk) : k == Kind.Gouge ? gouges ??= Make(GougeArt, GougeInk) : breaths ??= Puffs();
     static Sprite[] Puffs()   // 息・湯気（湯気は大きい）
     {
         List<Sprite> l = new List<Sprite>(Make(BreathArt, BreathInk)); l.AddRange(Make(SteamArt, BreathInk)); return l.ToArray();

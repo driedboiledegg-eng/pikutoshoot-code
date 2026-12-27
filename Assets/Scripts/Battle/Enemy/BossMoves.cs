@@ -42,7 +42,7 @@ public static class BossMoves
                 BossMovement b = e.gameObject.AddComponent<BossMovement>();
                 b.pattern = BossMovement.Pattern.GateGuard;
                 b.holdRange = 4.2f; b.holdSlack = 0.6f; b.strafeSpeed = 0.9f;
-                b.lungeInterval = 7f; b.lungeWindup = 0.55f; b.lungeSpeedMul = 3.2f; b.lungeReach = 1.35f; b.lungeDamageRate = 1.6f;
+                b.lungeInterval = 7f; b.lungeWindup = 0.9f; b.lungeSpeedMul = 3.2f; b.lungeReach = 1.35f; b.lungeDamageRate = 1.6f;   // ★ 2026-12-26 構え 0.55 → 0.9（鐘を打つ。§35）
                 b.retreatSpeedMul = 1.9f;
                 b.phase2Hp = 0.667f; b.phase2IntervalRate = 0.65f; b.phase2FireRate = 0.7f; b.phase2StrafeRate = 1.4f;   // ★ 2026-12-18 0.5 → 2/3
                 b.phase2Aura = new Color(1f, 0.45f, 0.2f, 0.45f);   // 構えを変えた後は赤い光をまとう

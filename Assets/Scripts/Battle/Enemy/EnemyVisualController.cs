@@ -489,6 +489,7 @@ public class EnemyVisualController : MonoBehaviour
         EnemyController walker = GetComponent<EnemyController>();
         CodeFigureView figureView = CodeFigureView.For(walker);
         bool stand = figureView != null;
+        windup = CodeFigureView.ThrowSeconds(walker, windup);
         if (stand) figureView.ShotBegan();
         if (stand) walker.PauseMovement(windup + CodeFigureView.HoldAfterShot + Mathf.Max(0, held.data.burstCount - 1) * held.data.burstInterval);
 

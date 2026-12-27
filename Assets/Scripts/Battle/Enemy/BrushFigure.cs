@@ -173,12 +173,14 @@ public abstract class BrushFigure : CodeFigure
     protected static P[] Blend(double u, P[] a, P[] b) { P[] r = new P[a.Length]; for (int i = 0; i < r.Length; i++) r[i] = Lerp(a[i], b[i], u); return r; }
 
     // 絵の外側を 1 ドットの暗い線で縁取る
+    readonly byte[] edge = new byte[W * H];
     protected void Outline()
     {
-        byte[] was = new byte[W * H]; for (int i = 0; i < was.Length; i++) was[i] = Pixels[i * 4 + 3];
-        keep = false;
-        for (int y = 1; y < H - 1; y++)
-            for (int x = 1; x < W - 1; x++)
+        // 絵のある所だけを見る（紙を広げても重くならないように）
+        int l = W, r = -1, t = H, b = -1; for (int i = 0; i < edge.Length; i++) { byte v = Pixels[i * 4 + 3]; edge[i] = v; if (v == 0) continue; int px = i % W, py = H - 1 - i / W; if (px < l) l = px; if (px > r) r = px; if (py < t) t = py; if (py > b) b = py; }
+        byte[] was = edge; keep = false;
+        for (int y = Math.Max(1, t - 1); y <= Math.Min(H - 2, b + 1); y++)
+            for (int x = Math.Max(1, l - 1); x <= Math.Min(W - 2, r + 1); x++)
             {
                 int i = (H - 1 - y) * W + x;
                 if (was[i] == 0 && (was[i - 1] | was[i + 1] | was[i - W] | was[i + W]) != 0) Put(x, y, Ink);

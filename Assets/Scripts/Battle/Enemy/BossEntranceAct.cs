@@ -60,6 +60,7 @@ public class BossEntranceAct : MonoBehaviour
     {
         if (e == null || e.profile == null) return;
         BossEntranceActKind k = e.profile.entranceAct;
+        if (k == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e) && e.GetComponent<EnemyPartsVisual>() is EnemyPartsVisual gp && gp.enabled && e.GetComponent<BossEntranceAct>() == null) { BossEntranceAct w = e.gameObject.AddComponent<BossEntranceAct>(); w.waiting = true; w.kind = k; return; }   // ★ 2026-12-26 門番：光の無いまま、うなだれて待つ
         if (k != BossEntranceActKind.ElfSummon && k != BossEntranceActKind.VowGuard && k != BossEntranceActKind.PrinceDescend) return;   // 王子の分身：光の柱の中に現れる   // ★ 2026-12-15 樹の巫女：本は芝居の終わりまで持たない
         EnemyPartsVisual p = e.GetComponent<EnemyPartsVisual>();
         if (p == null || !p.enabled || e.GetComponent<BossEntranceAct>() != null) return;
@@ -106,7 +107,10 @@ public class BossEntranceAct : MonoBehaviour
         kind = k;
         switch (k)
         {
-            case BossEntranceActKind.SpearSpin: length = 2.3f; climax = 1.55f; break;
+            case BossEntranceActKind.SpearSpin:
+                gate = CodeFigureView.For(GetComponent<EnemyController>());
+                if (gate != null) { length = (float)GatekeeperFigure.EnterLength; climax = (float)GatekeeperFigure.EnterLit; } else { length = 2.3f; climax = 1.55f; }
+                break;
             case BossEntranceActKind.SwordDraw: length = 2.4f; climax = 1.25f; break;
             case BossEntranceActKind.Prayer: length = 2.4f; climax = 1.2f; break;
             case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
@@ -144,7 +148,7 @@ public class BossEntranceAct : MonoBehaviour
 
     void Update()
     {
-        if (waiting) { if (misty) MistEnter(0f); return; }
+        if (waiting) { if (misty) MistEnter(0f); else if (kind == BossEntranceActKind.SpearSpin) { if (gate == null) gate = CodeFigureView.For(GetComponent<EnemyController>()); if (gate != null) gate.enterAt = 0f; } return; }
         if (parts == null) { Destroy(this); return; }
         float dt = (skill ? Time.deltaTime : Time.unscaledDeltaTime) * speed;
         prevT = t;
@@ -181,13 +185,22 @@ public class BossEntranceAct : MonoBehaviour
 
     // ━━━ 門番：槍をまわして突き立てる ━━━
     CodeFigureView gate;   // ★ 2026-12-26 コードで描く門番：同じ時刻で、描いた体が槍をまわす（GatekeeperFigure.Enter）
+    // 鐘を被った門番（2026-12-26 §35）：体の動きと時間割は GatekeeperFigure.Enter。槍を叩きつけて鐘が鳴り、決め（EnterLit）でひびが光る
+    void TollIn()
+    {
+        gate.enterAt = t;
+        parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+        WildDots.RealUntil = Time.unscaledTime + 1.2f;   // 止めた時間の中でも、藁と土ぼこりは動く
+        // 持ち上げた槍が画面に入るようにカメラが上がり、叩きつけると同時に落ちる
+        CameraLift = 0.95f * Ease(K(0.62f, 1.15f, t)) * (1f - EaseIn(K(1.52f, (float)GatekeeperFigure.EnterToll, t)));
+        if (climaxed || t < (float)GatekeeperFigure.EnterToll) return;
+        climaxed = true; BellToll.Slam(gate, gate.Butt);
+    }
     void SpearSpin()
     {
+        if (gate != null) { TollIn(); return; }
         Bounds b = parts.BodyBounds;
-        gate = CodeFigureView.For(GetComponent<EnemyController>());
-        if (gate != null) gate.enterAt = t;
         Vector3 overhead = new Vector3(b.center.x, b.center.y + b.extents.y * 0.85f, 0f);   // 頭のすぐ上（手が届く所）で、槍の真ん中を持ってまわす
-        if (gate != null) { overhead = gate.Feet + new Vector3(face * 0.29f, 1.63f, 0f); half = 1.4f; }
         float flat = EnemyPartsVisual.WeaponAngleFor(weapon, 0f);
         float spinDir = face > 0f ? 1f : -1f;
         float px = 1f / 16f;
@@ -232,7 +245,7 @@ public class BossEntranceAct : MonoBehaviour
             if (!climaxed)
             {
                 climaxed = true;
-                Vector3 butt = gate != null ? gate.Feet + new Vector3(face * 1.0f, 0.06f, 0f) : new Vector3(b.center.x + face * 0.34f, b.min.y - 0.04f, 0f);
+                Vector3 butt = new Vector3(b.center.x + face * 0.34f, b.min.y - 0.04f, 0f);
                 Dust(butt);
                 CameraShake.Shake(0.22f, 0.25f);
                 Haptics.Medium();
@@ -1669,7 +1682,7 @@ public class BossEntranceAct : MonoBehaviour
     {
         bool tall = e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.ElfSummon && CodeFigureView.WillDraw(e);
         wide = tall ? 1.2f : 1f; lift = tall ? 0.5f : 0f;
-        if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.25f; lift = 1.3f; }
+        if (e != null && e.profile != null && e.profile.entranceAct == BossEntranceActKind.SpearSpin && CodeFigureView.WillDraw(e)) { wide = 1.38f; lift = 1.62f; }
         if (e != null && e.profile != null && (e.profile.entranceAct == BossEntranceActKind.SwordDraw || e.profile.entranceAct == BossEntranceActKind.Prayer || e.profile.entranceAct == BossEntranceActKind.BeastCall) && CodeFigureView.WillDraw(e)) { wide = 1.15f; lift = 0.7f; }   // 門番：背が高いので角の先まで入れる
     }
     void MistEnter(float at)

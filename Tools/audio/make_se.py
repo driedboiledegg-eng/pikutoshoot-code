@@ -934,6 +934,36 @@ def ui_unlock():
     return finish(tame(soft(room(x, 0.18, 0.45)[:n], 5000), 15), d)
 
 
+# ━━━━━━━━━━ 門番の鐘（2026-12-26。低くやわらかく。高い金属音にしない）━━━━━━━━━━
+@se('bell_toll', LOUD_BIG)
+def bell_toll():
+    """割れた村の鐘を、槍の石突きで 1 回打つ：ゴーン。うなりのある低い余韻"""
+    d = 2.6; f = 147.0   # D3
+    ring = modal(f, [0.5, 1.0, 1.006, 1.19, 1.5, 2.0, 2.52, 3.0], [1.5, 0.95, 0.9, 0.55, 0.42, 0.32, 0.16, 0.1], d, [0.5, 1.0, 0.5, 0.5, 0.35, 0.5, 0.2, 0.12])
+    n = n_of(d)
+    knock = nz(pad(hit_obj(0.2, 190, 0.03, 'wood', 0.35), n)) * 0.45
+    crackle_ = pad(bp(noise(0.12), 500, 1300) * env_exp(n_of(0.12), 0.03), n) * 0.12   # ひびの震え
+    return soft(room(fade(nz(ring) + knock + crackle_, 0.002, 0.3), 0.22, 0.6)[:n], 2200)
+
+
+@se('bell_choke', LOUD_NORMAL)
+def bell_choke():
+    """技を止められた：鐘がずれて、響きが途中でつぶれる。ガゴッ"""
+    d = 0.55; n = n_of(d)
+    a = modal(172.0, [0.5, 1.0, 1.23, 1.62, 2.1], [0.16, 0.12, 0.09, 0.06, 0.05], d, [0.5, 1.0, 0.6, 0.5, 0.4])
+    b = pad(hit_obj(0.3, 240, 0.04, 'wood', 0.5), n)
+    c = np.zeros(n); k = n_of(0.13); c[k:] = nz(a)[:n - k] * 0.5   # もう 1 度ぶつかる
+    return soft(room(fade(nz(a) + nz(b) * 0.6 + c, 0.001, 0.08), 0.12), 2400)
+
+
+@se('gate_slam', LOUD_BIG)
+def gate_slam():
+    """槍の石突きを地面に叩きつける：ドズン。土と木の低い音だけ"""
+    d = 0.8; n = n_of(d)
+    a = nz(pad(drum(0.7, 52, 0.6, 0.2), n)); b = nz(pad(hit_obj(0.25, 130, 0.04, 'wood', 0.4), n)); c = pad(bp(noise(0.4), 120, 700) * env_exp(n_of(0.4), 0.09), n)
+    return soft(room(fade(a + b * 0.5 + nz(c) * 0.35, 0.001, 0.15), 0.1), 1800)
+
+
 # ━━━━━━━━━━ 書き出し ━━━━━━━━━━
 BRIGHT = {'charge_full', 'ui_tab', 'skill_auto', 'skill_release', 'skill_cast', 'skill_charge', 'player_heal', 'player_death', 'ranged_shot', 'melee_swing', 'enemy_windup', 'jingle_clear'}   # 澄んだ高い音が芯の音：もう一段強く丸める
 
