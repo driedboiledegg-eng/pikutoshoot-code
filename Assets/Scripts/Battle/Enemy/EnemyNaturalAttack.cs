@@ -82,6 +82,6 @@ public class EnemyNaturalAttack : MonoBehaviour
 
         cooldown = Random.Range(CooldownRange.x, CooldownRange.y);
         attacking = false; Done++;
-        if (enemy != null && enemy.moveStyle == EnemyMoveStyle.Prowl) enemy.PauseMovement(0f);   // すぐ跳びのく
+        if (enemy != null && (enemy.moveStyle == EnemyMoveStyle.Prowl || enemy.IsFolk)) enemy.PauseMovement(0f);   // すぐ跳びのく
     }
 }

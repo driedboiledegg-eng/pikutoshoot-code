@@ -14,17 +14,28 @@ public class ReaperFigure : LanternFigure
 
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) { Shot f = Fall(i.dead); return f; }
+        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.open = 1.4; f.pose.dx = i.dead < .06 ? 0 : 34; f.speed = Normal; return f; }   // 束がほどけて散る（dx＝飛んだ長さ）
         Shot o = new Shot { yaw = .61, pose = Calm };
         double hit = i.melee ? (i.sinceStrike <= i.sinceAim ? .5 + i.sinceStrike : Math.Min(.49, i.sinceAim)) : i.bite;
         if (hit >= 0)   // 草の中へ沈むように低く構える → 止まる → 体ごと回して刈り払う → ゆっくり立ち上がる
         {
             Aim(i.want, out double yaw, out _); o.pose.nx = -9; o.pose.fx = 9;
             bool again = i.melee && hit > .76 && hit < 1.12;   // 続けて刈る：腕を引き戻して、もう一度
+            if (i.melee && i.strikes >= 3 && hit < .76)   // 3 太刀目は、体ごと 1 回転
+            {
+                double q = Math.Min(1, (hit - .5) / .24); o.yaw = yaw - .4 - Math.PI * 2 * q; o.pose.hy = 17; o.pose.lean = .2; o.pose.ba = 1.5; o.pose.bx = 10; o.pose.by = -3; o.pose.open = 1.2; o.sway = -9; o.speed = Snap; return o;
+            }
             if (hit < .5 || again) { o.yaw = yaw + .42; o.pose.hy = 13.5; o.pose.lean = .22; o.pose.hx = -3; o.pose.ba = -.75; o.pose.bx = -9; o.pose.by = 1; o.sway = 2; o.speed = again ? Normal : Slow + 8; }
             else if (hit < .70) { o.yaw = yaw - .40; o.pose.hy = 16; o.pose.lean = .46; o.pose.hx = 7; o.pose.ba = 1.55; o.pose.bx = 9; o.pose.by = -4; o.pose.open = 1; o.sway = -8; o.speed = Snap; }
             else { o.yaw = yaw - .2; o.pose.hy = 17; o.pose.lean = .30; o.pose.hx = 3; o.pose.ba = 1.2; o.pose.bx = 4; o.speed = Slow; }
             return o;
+        }
+        if (i.low > .3)   // 草の束のふり：沈んで動かない。滑る時は、低いまま前へ倒れて這う
+        {
+            double g = i.walking ? 1 : 0, side = Math.Cos(i.distance / Stride * Math.PI);
+            if (i.walking) { Pose legs = Calm; Feet(i.distance, 4, 1, ref legs); o.pose = legs; }
+            o.pose.hy = 11 + g * 1.5; o.pose.lean = .1 + g * .55; o.pose.head = .26 - g * .4; o.pose.ba = -.1 - g * .6; o.pose.bx = g * -5; o.pose.by = -2;
+            o.sway = g > 0 ? 5 + side * 2 : 1.2 * Math.Sin(i.idle * 1.3 + Kind); o.yaw = .61 + g * .12 * side; o.speed = Normal; return o;
         }
         if (i.walking)   // 風に吹かれた麦のように、左右へ大きく揺れる
         {
@@ -71,7 +82,16 @@ public class ReaperFigure : LanternFigure
             Line(q, m, Stalk); Line(m, e, Stalk.Mul(.85)); Limb(new P(Mix(m.x, e.x, .35), Mix(m.y, e.y, .35), e.z), e, 1.5, 1.1, j % 3 == 0 ? Gold.Mul(.78) : Gold); Line(e, new P(e.x + (x < 0 ? .8 : -.8), e.y - 2.6, e.z), Gold.Mul(.68));
         }
         for (int j = 0; j < 7; j++) { double a = -.5 + j * .17 + p.lean * .5 + sway * .02; P q = On(.96, 0, 1), e = new P(q.x + Math.Sin(a) * (9 + Hash(j, 179) * 5), q.y + Math.Cos(a) * (8 + Hash(j, 180) * 4), q.z); Line(q, e, j % 2 == 0 ? Stalk : Grass); if (j % 2 == 0) Limb(new P(Mix(q.x, e.x, .6), Mix(q.y, e.y, .6), e.z), e, 1.4, .9, Gold); }
-        if (!up) return;
+        if (!up)   // 倒れた：束がほどけて、穂と茎が散る
+        {
+            for (int j = 0; j < 22; j++)
+            {
+                double a = Math.PI * (.08 + .84 * Hash(j, 191 + Kind)), far = p.dx * (.35 + .65 * Hash(j, 192)), fly = Math.Sin(Math.Min(1, p.dx / 34) * Math.PI) * (8 + 14 * Hash(j, 193)), t = Hash(j, 194) * 3 + p.dx * .05;
+                P q = new P(baseF + Math.Cos(a) * far, 2 + (1 - Math.Min(1, p.dx / 34)) * 26 * Hash(j, 195) + fly, 8), e = new P(q.x + Math.Cos(t) * 7, Math.Max(1, q.y + Math.Sin(t) * 4), 8);
+                Limb(q, e, .8, .8, j % 3 == 0 ? GrassLight : Stalk); if (j % 2 == 0) Limb(e, new P(e.x + Math.Cos(t) * 2.5, Math.Max(1, e.y + Math.Sin(t) * 1.5), 8), 1.5, 1, Gold);
+            }
+            return;
+        }
         if (p.bx >= -4) Sickle(T);
         // 折れた前脚のような袖
         P el = new P((sh.x + hand.x) / 2 + 1, Math.Min(sh.y, hand.y) - 6, 9); Limb(sh, el, 3.4, 2.8, GrassDark); Limb(el, hand, 2.8, 2.2, GrassDark); Limb(sh, el, 2.4, 1.9, Grass); Limb(el, hand, 1.9, 1.5, Grass.Mul(1.12));

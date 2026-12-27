@@ -50,6 +50,9 @@ public class EnemyMeleeWeapon : MonoBehaviour
 
     private float attackTimer = 0f;
     public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
+    public void HurryAttack(float share) => attackTimer = Mathf.Max(attackTimer, attackCooldown * share);   // 次の攻撃を早める
+    public bool Ready => attackTimer >= attackCooldown;
+    EnemyController folk;
     private Transform player;
     private SpriteRenderer weaponSprite;
 
@@ -157,6 +160,8 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (!Chapter7Field.EnemyMayAttack(GetComponentInParent<EnemyController>())) return;   // ★ 7章 対等の卓
 
         // ★ 2026-10-26：近くに分身（化かし）・呼び出した動物がいれば、プレイヤーより先にそちらを攻撃する
+        if (folk == null) folk = GetComponentInParent<EnemyController>();
+        if (folk != null && folk.IsFolk) { if (!folk.FolkMayStrike()) return; folk.FolkStruck(); }   // ★ 2026-12-26 1 章の村人（EnemyFolkMoves）
         Transform standIn = EnemyTargets.For(transform.position, null);
         if (standIn != null)
         {

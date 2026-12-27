@@ -73,7 +73,11 @@ public static class EnemyTuning
         if (Chapter0.IsPlaying) return EnemyMoveStyle.None;
         switch (name)
         {
-            case "見回り兵_槍": case "農民": case "ドワーフの鉱夫":
+            case "見回り兵_槍": return EnemyMoveStyle.File;
+            case "農民": return EnemyMoveStyle.Row;
+            case "草刈りの娘": return EnemyMoveStyle.Stalk;
+            case "名もなき民": return StoryProgress.CurrentStageChapter == 1 ? EnemyMoveStyle.Huddle : EnemyMoveStyle.None;   // ほかの章は、その章の姿を決める時に
+            case "ドワーフの鉱夫":
             case "坑道の衛兵": case "古参の盾持ち":
             case "盾兵": case "エルフの盾持ち": case "エルフの障壁番":
                 return EnemyMoveStyle.March;

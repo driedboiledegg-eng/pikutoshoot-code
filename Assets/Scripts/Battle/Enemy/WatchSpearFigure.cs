@@ -30,7 +30,7 @@ public class WatchSpearFigure : LanternFigure
         if (i.walking)   // のしのし歩き、灯りで足元を左右に探る
         {
             Pose legs = Calm; double u = Feet(i.distance, 6, 4, ref legs), side = Math.Cos(i.distance / Stride * Math.PI);
-            o.pose = legs; o.pose.hy = 19 + 1.5 * Math.Sin(u * Math.PI); o.pose.lean = .3; o.pose.dy = -.36 + .13 * side; o.yaw = .61 + .15 * side; o.sway = 3 * side; o.speed = Quick; return o;
+            o.pose = legs; o.pose.hy = Inland ? 18.4 + 2.2 * Math.Sin(u * Math.PI) : 19 + 1.5 * Math.Sin(u * Math.PI); o.pose.lean = .3; o.pose.dy = -.36 + .13 * side; o.yaw = .61 + .15 * side; o.sway = 3 * side; o.speed = Quick; return o;
         }
         o.speed = Slow + 2; double t = (i.idle + Kind * 1.3) % 4.8; o.pose.hy = 20 + .4 * Math.Sin(i.idle * 2 + Kind);
         if (t > 1.4 && t < 2.3) { o.pose.dy = -.02; o.pose.lean = .36; o.pose.bx = 11; } else if (t > 2.3 && t < 3) { o.pose.dy = -.62; o.pose.lean = .14; o.pose.head = -.1; }   // 足元を照らし、次に顔の前へ掲げる

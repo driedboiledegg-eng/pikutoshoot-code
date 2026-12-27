@@ -17,6 +17,11 @@ public enum EnemyMoveStyle
     Skitter,    // ★ 2026-12-26 駆けては止まる（狐。EnemyAnimalMoves.cs）→ 止まった所を狙う
     Prowl,      // ★ 2026-12-26 かんでは離れる（狼。EnemyAnimalMoves.cs）→ 跳び込んできた所を叩く・遠くへ届く武器
     Burrow,     // ★ 2026-12-21 潜って現れる（3 章 土竜。EnemyHardTypes.cs）：潜って寄り、予告の後に近くで飛び出す → 近接・守り
+    // ★ 2026-12-26 1 章の近づいて斬る村人（EnemyFolkMoves.cs）。ここより下は IsFolk
+    File,       // 足並みをそろえて縦一列・突くのは先頭だけ（見回り兵の槍）→ 貫通
+    Row,        // 横一列で重く迫る・鍬が刺さる（農民）→ 広い薙ぎ
+    Stalk,      // 沈んで止まる → 低く横へ回り込む（草刈りの娘）→ 周りを回る近接
+    Huddle,     // 固まって来て、1 人が踏み出すと続く（名もなき民）→ 範囲・爆発
 }
 
 public partial class EnemyController
@@ -76,14 +81,14 @@ public partial class EnemyController
     // 近くの同じ種類の真ん中へ少し寄る（押し合いは同じ種類どうしだけ弱い）
     void Cohere()
     {
-        if (moveStyle != EnemyMoveStyle.Pack) return;
+        if (moveStyle != EnemyMoveStyle.Pack && moveStyle != EnemyMoveStyle.Huddle) return;
         Vector2 me = transform.position;
         Vector2 sum = Vector2.zero;
         int n = 0;
         for (int i = 0; i < Active.Count; i++)
         {
             EnemyController o = Active[i];
-            if (o == this || o == null || o.isDead || o.moveStyle != EnemyMoveStyle.Pack || o.name != name) continue;
+            if (o == this || o == null || o.isDead || o.moveStyle != moveStyle || o.name != name) continue;
             Vector2 d = (Vector2)o.transform.position - me;
             if (d.sqrMagnitude > PackRadius * PackRadius) continue;
             sum += (Vector2)o.transform.position;
@@ -96,7 +101,7 @@ public partial class EnemyController
         transform.position += (Vector3)(to.normalized * CurrentSpeed * 0.45f * Time.deltaTime);
     }
     float SeparateRadiusWith(EnemyController o) =>
-        moveStyle == EnemyMoveStyle.Pack && o.moveStyle == EnemyMoveStyle.Pack && o.name == name ? 0.38f : SeparateRadius;
+        (moveStyle == EnemyMoveStyle.Pack || moveStyle == EnemyMoveStyle.Huddle) && o.moveStyle == moveStyle && o.name == name ? 0.38f : SeparateRadius;
 
     // ── 飛び込み ──
     enum LeapState { Approach, Windup, Dash, Recover }

@@ -11,9 +11,13 @@ public class FarmerFigure : LanternFigure
     protected override double Stride => 7;
     static readonly Pose Calm = new Pose { hy = 20, lean = .46, nx = -6, fx = 7, ba = -.62, light = 1 };
 
+    static Pose Bite { get { Pose p = Calm; p.ba = 1.62; p.lean = .74; p.hx = 7; p.hy = 17.5; p.nx = -10; p.fx = 12; p.open = .3; return p; } }   // 打ち込んだ鍬に体重が乗ったままの形
+
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.ba = 1.7; return f; }
+        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.ba = 1.7;
+            if (i.dead < .16) { f.pose.hy = 21; f.pose.lean = -.12; f.pose.open = 1; f.speed = Quick; } else { f.pose.lean = .85; f.pose.open = 1.6; f.pose.hx = 5; f.sway = i.dead < .3 ? -6 : 0; f.speed = Quick; }   // のけぞる → 荷が崩れ、その下へ沈む
+            return f; }
         Shot o = new Shot { yaw = .61, pose = Calm };
         double hit = i.melee ? (i.sinceStrike <= i.sinceAim ? .5 + i.sinceStrike : Math.Min(.49, i.sinceAim)) : i.bite;
         if (hit >= 0)   // 鍬を後ろへ振りかぶる → 止まる → 重さごと振り下ろす → 土に刺さったまま、ゆっくり起こす
@@ -21,13 +25,21 @@ public class FarmerFigure : LanternFigure
             Aim(i.want, out double yaw, out _); o.yaw = yaw;
             if (hit < .5) { o.pose.ba = -1.05; o.pose.lean = .16; o.pose.hy = 21; o.pose.hx = -4; o.sway = 2; o.speed = Slow + 6; }
             else if (hit < .72) { o.pose.ba = 1.62; o.pose.lean = .74; o.pose.hx = 7; o.pose.hy = 18; o.pose.nx = -10; o.pose.fx = 12; o.pose.open = 1; o.sway = -6; o.speed = Snap; }
-            else { o.pose.ba = 1.3; o.pose.lean = .6; o.speed = Slow; }
+            else { o.pose = Bite; o.speed = Normal; }
+            return o;
+        }
+        if (i.stuck >= 0)   // 鍬が土に刺さって抜けない：2 回ゆすって、最後に体ごと引き抜く
+        {
+            Aim(i.want, out double yaw, out _); o.yaw = yaw; o.pose = Bite; double k = i.stuck;
+            if (k > .82) { o.pose.ba = .1; o.pose.lean = .08; o.pose.hy = 21; o.pose.hx = -5; o.pose.open = .8; o.sway = 5; o.speed = Quick; }
+            else if ((k > .22 && k < .36) || (k > .52 && k < .68)) { o.pose.ba = 1.48; o.pose.lean = .5; o.pose.hx = 1; o.pose.hy = 16.5; o.sway = 3; o.speed = Quick; }
+            else o.speed = Normal;
             return o;
         }
         if (i.walking)   // 荷の重さで 1 歩ごとに沈む。海藻が遅れて揺れる
         {
             Pose legs = Calm; double u = Feet(i.distance, 5, 3, ref legs), side = Math.Cos(i.distance / Stride * Math.PI);
-            o.pose = legs; o.pose.hy = 18.6 + 1.8 * Math.Sin(u * Math.PI); o.pose.lean = .5 + .05 * Math.Sin(u * Math.PI * 2); o.pose.ba = -.62 + .05 * side; o.yaw = .61 + .08 * side; o.sway = 3.4 * side; o.speed = Normal; return o;
+            o.pose = legs; o.pose.hy = 17.4 + 3 * Math.Sin(u * Math.PI); o.pose.lean = .5 + .05 * Math.Sin(u * Math.PI * 2); o.pose.ba = -.62 + .05 * side; o.yaw = .61 + .08 * side; o.sway = 3.4 * side; o.speed = Normal; return o;
         }
         o.speed = Slow + 2; double t = (i.idle + Kind * 1.1) % 5; o.pose.hy = 20 + .5 * Math.Sin(i.idle * 1.8);
         if (t > 2 && t < 2.35) { o.pose.hy = 21.6; o.pose.lean = .36; o.pose.open = .7; o.sway = 2; o.speed = Quick; }   // 荷を背負い直す

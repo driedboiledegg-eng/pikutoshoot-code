@@ -63,6 +63,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     {
         get
         {
+            if (IsFolk) return FolkStop;
             if (stopDistance >= 0f) return stopDistance;
             stopDistance = 0.3f;
             foreach (EnemyMeleeWeapon m in GetComponentsInChildren<EnemyMeleeWeapon>())
@@ -404,9 +405,10 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         }
         MoveTargetPos = moveTarget.position;
         if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
-        if (formation != null && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
+        if (formation != null && moveStyle != EnemyMoveStyle.File && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
         // ★ 2026-12-16 隊は横並びのまま進む：遠いうちは自分の横の位置の分ずらした所へ向かい、近づくと寄せる（近接が届くように）
         //   行進の敵は、遠いうちは真下へ下りる（横の位置はそのまま）
+        if (UpdateFolk()) return;   // ★ 2026-12-26 1 章の近づいて斬る村人（EnemyFolkMoves.cs）
         bool marching = ApplyMarch();
         if (!marching && formation != null && formationOffsetX != 0f)
         {
@@ -870,6 +872,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         if (PlayerController.Downed) return;   // ★ ゲームオーバーの後は倒れない
         isDead = true;
         if (!isObjective) AnyDied?.Invoke(this);
+        FolkMateDied();
 
         // ★ 2026-10-30 置物：壊れる演出だけ（図鑑・奪取・お金・撃破数は無し）
         if (isObjective)

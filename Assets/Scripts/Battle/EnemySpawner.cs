@@ -300,6 +300,21 @@ public class EnemySpawner : MonoBehaviour
         if (cam != null && cam.orthographic) halfW = cam.orthographicSize * cam.aspect;
         float cx = (cam != null ? cam.transform.position.x : 0f) + UnityEngine.Random.Range(-halfW * 0.35f, halfW * 0.35f);
         FormationSquad squad = new FormationSquad(ColumnGap);
+        // ★ 2026-12-26 1 章の農民は、縦ではなく横一列（畝を耕す並び。EnemyFolkMoves）
+        if (EnemyTuning.StyleOf(slots[0].prefab.name) == EnemyMoveStyle.Row)
+        {
+            const float RowGap = 0.95f; float half = (slots.Count - 1) * 0.5f * RowGap, mid = cam != null ? cam.transform.position.x : 0f, room = Mathf.Max(0f, halfW - half - 0.5f);
+            cx = Mathf.Clamp(cx, mid - room, mid + room);
+            for (int j = 0; j < slots.Count; j++)
+            {
+                float off = j * RowGap - half;
+                GameObject o = Instantiate(slots[j].prefab, new Vector3(cx + off, top, 0f), Quaternion.identity);
+                EnemyController w = o != null ? o.GetComponent<EnemyController>() : null;
+                if (w != null) { w.ApplySwarmShare(wave.ShareOf(slots[j].prefab)); squad.Add(w, FormationRank.Front); w.formationOffsetX = off; }
+                onEnemySpawned?.Invoke();
+            }
+            return;
+        }
         for (int j = 0; j < slots.Count; j++)
         {
             GameObject obj = Instantiate(slots[j].prefab, new Vector3(cx, top + j * ColumnGap, 0f), Quaternion.identity);
@@ -383,7 +398,7 @@ public class EnemySpawner : MonoBehaviour
     GameObject SpawnEnemy(GameObject prefab, int index = 0, int count = 1)
     {
         GameObject go = SpawnEnemyAt(prefab, index, count);
-        if (go == null || EnemyTuning.StyleOf(prefab.name) != EnemyMoveStyle.Pack) return go;
+        if (go == null || EnemyTuning.StyleOf(prefab.name) != EnemyMoveStyle.Pack && EnemyTuning.StyleOf(prefab.name) != EnemyMoveStyle.Huddle) return go;
         if (prefab == lastPackPrefab && Time.time - lastPackTime < 2.5f)
             go.transform.position = lastPackPos + (Vector3)(UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(0.45f, 0.75f));
         else lastPackPos = go.transform.position;

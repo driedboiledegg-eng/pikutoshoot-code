@@ -22,6 +22,15 @@ public class VillagerFigure : LanternFigure
             else { o.pose.lean = .3; o.pose.hy = 18.5; o.speed = Slow; }
             return o;
         }
+        if (i.flinch)   // 仲間が倒れた：首をすくめて、灯りを胸へ引き寄せる
+        { o.pose.hy = 14.5; o.pose.lean = -.16; o.pose.head = .3; o.pose.open = .5; o.pose.ba = .18; o.pose.hx = -4; o.sway = 3; o.speed = Quick; return o; }
+        if (i.stagger)  // 体当たりの後：のけぞって、よろける
+        { o.pose.hy = 18; o.pose.lean = -.2; o.pose.nx = -9; o.pose.fx = 8; o.pose.ba = .95; o.pose.hx = -2; o.sway = 5; o.speed = Quick; return o; }
+        if (i.shiver && !i.walking)   // 間合いの外で、踏み出せずに震える。時々のぞく
+        {
+            double s = (i.time + Kind * .7) % 1.6; bool peek = s > 1.1; o.pose.hy = peek ? 19.6 : 17; o.pose.lean = peek ? .3 : .04; o.pose.head = peek ? .05 : .2; o.pose.ba = peek ? .8 : .42; o.pose.open = .3;
+            o.sway = ((int)(i.time / .08) & 1) == 0 ? 1.8 : -1.8; o.speed = Normal; return o;
+        }
         if (i.walking)
         {
             Pose legs = Calm; double u = Feet(i.distance, 5, 3, ref legs), side = Math.Cos(i.distance / Stride * Math.PI);
