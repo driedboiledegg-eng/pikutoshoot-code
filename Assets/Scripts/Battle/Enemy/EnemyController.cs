@@ -25,6 +25,8 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     [HideInInspector] public bool sweepFells;
     // ★ 2026-10-28：遠距離武器の溜め撃ち（満タンで放った一撃）が当たっている最中（WeaponProjectile・RangedWeapon が立てる）
     [System.NonSerialized] public bool releaseShotHit;
+    [System.NonSerialized] public bool goldSweepHit;   // ★ 2026-12-27 満タンの薙ぎ払いが当たっている間（ChargeHit）
+    [System.NonSerialized] public float chargeKnockAt = -10f; [System.NonSerialized] public bool chargeKnockHeavy;   // チャージで押された時刻・近接か
     [System.NonSerialized] public bool chargeShotLanded;   // ★ 2026-11-15 溜め撃ちを一度でも受けた（0章③のボスの案内が見る）
     public void TakePushDamage(float damage, float defenseBreakRate, bool isCritical, WeaponElement? sourceElement)
     {
@@ -747,7 +749,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         currentHP -= finalDamage;
         FolkHurt();   // ★ 2026-12-26 羊飼い：石が軽くなる
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;
-        if (breaker != null && currentHP > 0f) breaker.OnHit(finalDamage);   // ★ 2026-12-18 崩しのゲージ   // ★ 2026-10-29 不倒の角：HPを1残して無敵
+        if (breaker != null && currentHP > 0f) breaker.OnHit(finalDamage);   // ★ 2026-12-18 崩しのゲージ
 
         // ★ 止めを刺した攻撃を判定できるよう、最後に当たった攻撃を覚える
         lastHitElement = sourceElement;

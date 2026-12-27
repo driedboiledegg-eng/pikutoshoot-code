@@ -286,6 +286,7 @@ public class BossHealthHUD : MonoBehaviour
         float pulse = 0.5f + 0.5f * Mathf.Sin(t * 12f);
         Color gold = new Color(1f, 0.8f, 0.3f);
         float target = b.Broken ? b.BrokenLeft01 : b.Gauge;
+        float swell = Mathf.Clamp01(1f - (Time.time - b.LastChargeTime) / 0.45f); brkRoot.localScale = new Vector3(1f, 1f + 1.6f * swell, 1f);
         brkShown = b.Broken ? target : Mathf.MoveTowards(brkShown, target, Time.unscaledDeltaTime * 2.5f);
         brkFill.fillAmount = brkShown * Ease(fillIn);
         float glowA;
@@ -305,6 +306,7 @@ public class BossHealthHUD : MonoBehaviour
             float fast = 0.5f + 0.5f * Mathf.Sin(t * 20f);
             brkFill.color = Color.Lerp(gold, Color.white, 0.55f * fast);
             glowA = 0.5f + 0.4f * fast;
+            if (Time.time - b.LastChargeTime < 0.5f) { brkFill.color = Color.white; glowA = 1f; }   // ★ 2026-12-27 構えにチャージを当てた：ゲージが白く伸びる
         }
         else
         {

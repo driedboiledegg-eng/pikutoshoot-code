@@ -282,7 +282,8 @@ public class WeaponDetailPanelUI : MonoBehaviour
                 rows.Add(("会心の倍率", V(cur.criticalMultiplier, next.criticalMultiplier, "0.#'倍'")));
                 rows.Add((melee ? "斬撃の数（刻印込み）" : "弾の数（連射）", $"×{hitsNow}"));
                 if (melee) rows.Add(("斬撃の半径", $"{data.slashRadius:0.0}"));
-                rows.Add(("ノックバック", $"{data.hitKnockback:0.0}"));
+                if (melee) rows.Add(("ノックバック", $"{data.hitKnockback:0.0}"));
+                rows.Add(("ノックバック（チャージ）", $"{data.ChargeKnock:0.0}"));
                 if (data.twinStrike) rows.Add(("二連撃", "あり"));
                 if (cur.maxTargetCount > 0 || next.maxTargetCount > 0) rows.Add(("同時に狙う数", V(cur.maxTargetCount, next.maxTargetCount, "0")));
                 if (cur.maxBulletIntercept > 0 || next.maxBulletIntercept > 0) rows.Add(("防げる弾の数", V(cur.maxBulletIntercept, next.maxBulletIntercept, "0")));

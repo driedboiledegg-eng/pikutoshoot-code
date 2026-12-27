@@ -284,6 +284,17 @@ public WeaponRarity rarity = WeaponRarity.C;
     public float slashRadius = 0.8f;
     [Tooltip("★ 2026-10-28 近接：当てた敵を押し返す強さ（1＝ふつう。草刈り鎌は強く押し返す）")]
     public float hitKnockback = 1f;
+    [Tooltip("★ 2026-12-27 チャージ（薙ぎ払い・溜め撃ち）で押し返す強さ。0＝自動（攻撃の間隔が長いほど強い。近接は hitKnockback も掛ける）")]
+    public float chargeKnockback;
+    public float ChargeKnock
+    {
+        get
+        {
+            if (chargeKnockback > 0f) return chargeKnockback;
+            float tempo = Mathf.Clamp(Mathf.Sqrt((firingDuration + postFireDuration + chargingDuration) / 2.5f), 0.5f, 1.5f);   // 2.5 秒の武器で 1
+            return moveType == WeaponMoveType.Melee ? 4.5f * tempo * Mathf.Clamp(hitKnockback, 0.6f, 1.6f) : 2f * tempo;
+        }
+    }
 
     [Header("=== 2026-10-29 対の剣・咲く種 ===")]
     [Tooltip("近接：もう1本の剣（分身の刃）が並んで振る。射程に別の敵がいればそちらを、1体しかいなければ同じ敵を斬る（対の近衛剣）。敵が持つと振る回数が2倍")]

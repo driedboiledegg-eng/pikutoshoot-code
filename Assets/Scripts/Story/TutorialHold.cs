@@ -16,7 +16,7 @@ public static class TutorialHold
     // 地面の流れを止めているか
     public static bool ScrollStopped => Alive(scrollHolders);
     // 敵の出現を止めているか
-    public static bool SpawnStopped => Alive(spawnHolders);
+    public static bool SpawnStopped => Alive(spawnHolders) || GateLesson.HoldsGuards;   // ★ 2026-12-27 1 章 4 面：お供は、門番の大技を止めた後に出す
     public static bool Active => ScrollStopped || SpawnStopped;
 
     static bool Alive(HashSet<object> set)

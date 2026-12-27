@@ -108,6 +108,17 @@ public partial class BossMovement : MonoBehaviour
     bool busy;          // コルーチン（踏み込み）が動かしている間
     public bool Acting => busy;   // 大技・傷みの芝居の最中（続けての突きの、間の一瞬も）
     public bool InWindup { get; private set; }
+    // ★ 2026-12-27 崩れた時に止まる（BossBreak）。踏み込みの構えと、走って来る間
+    public bool Rushing { get; private set; }
+    bool lunging, stopAsked;
+    public bool CanStop => lunging && !stopAsked && (InWindup || Rushing);
+    public bool StopLunge() { if (!CanStop) return false; stopAsked = true; return true; }
+    public bool Retreating => !busy && state == State.Retreat;
+    public void Delay(float seconds) { if (!busy) lungeTimer = Mathf.Max(lungeTimer, seconds); }
+    public void Hurry(float seconds) { if (!busy) lungeTimer = Mathf.Min(lungeTimer, seconds); }   // 案内の間だけ、次の踏み込みを早める
+    [System.NonSerialized] public float ExtraWindup;   // 案内の間だけ構えを長くする（GateLesson）
+    public float LungeIn => !busy && state == State.Hold && lungeInterval > 0f ? lungeTimer : 99f;   // 次の踏み込みまでの秒
+    public int LungeCount => lungeCount;
     // ★ 2026-12-19 2 章の段階（BossMovementElf.cs）：2 段目で揺れ幅を変える・3 段目でスキルのクールタイムを縮めてすぐもう一度使う
     [HideInInspector] public float phase2SwayWidth = 0f;
     [HideInInspector] public float stage3SkillCdRate = 1f;
@@ -263,11 +274,12 @@ public partial class BossMovement : MonoBehaviour
     {
         busy = true;
         state = State.Lunge;
-        lungeCount++;
+        lungeCount++; lunging = true; stopAsked = false;
         CodeFigureView bell = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; int tolled = 0;   // ★ 2026-12-26 鐘を被った門番：鐘を打ってから来る
         bool swords = pattern == Pattern.Swordsman && melee != null;
         bool iai = swords && iaiEvery > 0 && lungeCount % iaiEvery == 0;
         float windup = (iai ? iaiWindup : lungeWindup) * (chained ? 0.7f : 1f);   // 続けての 2 回目は少し短く
+        windup += ExtraWindup;
         if (bell != null) { Tolls = chained ? 0 : stage3 ? 2 : 1; if (Tolls == 2) windup += TollGap; WindLen = windup; }
         float speedMul = iai ? iaiSpeedMul : lungeSpeedMul;
         float reach = swords ? Mathf.Max(0.8f, melee.attackRange * 0.9f) : lungeReach;
@@ -282,20 +294,21 @@ public partial class BossMovement : MonoBehaviour
         Color tellCol = iai ? TellWhite : BossWarnMark.Red;
         TellStart(windup, tellCol);
         BossWarnMark warnLine = BossWarnMark.Line(transform, warnTo, iai ? 0.7f : 0.9f, windup, reach + 0.3f, 12f, tellCol);
+        void Broken()   // 構え・走っている間に止められた：やめて下がる
+        {
+            InWindup = Rushing = lunging = false; chained = false; LungeK = 0f;
+            if (warnLine != null) warnLine.Close(); TellEnd();
+            if (bell != null) { StoppedAt = Time.time; BellToll.Choke(bell); } else SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
+            lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
+            state = State.Retreat; busy = false;
+        }
         float t = 0f;
         InWindup = true;
         while (t < windup)
         {
             if (Dead) { if (warnLine != null) warnLine.Close(); TellEnd(); InWindup = false; busy = false; yield break; }
             // ★ 2026-12-18 構えの最中に崩された（すくんだ）：踏み込まずに下がる
-            if (enemy.Status != null && enemy.Status.Stunned)
-            {
-                InWindup = false; chained = false; LungeK = 0f;
-                if (warnLine != null) warnLine.Close(); TellEnd();
-                if (bell != null) { StoppedAt = Time.time; BellToll.Choke(bell); } else SkillBreakFx.Shatter(transform.position + Vector3.up * 0.3f, glow);
-                lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f);
-                state = State.Retreat; busy = false; yield break;
-            }
+            if (stopAsked || (enemy.Status != null && enemy.Status.Stunned)) { Broken(); yield break; }
             t += Time.deltaTime;
             LungeK = Mathf.Clamp(t / windup, 0.01f, 1f); WindT = t;
             if (bell != null && tolled < Tolls && t >= TollAt + tolled * TollGap) { tolled++; BellToll.Ring(bell, 0f); }
@@ -309,11 +322,12 @@ public partial class BossMovement : MonoBehaviour
         // 近づく：相手（分身・呼び出した動物がいればそちら）を追いかけて、届く所まで速く寄る
         Transform standIn = EnemyTargets.For(transform.position, null);
         Transform victim = standIn != null ? standIn : PlayerTransform;
-        t = 0f;
+        t = 0f; Rushing = true;
         float dist = float.MaxValue;
         while (t < lungeMaxSeconds && victim != null)
         {
-            if (Dead) { busy = false; yield break; }
+            if (Dead) { Rushing = lunging = false; busy = false; yield break; }
+            if (stopAsked) { Broken(); yield break; }
             if (enemy.Status != null && enemy.Status.Stunned) { yield return null; continue; }
             Vector3 to = victim.position - transform.position; to.z = 0f;
             dist = to.magnitude;
@@ -326,6 +340,8 @@ public partial class BossMovement : MonoBehaviour
             yield return null;
         }
 
+        if (stopAsked) { Broken(); yield break; }
+        Rushing = lunging = false;
         LungeK = 0f; ThrustAt = Time.time;
         // 斬る（Swordsman）：近接の武器を振る。居合は倍率を掛ける。振った後、少し間を置いてから退避
         if (swords && victim != null && !Dead)

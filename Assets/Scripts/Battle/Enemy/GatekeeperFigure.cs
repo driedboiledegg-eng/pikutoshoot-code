@@ -97,6 +97,11 @@ public class GatekeeperFigure : BrushFigure
         if (i.broken || i.stopped) return Struck(i);
         if (i.lunge > 0 || i.thrust)   // 大技：槍を返して石突きで鐘を打つ → 低く沈んで引き、ひびが開いていく → すべって来る → 突く → 刺さった槍を抜く
         {
+            double jolt = i.knockHeavy ? .5 : .38;
+            if (!i.thrust && i.sinceKnock < jolt)   // 構えにチャージを当てられた：のけぞって鐘が揺れるが、光は消えない（技は続く）
+            {
+                double m = (i.knockHeavy ? 1.15 : .85) * (1 - .5 * Ease((i.sinceKnock - .25) / .25)); Pose p = Brace(.3, aim); p.light = 1; p.open = 1; p.lean = -.26 * m; p.head = -.5 * m; p.hx = -8 * m; p.by += 16 * m; p.dy += .3 * m; o.pose = p; o.sway = 13 * m; o.speed = Snap; return o;
+            }
             if (i.thrust)
             {
                 double s = i.sinceThrust, bite = Clamp(aim, .5, 1.42); Pose p = Brace(0, aim); p.open = 1; p.light = 1; p.lean = .38; p.hy = 15.5; p.head = .12; p.hx = 8; Pike(ref p, bite, 46, 90); o.sway = -9; o.speed = Snap;   // 両腕を伸ばして突ききる

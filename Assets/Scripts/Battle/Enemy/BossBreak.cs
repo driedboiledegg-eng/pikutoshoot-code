@@ -39,6 +39,34 @@ public class BossBreak : MonoBehaviour
     public float LastFillTime => lastFill;
     public float OpenFilled { get; private set; }    // ため中に溜めた分の合計（調整の確かめ用）
     public int Breaks { get; private set; }
+    // ★ 2026-12-27 チャージの決まり（ChargeHit。まず 1 章）
+    public int OpenCharges { get; private set; }          // 構えにチャージを当てた数
+    [System.NonSerialized] public float LessonFill;       // 案内の間だけ：構えに当てた時の最低の溜まり方（どの武器でも 2 回で崩れる）
+    public float LastChargeTime { get; private set; } = -99f;
+    float lastChargeFill;
+    void OnHitByRule()
+    {
+        bool open = ChargeHit.Winding(enemy);
+        float amount = open ? ChargeHit.NormalOpen : ChargeHit.NormalIdle;
+        if (ChargeHit.Hit(enemy))
+        {
+            bool melee = enemy.goldSweepHit;
+            float full = open ? Mathf.Max(LessonFill, melee ? ChargeHit.MeleeOpen : ChargeHit.RangedOpen) : melee ? ChargeHit.MeleeIdle : ChargeHit.RangedIdle;
+            bool same = Time.time - LastChargeTime < ChargeHit.SameRelease;
+            amount = same ? Mathf.Max(ChargeHit.ExtraFill, full - lastChargeFill) : full;
+            lastChargeFill = same ? Mathf.Max(lastChargeFill, full) : full;
+            if (!same) { LastChargeTime = Time.time; if (open) OpenCharges++; }
+            if (open)
+            {
+                SkillParticles.Burst(transform.position + Vector3.up * 0.35f, new Color(1f, 0.85f, 0.3f, 1f), 14, 3.6f, 0.45f, 0.08f);
+                if (enemy.chargeKnockHeavy) CameraShake.Shake(0.08f, 0.14f);
+            }
+        }
+        gauge = Mathf.Min(1f, gauge + amount);
+        if (open) OpenFilled += amount;
+        lastFill = Time.time;
+        if (gauge >= 1f && !breaking) StartCoroutine(BreakAct());
+    }
 
     // EnemyController.Start から呼ぶ。名前で決める（Prefab は触らない）
     public static void Attach(EnemyController e)
@@ -81,6 +109,7 @@ public class BossBreak : MonoBehaviour
     public void OnHit(float finalDamage)
     {
         if (enemy == null || enemy.IsDeadNow || Broken || Locked || enemy.maxHP <= 0f) return;
+        if (ChargeHit.Active) { OnHitByRule(); return; }
         bool open = Opening;
         float mul = open ? OpenMul * openBoost : Time.time < recoverUntil ? RecoverMul * openBoost : IdleMul;
         float amount = Mathf.Min(0.25f, 0.08f + finalDamage / enemy.maxHP * 3f) * mul;
@@ -98,7 +127,7 @@ public class BossBreak : MonoBehaviour
 
     void Update()
     {
-        if (Broken || gauge <= 0f) return;
+        if (Broken || gauge <= 0f || ChargeHit.Active) return;   // ★ 2026-12-27 チャージの決まりでは減らない（2・3 回で満タン、を崩さない）
         if (Time.time - lastFill > DecayDelay) gauge = Mathf.Max(0f, gauge - DecayPerSec * Time.deltaTime);
     }
 
@@ -116,6 +145,7 @@ public class BossBreak : MonoBehaviour
                 if (slot != null && slot.skill != null && slot.triggerType == SkillTriggerType.HPThreshold && slot.skill.IsWindingUp)
                     slot.hpThresholdTriggered = false;
         // ため中の技を砕く（すくみで取りやめない技も）。すくみ・攻撃止め
+        if (enemy.bossMove != null) enemy.bossMove.StopLunge();   // ★ 2026-12-27 踏み込んで走って来る間も
         if (skills != null)
             foreach (EnemySkillSlot slot in skills.skillSlots)
                 if (slot != null && slot.skill != null) slot.skill.BreakWindup();

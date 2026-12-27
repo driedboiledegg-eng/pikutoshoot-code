@@ -67,7 +67,7 @@ public abstract class CodeFigure
         public bool back; public double skid, daze;     // 猪：後ずさり・外れて踏ん張る残り秒・ふらつく残り秒
         public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
-        public double lunge; public bool thrust; public double sinceThrust, sinceStop; public bool stopped, broken;   // sinceStop・stopped：構えを止められてからの秒・よろけている間、broken：崩れている間。門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
+        public double lunge; public bool thrust; public double sinceThrust, sinceStop, sinceKnock; public bool knockHeavy; public bool stopped, broken;   // sinceStop・stopped：構えを止められてからの秒・よろけている間、broken：崩れている間。門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
         public double windT, windLen, wear; public int tolls; public bool great;   // 門番：大技の構えに入ってからの秒・構えの長さ・この構えで鐘を打つ数（続けての 2 回目は 0）、wear：鐘の傷み（0〜2）、great：今の投げが 3 本目の大槍
         public double whirl, spin;                      // 投石紐：待った分の溜まり（0〜1）・回っている角度（ラジアン）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）

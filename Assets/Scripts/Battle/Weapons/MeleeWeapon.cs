@@ -688,7 +688,7 @@ public class MeleeWeapon : WeaponBase
             if (holdSource == null && weaponData != null && weaponData.soulDrain) Chapter11Field.SoulDrainHit(enemy, dealt, element);   // ★ 11章
 
             // ★ 手応え：敵が一瞬止まり、白く光って少し押される
-            if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, weaponData != null ? weaponData.hitKnockback : 1f);
+            if (UsesMeleeMotion) enemy.OnMeleeHit(dir, strikeCritical, ChargeHit.Active && enemy.breaker != null ? 0f : weaponData != null ? weaponData.hitKnockback : 1f);   // ★ 2026-12-27 ふつうの攻撃は、ボスを押さない（1 章）
 
             if (useImpactEffects)
             {

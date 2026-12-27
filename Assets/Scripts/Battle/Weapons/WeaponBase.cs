@@ -796,6 +796,7 @@ public abstract class WeaponBase : MonoBehaviour
             Vector2 d = enemy.transform.position - player.position;
             float half = Mathf.Atan2(0.3f, Mathf.Max(0.3f, d.magnitude)) * Mathf.Rad2Deg;   // 体の幅の分
             float a = Mathf.Repeat((Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - fromDeg) * orbitDirection + half, 360f);
+            if (ReleasePower >= 1f && ChargeHit.Active && enemy.bossMove != null && enemy.bossMove.Rushing) length = 360f;   // ★ 2026-12-27 回っている刃の中へ踏み込んで来た：もう通り過ぎた向きでも当たる
             if (length >= 359.9f || a <= length + half * 2f) result.Add(enemy);
         }
     }
@@ -957,6 +958,9 @@ public abstract class WeaponBase : MonoBehaviour
     {
         if (InvertHoldRadius) return;
 
+        // ★ 2026-12-27 押したら、撃ちかけの弾はやめて、すぐ溜めに入る
+        if (ChargePosed && HoldWait) { ChangeState(WeaponState.Ready); return; }
+
         if (stateTimer >= firingDuration)
         {
             ExecuteAttack();
@@ -968,6 +972,8 @@ public abstract class WeaponBase : MonoBehaviour
 
     void UpdateCharging()
     {
+        // ★ 2026-12-27 満タンまで溜めたら、撃ち直しの待ちは終わり（金になるのが遅れて、構えに間に合わなかった）。溜め撃ちの後の休みは、そのまま待つ
+        if (ChargePosed && HoldWait && Charge01 >= 1f && !IsOverheated) { ChangeState(WeaponState.Ready); return; }
         if (stateTimer >= chargingDuration + extraChargingTime)
         {
             extraChargingTime = 0f;
@@ -1367,7 +1373,7 @@ public abstract class WeaponBase : MonoBehaviour
     {
         float range = attackRange;
         attackRange = float.MaxValue;
-        GameObject t = FindNearestEnemy();
+        GameObject t = ChargeHit.Aim(player) ?? FindNearestEnemy();
         attackRange = range;
         return t;
     }
@@ -1407,7 +1413,7 @@ public abstract class WeaponBase : MonoBehaviour
     {
         float range = attackRange;
         attackRange = float.MaxValue;   // 射程を無視する（単発・3方向・複数ロック・光線・範囲のどれでも同じに狙える）
-        currentTarget = FindNearestEnemy();
+        currentTarget = ChargeHit.Aim(player) ?? FindNearestEnemy();   // ★ 2026-12-27 大技を構えている敵がいれば、そちらへ
         bool fired = currentTarget != null;
         if (fired)
         {
@@ -1514,10 +1520,13 @@ public abstract class WeaponBase : MonoBehaviour
             Vector2 away = player != null ? (Vector2)(enemyPos - player.position) : Vector2.up;
             HitContext.Saved hc = HitContext.Push(HitContext.Kind.Melee, ownerPlayer, this);   // ★ 2026-11-16 3章 §0
             ReleaseImpact.BigNumber = true;   // ★ 2026-12-08 数字を大きく
+            enemy.goldSweepHit = ReleasePower >= 1f;   // ★ 2026-12-27 ChargeHit
             enemy.TakePushDamage(damage, defenseBreakRate, critical, element);   // ★ 押し出しの一撃（0章①の押し出しだけ効く敵にも効く）
             ReleaseImpact.BigNumber = false;
+            if (enemy != null) enemy.goldSweepHit = false;
             HitContext.Pop(hc);
-            enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
+            if (ReleasePower >= 1f && ChargeHit.Active) ChargeHit.Push(enemy, away, critical, weaponData, true);   // ★ 2026-12-27 押す強さは武器ごと
+            else enemy.OnMeleeHit(away, critical, releaseKnockback * (0.5f + 0.5f * ReleasePower));
             OnReleaseHit(enemy, damage, releaseHits.Count == 1, ReleasePower >= 1f);   // ★ 2026-10-30 戦鎚の衝撃波など
             if (forgeMul > 1f) ForgeHeat.Hit(this, enemy, damage, enemyPos, forgeLast);   // ★ 2026-11-16 鍛え直し：飛び火・仕上げの一打
             MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), away, element, critical || ReleasePower >= 1f);

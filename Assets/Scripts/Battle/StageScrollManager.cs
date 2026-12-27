@@ -80,6 +80,7 @@ public class StageScrollManager : MonoBehaviour
 
         // ★ 0章のステージなら、チュートリアルの進行役を置く
         Chapter0Tutorial.StartIfNeeded();
+        GateLesson.StartIfNeeded();   // ★ 2026-12-27 1 章 4 面：敵の大技を止める
 
         // ★ 2026-10-29 ステージごとの記録（挑戦した回数・時間）
         if (GameManager.Instance != null) StageStats.OnStart(GameManager.Instance.currentStageData);

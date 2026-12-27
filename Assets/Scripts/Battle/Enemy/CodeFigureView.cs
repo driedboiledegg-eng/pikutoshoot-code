@@ -409,6 +409,7 @@ public class CodeFigureView : MonoBehaviour
 
         BossMovement lunger = enemy.bossMove;   // 門番：踏み込んで突く
         input.lunge = lunger != null ? lunger.LungeK : 0; input.sinceThrust = lunger != null ? Time.time - lunger.ThrustAt : 10; input.thrust = input.sinceThrust < (figure is GatekeeperFigure ? 0.6 : 0.4);
+        input.sinceKnock = Time.time - enemy.chargeKnockAt; input.knockHeavy = enemy.chargeKnockHeavy;   // チャージで押された
         input.sinceStop = lunger != null ? Time.time - lunger.StoppedAt : 10; input.stopped = input.sinceStop < 0.6 || (input.stopped && enemy.Status != null && enemy.Status.Stunned); input.broken = enemy.breaker != null && enemy.breaker.Broken;
 
         if (enterAt >= 0f && !input.entering) mover.Reset();

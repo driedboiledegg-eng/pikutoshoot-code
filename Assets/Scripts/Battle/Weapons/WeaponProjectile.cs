@@ -169,6 +169,7 @@ public class WeaponProjectile : MonoBehaviour
     // 固有効果リスト
     // ★ 当たった手応えの強さ（0.15〜1。連射の速い武器ほど小さい。RangedWeapon が入れる）
     [HideInInspector] public float hitFeel = 1f;
+    [System.NonSerialized] public EnemyController passTo;   // ★ 2026-12-27 大技を構えている敵へ撃った溜め撃ち：その敵に届くまで、手前の敵を抜ける（ChargeHit）
     [HideInInspector] public bool releaseShot;   // ★ 2026-10-28：溜め撃ち（満タンで放った一撃）の弾
     [HideInInspector] public bool forgeHot, forgeLast;   // ★ 2026-11-16 鍛え直し：熱い溜め撃ちの弾（当たった所で飛び火・仕上げの一打）
     [HideInInspector] public bool allOutComet, allOutLast;   // ★ 2026-11-16 総掛かりの号令：金の彗星（当たりの手応えは AllOutChargeSkill.OnCometHit）
@@ -638,6 +639,7 @@ public class WeaponProjectile : MonoBehaviour
             PetBase pet =
                 other.GetComponent<PetBase>();
 
+            if (enemy != null && passTo != null && enemy != passTo && !passTo.IsDeadNow) return;
             if (enemy != null && enemy == ignoreEnemy) return;   // ★ 2026-11-09 星屑の破片：割れた元の敵には当たらない
             if (enemy != null)
             {
@@ -837,7 +839,9 @@ public class WeaponProjectile : MonoBehaviour
         // 2026-10-26：連射の速い武器ほど、押し返し・足止め・火花・揺れ・振動を弱く（弓が敵を止め続けて強すぎた）
         float feel = Mathf.Clamp(hitFeel, 0.1f, 1f);
         float weight = Mathf.Clamp(perHitDamage / 25f, 0.5f, 2.2f) * feel;
-        enemy.OnMeleeHit(moveDirection, isCritical, weight, feel);
+        if (ChargeHit.Active && releaseShot) ChargeHit.Push(enemy, moveDirection, isCritical, source, false);   // ★ 2026-12-27 押す強さは武器ごと
+        else if (ChargeHit.Active && enemy.breaker != null) enemy.OnMeleeHit(moveDirection, isCritical, 0f, feel);   // ふつうの攻撃は、ボスを押さない
+        else enemy.OnMeleeHit(moveDirection, isCritical, weight, feel);
         bool heavy = (isCritical || perHitDamage >= 40f) && feel >= 0.6f;
         Vector3 at = enemy.transform.position + new Vector3(0f, 0.15f, 0f);
         Color spark = isCritical ? new Color(1f, 0.85f, 0.35f, 1f) : new Color(1f, 0.95f, 0.8f, 1f);
