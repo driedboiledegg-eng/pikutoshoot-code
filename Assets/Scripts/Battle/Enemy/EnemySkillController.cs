@@ -198,6 +198,7 @@ public class EnemySkillController : MonoBehaviour
                 case SkillTriggerType.HPThreshold:
                     if (slot.hpThresholdTriggered) break;
                     if (enemyController.HPRatio > slot.hpThreshold) break;
+                    if (slot.skill is HalfDemonSkill demon && demon.BodyBusy) break;   // ★ 2026-12-27 獣使い：笛・手引書・傷みの途中なら、終わるまで待つ（1 回きりなので、断ると二度と使わない）
                     slot.hpThresholdTriggered = true;
                     if (Random.value <= slot.activationRate && slot.skill.CastByAI())
                         RaiseCast(slot);

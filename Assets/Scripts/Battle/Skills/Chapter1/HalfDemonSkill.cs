@@ -59,6 +59,22 @@ public class HalfDemonSkill : AutoSkillBase
     static int I(int level) => Mathf.Clamp(level, 1, 5) - 1;
     static readonly Color DarkFlame = new Color(0.32f, 0.08f, 0.45f);
 
+    // ★ 2026-12-27 コードで描く獣使い（docs/CHAPTER1_REWORK.md §37）：封印・星の円・白い点滅は出さない。鼓動のたびに毛布の継ぎ目が光って糸が切れ、3 回目で面が割れる
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
+    public bool BodyBusy => BodyOnly && (DrawnCaster.TamerStill || DrawnCaster.grip >= 0f);   // 笛・手引書・傷みの途中では始めない
+    bool throbbing;
+    IEnumerator Throb()
+    {
+        throbbing = true; int beat = 0;
+        while (IsWindingUp && DrawnCaster != null && CasterAlive)
+        {
+            float k = WindupTotal > 0f ? 1f - WindupLeft / WindupTotal : 1f;
+            if (beat < 3 && k >= (float)TamerFigure.Pulse[beat]) TamerFx.Thread(DrawnCaster, beat++);
+            yield return null;
+        }
+        throbbing = false;
+    }
+
     bool used;
     SealBreakFx enemySeal;
     const float SealDiameter = 3.0f;
@@ -69,6 +85,7 @@ public class HalfDemonSkill : AutoSkillBase
     {
         base.Update();
         // ★ 敵：ためが始まったら、足元に封印を描いてひびを入れていく
+        if (BodyOnly) { if (IsWindingUp && !throbbing && !used && CasterAlive) StartCoroutine(Throb()); return; }
         if (IsEnemyCast && IsWindingUp && enemySeal == null && !used && CasterAlive && caster is EnemySkillCaster ec && ec.Enemy != null)
             StartCoroutine(EnemySeal(ec.Enemy));
     }
@@ -102,6 +119,7 @@ public class HalfDemonSkill : AutoSkillBase
     protected override void OnChargeCancelled()
     {
         base.OnChargeCancelled();
+        if (BodyOnly) TamerFx.Choke(DrawnCaster);
         if (enemySeal != null) { enemySeal.Hold(); enemySeal = null; }
     }
 
@@ -226,11 +244,13 @@ public class HalfDemonSkill : AutoSkillBase
         if (self == null) yield break;
         Vector3 pos = self.transform.position;
         // ★ 2026-12-14 ためじゅうひび割れた封印が砕け散る → 下から黒紫の星
+        CodeFigureView body = BodyOnly ? DrawnCaster : null;
         if (enemySeal != null) { enemySeal.Shatter(); enemySeal = null; }
-        else SkillBreakFx.Shatter(pos, SealBreakFx.SealGold, SealDiameter);
+        else if (body == null) SkillBreakFx.Shatter(pos, SealBreakFx.SealGold, SealDiameter);
         StartCoroutine(HitStop(0.08f));
         SkillStatus.Of(self).Add(9999f, speed: Speed[I(currentLevel)], power: Power[I(currentLevel)], damageTaken: damageTakenMultiplier, color: color);
         self.HealHP(self.maxHP * instantHealRatio);
+        if (body != null) { body.Waken(); TamerFx.Break(body); SkillStatus.Of(self).HoldAttacks(1.4f); yield break; }   // 決めの形を見せる間は撃たない
         MagicCircleFx.Spawn(pos, 3.2f, color, MagicCircleTextures.Style.Star, 2.4f, self.transform, buildTime: 0.55f);
         SkillFx.Burst(pos, 0.5f, 4f, color, 0.6f);
         SkillParticles.Burst(pos + Vector3.up * 0.4f, color, 50, 6f, 1f, 0.22f, -0.4f);

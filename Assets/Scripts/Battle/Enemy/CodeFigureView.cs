@@ -393,7 +393,7 @@ public class CodeFigureView : MonoBehaviour
         if (reel && reeledAt < 0f) reeledAt = clock; else if (!reel) reeledAt = -1f;
         input.reeled = reel ? clock - reeledAt : -1;
         bool rally = parts.PoseNow == EnemyPartsVisual.SkillPose.Rally, rallied = rally && parts.PoseReleased;   // 村長：号令
-        castCut = (rally || parts.PoseNow == EnemyPartsVisual.SkillPose.Pray || parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle) && (castCut || reel);   // 崩された技の形へは戻らない
+        castCut = (rally || parts.PoseNow == EnemyPartsVisual.SkillPose.Pray || parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle || parts.PoseNow == EnemyPartsVisual.SkillPose.Awaken && !input.demon) && (castCut || reel);   // 崩された技の形へは戻らない
         if (rallied && input.rally > 0 && !castCut) ralliedAt = clock;
         input.rally = rally && !rallied && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;
         bool pray = parts.PoseNow == EnemyPartsVisual.SkillPose.Pray, prayed = pray && parts.PoseReleased;       // 聖職者：祈りの灯
@@ -404,7 +404,8 @@ public class CodeFigureView : MonoBehaviour
         input.flute = flute && !blown && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceFlute = clock - flutedAt;
         bool waken = parts.PoseNow == EnemyPartsVisual.SkillPose.Awaken, woke = waken && parts.PoseReleased;       // 獣使い：半魔の目覚め（目覚めた後は、倒れるまで続く）
         if (woke && input.burst > 0) Waken();
-        input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
+        input.burst = waken && !woke && !castCut && !input.demon ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
+        if (figure is TamerFigure && input.demon && drawn && clock > hazeAt) { hazeAt = clock + 1.2f; TamerFx.Haze(this, 2); }   // 目覚めた後：肩で息をするたびに、割れ目から紫の息
         if (figure is ChiefFigure) { if (hail && !StageCinematics.BossOnStage) hail = false; input.hail = hail; input.iai = enemy.bossMove != null && enemy.bossMove.Iai; input.sinceLamp = lampAt < 0f ? -1 : Time.unscaledTime - lampAt; Kin(dt); }
         if (figure is ChiefFigure || figure is MothFigure) Mourn();
         if (IsBear || IsBoar) Beasts(dt);
@@ -461,7 +462,7 @@ public class CodeFigureView : MonoBehaviour
     }
     float griefAt = -1f; bool grieved, mateSeen; Vector3 mateAt; int baseOrder; int shed;
     public static bool Grieving(EnemyController e) { CodeFigureView v = For(e); return v != null && (v.input.grief >= 0 || v.input.widowed && !v.grieved); }   // 今の動きが終わるのを待っている間も、新しい技・踏み込みは始めない
-    public static bool Hurting(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is ChiefFigure && (v.input.grief >= 0 || v.grip >= 0f); }
+    public static bool Hurting(EnemyController e) { CodeFigureView v = For(e); return v != null && (v.figure is ChiefFigure && (v.input.grief >= 0 || v.grip >= 0f) || v.figure is TamerFigure && v.grip >= 0f); }
     void Mourn()
     {
         CodeFigureView mate = null; foreach (CodeFigureView v in views.Values) if (v != null && v != this && (figure is ChiefFigure ? v.figure is MothFigure : v.figure is ChiefFigure)) { mate = v; break; }
@@ -629,6 +630,10 @@ public class CodeFigureView : MonoBehaviour
     // ─── 弾が出る所・撃ってよい時 ───
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
     // ★ 2026-12-27 獣使い：笛の先・本で撃つ・登場で呼ばれた獣
+    public Vector3 CrackAt => At(figure.Eye2); public Vector3 HornAt => figure is TamerFigure t ? At(t.HornTip) : Muzzle; public Vector3 SeamAt(int k) => figure is TamerFigure t ? At(t.SeamAt(k)) : PictureCenter;
+    public bool IsTamerFigure => figure is TamerFigure;
+    public void Howl() => howledAt = clock;   // 狼：頭を空へ上げて吠える（群猟を使っていない時も）
+    float hazeAt;
     public Vector3 FluteTip => figure is TamerFigure t ? At(t.Tip) : Muzzle;
     public static bool IsTamer(EnemyController e) => For(e) is CodeFigureView v && v.figure is TamerFigure;
     // 獣使いが、これから登場の芝居で獣を呼ぶ所か（1 コマに 1 回だけ調べる）
@@ -640,7 +645,7 @@ public class CodeFigureView : MonoBehaviour
         return awaited;
     }
     public bool Blowing => input.sinceFlute < 1.2;   // 長い一音を吹いている
-    public bool TamerStill => figure is TamerFigure && (parts.PoseNow != EnemyPartsVisual.SkillPose.None || input.flute > 0 || input.sinceFlute < 1.75 || input.aiming && (input.pull >= 0.02 || input.sinceRelease < 0.5));
+    public bool TamerStill => figure is TamerFigure && (parts.PoseNow != EnemyPartsVisual.SkillPose.None || input.flute > 0 || input.sinceFlute < 1.75 || input.sinceBurst < 1.4 || input.aiming && (input.pull >= 0.02 || input.sinceRelease < 0.5));
     [System.NonSerialized] public bool called;   // 登場の芝居の中で、闇から出て来る（ほかの敵は消したまま）
     public bool IsGateFigure => figure is GatekeeperFigure;
     public static bool IsGate(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is GatekeeperFigure; }
@@ -724,6 +729,7 @@ public class CodeFigureView : MonoBehaviour
         input.dead = t;
         if (figure is GatekeeperFigure gate) GateFall(gate, t);
         if (figure is ChiefFigure) ChiefFall(t); else if (figure is MothFigure && fallStep == 0 && t >= MothFigure.DeadOut) { fallStep = 1; ChiefFx.GoOut(this); }
+        if (figure is TamerFigure) TamerFall(t);
         if (!weaponShown && t >= (act ? figure.DropAt : 0f))
         {
             // ここからは、落ちて奪われる本物の弓を見せる
@@ -766,6 +772,26 @@ public class CodeFigureView : MonoBehaviour
         if (fallStep == 0 && t >= GatekeeperFigure.LastToll) { fallStep = 1; BellToll.Last(this); }
         if (fallStep == 1 && t >= GatekeeperFigure.Sink + 0.3f) { fallStep = 2; BellToll.Unravel(this); }
         if (fallStep == 2 && t >= GatekeeperFigure.Settle) { fallStep = 3; BellToll.Land(this); }
+    }
+
+    // ★ 2026-12-27 獣使いの倒れる所：腰の本は、落ちる瞬間まで描いた本に重ねておく。座りこむと、残っている獣が動きを止めて一度だけ吠える
+    Vector3 bookSize; bool bookGrown;
+    void TamerFall(float t)
+    {
+        if (!weaponShown && weapons.Count > 0 && weapons[0] != null) { Vector3 at = At(((TamerFigure)figure).BookAt); weapons[0].transform.position = new Vector3(at.x, at.y, weapons[0].transform.position.z); bookSize = weapons[0].transform.localScale; }
+        else if (weapons.Count > 0 && weapons[0] != null && bookSize != Vector3.zero) { float k = Mathf.Clamp01((t - (float)TamerFigure.DeadDrop) / 0.35f); if (k < 1f || !bookGrown) weapons[0].transform.localScale = bookSize * Mathf.Lerp(0.5f, 1f, k); bookGrown = k >= 1f; }   // 腰の本と同じ大きさから、落ちながら奪える本の大きさへ
+        if (fallStep == 0 && t >= TamerFigure.DeadBreath) { fallStep = 1; TamerFx.Silent(this); }
+        if (fallStep == 1 && t >= TamerFigure.DeadSit + 0.15f) { fallStep = 2; TamerFx.Sit(this); }
+        if (fallStep == 2 && t >= TamerFigure.DeadHowl)
+        {
+            fallStep = 3; bool any = false;
+            foreach (EnemyController e in global::Beasts.EnemyBeastsIn(Feet, 20f))
+            {
+                if (e == null || e.IsDeadNow) continue; e.PauseMovement(1.5f); SkillStatus.Of(e).HoldAttacks(1.5f); any = true;
+                if (For(e) is CodeFigureView v) { v.Howl(); WildDots.Breath(v.PictureCenter + Vector3.up * 0.35f, new Vector2(0.2f * v.FacingX, 0.9f), 4); }
+            }
+            if (any) Sound.PlayFirst(Sound.EnemySkill, Sound.SkillCast, 0.35f, null, 0.05f);
+        }
     }
 
     // ★ 2026-12-27 村長の倒れる所：剣を突き立てる・崩れ落ちる。立って残る剣は、描いた剣から、奪って飛んで来る本物の剣へ入れ替わる

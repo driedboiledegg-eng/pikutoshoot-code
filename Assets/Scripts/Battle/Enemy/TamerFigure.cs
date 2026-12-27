@@ -12,8 +12,8 @@ public class TamerFigure : BrushFigure
     public override float ShadowWidth => 78f;
     public override bool Heavy => true;
     public override bool HasDeathAct => true;
-    public override float DropAt => 2.05f;
-    public override float FadeFrom => 2.95f;
+    public override float DropAt => (float)DeadDrop;
+    public override float FadeFrom => 4.4f;
     public override bool OwnSize => true;
     public override bool SoftTurn => true;
     protected override double Stride => 15;
@@ -21,7 +21,8 @@ public class TamerFigure : BrushFigure
     const double Front = .61;
     static readonly Rgb[] Wool = Ramp(0x21161b, 0x3c2a2f, 0x594143, 0x775a57, 0x977871, 0xb8998e), Bark = Ramp(0x20140f, 0x41291f, 0x624234, 0x825a47, 0x9f745d, 0xbd937a), Reed = Ramp(0x2c1c17, 0x6a4a3a, 0x9c7759, 0xc7a27c, 0xe2c6a0), Leaf = Ramp(0x1e1a17, 0x353027, 0x504a37, 0x6c6648, 0x8b8360, 0xaaa07c),
         Linen = Ramp(0x3a2c2b, 0x745e57, 0xa58f80, 0xcdb9a5, 0xe8dac6, 0xf6eedf), Horn = Ramp(0x1d1415, 0x3c2b29, 0x5d4640, 0x80655a, 0xa58877, 0xcbb09c), Blue = Ramp(0x1c2130, 0x2f3a4e, 0x43536b, 0x596b85, 0x7687a0), Cover = Ramp(0x14170f, 0x282f1c, 0x3e492b, 0x57643c, 0x7b8455),
-        Void = Ramp(0x08060a, 0x120d12, 0x1f171d), Petal = Ramp(0x8d8378, 0xc9c0b2, 0xece6da, 0xfffdf4), Glow = Ramp(0x7a8184, 0xc3cbc8, 0xf0efe4, 0xffffff);
+        Void = Ramp(0x08060a, 0x120d12, 0x1f171d), Petal = Ramp(0x8d8378, 0xc9c0b2, 0xece6da, 0xfffdf4), Glow = Ramp(0x7a8184, 0xc3cbc8, 0xf0efe4, 0xffffff),
+        Warm = Ramp(0x6b2f1c, 0xa9572a, 0xe0934a, 0xf7c987, 0xffecc4);
 
     static readonly Pose Calm = new Pose { hy = 20, bx = 10, by = 63, dy = 1, nx = 7, ny = 39, head = .12 };
     static readonly Pose Ready = new Pose { hy = 20, bx = 34, by = 58, dy = 7, nx = 25, ny = 58, book = 1, head = .02, lean = .05, open = .28, dx = 3 };
@@ -33,6 +34,7 @@ public class TamerFigure : BrushFigure
     public override Shot Motion(in Input i)
     {
         if (i.dead >= 0) return Fallen(i);
+        cut = i.demon ? 3 : 0; warm = 0;
         Pose rest = i.demon ? Wall : i.awake ? Ready : Calm; Shot o = new Shot { yaw = Front, pose = rest };
         if (i.entering) return Enter(i.enter, i.time);
         if (i.reeled >= 0)   // 崩された：笛が口から外れてよろめく → 片膝をつき、ずれた面を手で押さえる
@@ -43,20 +45,11 @@ public class TamerFigure : BrushFigure
             else { double b = Math.Sin(r * 4.4); o.pose.hy = 10.5 + .5 * b; o.pose.lean = .13; o.pose.head = .36 + .03 * b; o.pose.bx = 14; o.pose.by = 84 + b; o.pose.dy = 8; o.pose.nx = 15; o.pose.ny = 38; o.sway = 1.5 * b; o.speed = Normal - 5; }
             return o;
         }
-        if (i.grip >= 0)   // 構え直し：笛を握ってうつむく → 顔を上げ、腕を出して前に立つ。面に最初のひび
+        if (i.grip >= 0) return Wound(i.grip, i.tolls > 0);
+        if (i.burst > 0) return Throb(i);
+        if (i.sinceBurst < 1.3)   // 割れる：反り上がって毛布が開く → 両腕を広げて立ちはだかる（決め）
         {
-            if (i.grip < 1) { o.pose = Calm; o.pose.hy = 17.5; o.pose.head = .5; o.pose.lean = .12; o.pose.by = 58; o.speed = Quick; }
-            else { o.pose = Ready; o.pose.hy = 21.5; o.pose.bx = 48; o.pose.by = 80; o.pose.dy = 10; o.pose.open = .7; o.pose.head = -.16; o.pose.fy = 4; o.sway = 7; o.speed = Snap; }
-            return o;
-        }
-        if (i.burst > 0)   // 半魔の目覚めの構え：胸を押さえて前かがみ。封印の拍（0.3・0.58・0.82）ごとに、面へひびが走る
-        {
-            int beat = i.burst < .3 ? 0 : i.burst < .58 ? 1 : i.burst < .82 ? 2 : 3; double shake = .5 + beat * .7;
-            o.pose = Calm; o.pose.hy = 17.5 - beat * .4; o.pose.lean = .2 + beat * .03; o.pose.head = .42 + .06 * beat; o.pose.bx = 6; o.pose.by = 60; o.pose.dx = 3 + beat * 1.7; o.pose.ba = beat * .1; o.pose.light = beat * .25; o.pose.fy = beat * 1.4; o.pose.nx = 12; o.pose.hx = .8 * shake * Math.Sin(i.time * 47); o.sway = 2 * shake * Math.Sin(i.time * 31); o.speed = Quick; return o;
-        }
-        if (i.sinceBurst < 1.3)   // 割れる：反り上がって外套が開く → 両腕を広げて立ちはだかる
-        {
-            o.pose = Wall; if (i.sinceBurst < .3) { o.pose.hy = 22.5; o.pose.lean = -.14; o.pose.head = -.34; o.pose.by = 92; o.pose.ny = 80; o.pose.fy = 8; o.sway = 10; o.speed = Snap; } else { o.pose.fy = 4; o.speed = Normal; } return o;
+            o.pose = Wall; if (i.sinceBurst < .3) { o.pose.hy = 22.5; o.pose.lean = -.14; o.pose.head = -.34; o.pose.by = 92; o.pose.ny = 80; o.pose.fy = 8; o.sway = 10; o.speed = Snap; } else { o.pose.hy = 21.2; o.pose.fy = 4; o.speed = Normal; } return o;
         }
         if (i.flute > 0 || i.sinceFlute < 1.8)   // 獣使いの笛：本を腰へ預け、笛を口へ → 拍に合わせて左右へ揺れながら吹く
         {
@@ -68,6 +61,14 @@ public class TamerFigure : BrushFigure
         if (i.aiming)   // 手引書：本を開き、手をページにのせる → 前へ払って 1 枚目 → 払い返して 2 枚目（0.2 秒おき。葉がはがれて球になる）
         {
             double a = Clamp(i.want, -.4, 1.2), s = i.sinceRelease; bool wind = i.pull >= .02; double q = Ease(i.pull * 1.5);
+            if (i.demon)   // 目覚めた後：道をふさいだまま、広げた腕を振って葉を放つ（ページは風でめくれる）
+            {
+                if (wind) { o.pose.bx = Mix(50, 56, q); o.pose.by = Mix(78, 99, q); o.pose.lean = -.09 * q; o.pose.head = -.06 - .1 * q; o.pose.hx = -2 * q; o.pose.fy = 1 + q; o.sway = 3 * q; o.speed = Normal; }
+                else if (s < .17) { o.phase = Math.Min(.93, .12 + s * 5.4); o.pose.bx = 20; o.pose.by = 58 - 12 * a; o.pose.lean = .15; o.pose.head = .1; o.pose.hx = 4; o.pose.fy = 6; o.sway = -9; o.speed = Snap; }
+                else if (s < .5) { o.phase = Math.Max(0, .9 - (s - .17) * 4.6); o.pose.bx = 60; o.pose.by = 70; o.pose.lean = .02; o.pose.fy = 5; o.sway = 7; o.speed = Snap; }
+                else { o.pose.fy = 2; o.speed = Normal; }
+                return o;
+            }
             o.pose.book = 1; o.pose.nx = Mix(22, 27, q); o.pose.ny = Mix(54, 58, q); o.pose.open = Math.Max(rest.open * .8, .4); o.pose.dy = 9; o.pose.head = .1; o.pose.dx = rest.dx;
             if (wind) { o.pose.bx = Mix(30, -27, q); o.pose.by = Mix(64, 74, q); o.pose.lean = -.06 * q; o.pose.hx = -3 * q; o.pose.fy = 1; o.sway = 2 * q; o.speed = Normal; }
             else if (s < .17) { o.phase = Math.Min(.93, .12 + s * 5.4); o.pose.bx = 49; o.pose.by = 74 - 18 * a; o.pose.lean = .17; o.pose.hx = 4; o.pose.fy = 6; o.sway = -8; o.speed = Snap; }
@@ -79,9 +80,33 @@ public class TamerFigure : BrushFigure
         {
             double u = i.distance / Stride * Math.PI, s = Math.Sin(u); o.pose.lean += .05; o.pose.hx = 1.2 * s; o.pose.hy += .35 * Math.Cos(u * 2); o.pose.fy = 1.6 + .8 * s; o.pose.head += .03 * s; if (i.demon) o.pose.open = .82; o.pose.by += 1.2 * s; o.sway = 2.6 + 2 * s; o.speed = Normal; return o;
         }
-        o.speed = Slow; double t = i.idle % 7, br = Math.Sin(i.idle * (i.demon ? 2.6 : 1.5)); o.pose.hy += .35 * br; o.pose.open += .03 + .03 * br; o.sway = 1.4 * Math.Sin(i.idle * 1.5 - .7); o.pose.fy = .8 + .6 * br;
+        o.speed = Slow; double t = i.idle % 7, br = Math.Sin(i.idle * (i.demon ? 2.6 : 1.5)); o.pose.hy += (i.demon ? .8 : .35) * br; if (i.demon) { o.pose.head += .05 * br; o.pose.by += 1.6 * br; o.pose.ny += 1.4 * br; } o.pose.open += .03 + .03 * br; o.sway = 1.4 * Math.Sin(i.idle * 1.5 - .7); o.pose.fy = .8 + .6 * br;
         if (!i.demon && t > 2.6 && t < 4.4) { o.pose.head += i.awake ? -.12 : .2; if (!i.awake) o.pose.by += 2; }   // 笛に目を落とす
         else if (t > 5.4 && t < 5.9) { o.pose.fy = 4; o.sway = 4; o.speed = Normal; }                              // 風が葉を揺らす
+        return o;
+    }
+
+    // HP 2/3：のけぞる → 割れた面に手をやる → 前へ出ようとする獣を片手で止める（獣がいなければ、友達の逃げた奥を確かめる）→ 自分が一歩前へ出る
+    public const double WoundTouch = .16, WoundStop = .62, WoundStep = 1.2, WoundEnd = 1.8;
+    static Shot Wound(double r, bool beasts)
+    {
+        Shot o = new Shot { yaw = Front, pose = Ready, speed = Quick }; o.pose.dx = r < .06 ? 0 : 3;
+        if (r < WoundTouch) { o.pose.hy = 20.5; o.pose.lean = -.22; o.pose.head = -.4; o.pose.bx = 34; o.pose.by = 86; o.pose.dy = 10; o.pose.nx = 30; o.pose.ny = 54; o.pose.fy = 7; o.sway = -10; o.speed = Snap; }
+        else if (r < WoundStop) { o.pose.hy = 17.4; o.pose.lean = .13; o.pose.head = .42; o.pose.bx = 13; o.pose.by = 85; o.pose.dy = 8; o.pose.nx = 17; o.pose.ny = 44; o.pose.open = .1; o.pose.book = .5; o.sway = 4; }
+        else if (r < WoundStep) { o.pose.hy = 19.4; o.pose.wear = beasts ? .3 : 1; o.pose.lean = -.02; o.pose.head = beasts ? .08 : -.02; o.pose.bx = beasts ? 53 : 40; o.pose.by = beasts ? 55 : 62; o.pose.dy = 10; o.pose.open = .5; o.pose.fy = 1.5; o.sway = 2; o.speed = beasts ? Quick : Normal; }
+        else { o.pose.hy = 21.3; o.pose.lean = .1; o.pose.head = -.08; o.pose.bx = 45; o.pose.by = 74; o.pose.dy = 9; o.pose.nx = 30; o.pose.ny = 60; o.pose.open = .72; o.pose.fy = 3.5; o.sway = 5; o.speed = Normal; }
+        return o;
+    }
+
+    // HP 1/3 半魔の目覚めの構え：毛布をかき合わせて胸を押さえる。鼓動 3 回。1 回ごとに、村の人が縫った継ぎ目が温かく光って持ちこたえ、糸が切れる
+    public static readonly double[] Pulse = { .3, .58, .82 };
+    Shot Throb(in Input i)
+    {
+        int n = 0; while (n < 3 && i.burst >= Pulse[n]) n++;
+        double from = n == 0 ? 0 : Pulse[n - 1], to = n < 3 ? Pulse[n] : 1, k = Clamp((i.burst - from) / (to - from)), shake = .35 + n * .45 + .5 * k; cut = n; warm = n < 3 ? Ease(k * 1.25) : 0;
+        Shot o = new Shot { yaw = Front, pose = Calm, speed = Quick }; o.pose.stow = 1; o.pose.bx = 5; o.pose.by = 61; o.pose.dy = 6; o.pose.nx = 2; o.pose.ny = 50; o.pose.dx = 3 + n * 1.7; o.pose.ba = n * .1; o.pose.light = n * .25;
+        if (n > 0 && k < .32) { o.pose.hy = 20.4 + n * .3; o.pose.lean = -.03 - n * .02; o.pose.head = -.1 - n * .05; o.pose.open = .16 + n * .1; o.pose.fy = 3 + n; o.sway = 6; o.speed = Snap; }   // どくん：体が持ち上がる
+        else { o.pose.hy = 17.6 - n * .5; o.pose.lean = .18 + n * .03; o.pose.head = .4 + .07 * n; o.pose.fy = n * .8; o.pose.hx = .8 * shake * Math.Sin(i.time * 47); o.sway = 1.6 * shake * Math.Sin(i.time * 31); }
         return o;
     }
     // 両手で笛を口へ。先に本を腰の紐へ預け（k 0〜0.4）、それから両手で運ぶ
@@ -115,16 +140,25 @@ public class TamerFigure : BrushFigure
         return o;
     }
 
-    // 倒れる（EnemyDeathEffect の LastCast と合わせる）：力が抜ける → もう一度、笛を口へ運ぶ → 届かずに手から落ち、くずおれる。面と花は残る
+    // 倒れる（EnemyDeathEffect の LastCast と合わせる）：腕が下りる → もう一度、笛を口へ → 息を入れても音は出ない → 笛が落ちる → 道をふさいだまま座りこむ → 角が縮み、面の半分と花が残る
+    public const double DeadBreath = 1.95, DeadDrop = 2.55, DeadSit = 2.95, DeadHowl = 3.2;
     static Shot Fallen(in Input i)
     {
         double t = i.dead; Shot o = new Shot { yaw = Front, pose = Calm, speed = Normal }; Pose keep = i.demon ? Wall : i.awake ? Ready : Calm;
-        if (t < .8) { o.pose.hy = 17; o.pose.head = .45; o.pose.lean = .14; o.pose.by = 48; o.pose.bx = 14; o.sway = 3; o.speed = Quick; }
-        else if (t < 2) { double q = Ease((t - .8) / .8); Play(ref o, .82 * q); o.pose.hy = 17.5 + q; o.pose.head = .3 - .2 * q; o.pose.lean = .1; o.pose.fy = 2 * q; o.sway = 1.5 * Math.Sin(t * 40); }
-        else { o.pose.hy = t < 2.25 ? 11 : 2.5; o.pose.head = t < 2.25 ? .6 : .85; o.pose.lean = .22; o.pose.bx = 30; o.pose.by = 24; o.pose.nx = 16; o.pose.ny = 22; o.pose.dy = 6; o.pose.drop = 1; o.sway = t < 2.25 ? 5 : 0; o.speed = t < 2.25 ? Normal : Slow + 5; }
-        o.pose.ba = keep.ba * (t < 2 ? 1 : .75); o.pose.dx = keep.dx; o.pose.light = t < 2 ? keep.light * .7 : 0; return o;
+        if (t < .16) { o.pose = keep; o.pose.lean = -.16; o.pose.head = -.3; o.pose.fy = 5; o.sway = -8; o.speed = Snap; }
+        else if (t < .85) { o.pose.hy = 17; o.pose.head = .45; o.pose.lean = .12; o.pose.by = 46; o.pose.bx = 16; o.pose.dy = 5; o.pose.stow = t > .5 ? 1 : 0; o.pose.nx = 12; o.pose.ny = 43; o.pose.open = .12; o.sway = 3; o.speed = 14; }
+        else if (t < DeadDrop)
+        {
+            double q = Clamp((t - .85) / .85), b = Ease((t - DeadBreath + .3) / .3) * Ease((DeadDrop - .1 - t) / .3); Play(ref o, q); o.pose.stow = 1; o.pose.hy = 17.3 + .7 * Ease(q) + 1.5 * b; o.pose.head = Mix(.4, .1, Ease(q)) - .08 * b; o.pose.lean = .1 - .07 * b; o.pose.hx = .35 * Math.Sin(t * 38) * q; o.pose.fy = .6; o.speed = 14;
+        }
+        else
+        {
+            bool sat = t >= DeadSit; o.pose.hy = sat ? 6 : 14; o.pose.head = sat ? t < 3.5 ? .55 : .82 : .5; o.pose.lean = sat ? .1 : .14; o.pose.bx = sat ? 45 : 34; o.pose.by = sat ? 34 : 52; o.pose.nx = sat ? 41 : 26; o.pose.ny = sat ? 32 : 44; o.pose.dy = 6; o.pose.open = .7; o.pose.drop = Math.Min(1, .6 + (t - DeadDrop) * 1.1); o.sway = sat ? 0 : 4; o.speed = sat ? 11 : Normal;
+        }
+        o.pose.ba = keep.ba * (1 - Ease((t - 3) / .8)); o.pose.dx = keep.dx; o.pose.light = t < DeadDrop ? keep.light * (.75 - .2 * t) : 0; return o;
     }
 
+    public P HornTip; readonly P[] seams = new P[3]; public P SeamAt(int k) => seams[k]; int cut; double warm;   // 角の先・継ぎ目の真ん中・切れた糸の数・次に切れる継ぎ目の光
     public P Tip, BookAt;   // 笛の先・本の真ん中
     double tall, lean, shift, swing, flipping;
     P T(double x, double y) { double low = Clamp(1 - y / 90), Y = y * tall; return new P(CenterX + x * (1 + (1 - tall) * .45 * low) - Math.Sin(lean) * Y * .8 - shift * (1 - low * .6) + swing * low * .8, GroundY - Y + x * .03); }
@@ -155,12 +189,12 @@ public class TamerFigure : BrushFigure
         Cloth(Wool, 2.1, 41, 5, 11, .55, .9, Q(-13, 72, -2, 82, 10, 80, 17, 70), Blend(o, Q(-21, 6, -7, 0, 13, 1, 40 + w * 16, 7 + w * 5), Q(-42, 9, -14, 0, 22, 1, 52, 10)), new[] { .8, .74, 2.2 });
         Cloth(Wool, 2.7, 43, 2.2, 9, .75, .4, Q(-12, 74, -6, 80, 0, 80), Blend(o, Q(-22, 14, -15, 4, -6, 10), Q(-34, 13, -20, 5, -7, 9)));
         Cloth(Wool, 2.6, 47, 2.6, 9, .75, .9, Q(-1, 80, 8, 82, 16, 74), Blend(o, Q(-5, 7, 8, 2, 25 + w * 6, 9), Q(-6, 6, 12, 2, 32, 8)));
-        Patch(T(Z(8, 9), 22), Z(9, 11), 12);
+        Seam(1, T(Z(-2, -4), 66), T(Z(-5, -9), 13), 9); Patch(T(Z(8, 9), 22), Z(9, 11), 12 * Clamp(.25 + tall * .8));
         if (back > .4) { Flute(p, c, play); Arm(T(14, 76), bookHand, 5, false, 1, 57); Book(); Arm(T(-11, 76), hand, 11, false, p.dy, 61); }
         else if (stow > .5 && held) { Strand(T(9 * side, 78), Off(bookAt, -1, 7), 1.5, .7, .7, Bark, 1.5); Book(); }   // 本は腰の紐に
         // 肩の布
         P[] rs = Q(-1, 88, 10, 89, 18, 78);
-        Cloth(Wool, 3.1, 53, 2.6, 9, .55, .9, rs, Blend(o, Q(5, 54, 18, 38, 29 + w * 12, 30 + w * 14), Q(5, 58, 26, 46, 50, 48 - fl)), new[] { .66, .66, 1.8 });
+        Cloth(Wool, 3.1, 53, 2.6, 9, .55, .9, rs, Blend(o, Q(5, 54, 18, 38, 29 + w * 12, 30 + w * 14), Q(5, 58, 26, 46, 50, 48 - fl)), new[] { .66, .66, 1.8 }); Seam(2, T(6, 84), T(Z(15, 27), Z(42, 54)), 6);
         if (back <= .4) Flute(p, c, play);
         // 本の手（後ろの手）
         P rsh = T(14, 76);
@@ -183,7 +217,21 @@ public class TamerFigure : BrushFigure
     {
         P b = Off(a, wide, .8), d = Off(a, wide + 1.2, -high), e = Off(a, .4, -high + .6); Area(Blue, (x, y) => 2.7 - (x - a.x) * .07 + (((x * 3 + y) / 5 & 1) == 0 ? .5 : 0), a, b, d, e); keep = true;
         P[] k = { a, b, d, e, a }; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { P q = Lerp(k[i], k[i + 1], (j + .5) / 4); Put(Round(q.x), Round(q.y), Linen[2]); Put(Round(q.x) + (i % 2 == 0 ? 0 : 1), Round(q.y) + (i % 2 == 0 ? 1 : 0), Linen[1]); }
-        keep = false;
+        keep = false; seams[0] = Off(a, wide * .5, -high * .5); if (cut == 0 && warm <= .02) return;
+        if (cut == 0) { for (int i = 0; i < 4; i++) { Strand(k[i], k[i + 1], 0, .5, .5, Warm, 1 + 2.4 * warm); for (int j = 0; j < 3; j++) { P q = Lerp(k[i], k[i + 1], (j + .5) / 3); Strand(Off(q, -1.4, 1), Off(q, 1.4, -1), 0, .6, .6, Warm, 1.6 + 3 * warm); } } return; }
+        Area(Void, (x, y) => .8, Off(a, 1, 0), Off(b, -.5, 0), Off(b, .3, -4.5), Off(a, 1.2, -2.2)); for (int j = 0; j < 4; j++) { P q = Lerp(a, b, (j + .5) / 4); Strand(q, Off(q, 1.2 + fl * .3 + (j & 1), 3 + (j & 1) * 1.5), 1, .5, .4, Linen, 2.6); }   // 上の糸が切れて、口が開いた
+    }
+    // 毛布の継ぎ目。ふだんは縫い目だけ → 切れる前に温かく光って張る → 切れると口が開き、短い糸が残る
+    void Seam(int k, P a, P b, int n)
+    {
+        seams[k] = Lerp(a, b, .5); double dx = b.x - a.x, dy = b.y - a.y, L = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), ux = dy / L, uy = -dx / L, g = cut == k ? warm : cut < k ? warm * .3 : 0; bool open = cut > k;
+        Strand(a, b, 1, open ? 1.1 : .5, open ? 1.5 : .5, g > .02 ? Warm : open ? Void : Wool, g > .02 ? .6 + 2 * g : open ? .8 : 1);
+        for (int j = 0; j < n; j++)
+        {
+            P q = Lerp(a, b, (j + .5) / n); double h = Hash(j, k + 71), w = 1.9 + .5 * g;
+            if (open) { double s = (j & 1) == 0 ? 1 : -1; P e = new P(q.x + ux * 1.6 * s, q.y + uy * 1.6 * s); Strand(e, new P(e.x + ux * (1.5 + 2 * h) * s + fl * .35, e.y + uy * s + 2 + 2.5 * h), s, .5, .4, Linen, 2.4 + h); }
+            else Strand(new P(q.x - ux * w, q.y - uy * w - .6), new P(q.x + ux * w, q.y + uy * w + .6), 0, g > .4 ? .7 : .5, .5, g > .02 ? Warm : Linen, g > .02 ? 1.6 + 3 * g : 1.5 + h * .6);
+        }
     }
     double capeOpen, fl; void Cape() { P[] ls = Q(-13, 80, -4, 88, 5, 88); double o = capeOpen; Cloth(Wool, 3.3, 59, 2.4, 8, .6, .4, ls, Blend(o, Q(-22, 58, -14, 60, -1, 68), Q(-32, 66 + fl, -17, 57, 0, 66)), new[] { .3, .7, 1.4 }); }
     // 腕：毛布の袖から、麻布を巻いた前腕。hold なら指は描かない（本の下に Knuckles）
@@ -247,7 +295,7 @@ public class TamerFigure : BrushFigure
     // 1 本だけの本物の角。ふし（輪）があり、根もとは子どもたちの糸
     void Hornlet(P c, double grow, double head)
     {
-        double g = Clamp(grow); P[] s = { Off(c, 4 * mir, 8), Off(c, 13 * mir, 10), Off(c, 18.5 * mir, 17), Off(c, 17 * mir, 25), Off(c, 9.5 * mir, 29) }, l = { Off(c, 4 * mir, 9), Off(c, 24 * mir, 14), Off(c, 43 * mir, 22), Off(c, 47 * mir, 37), Off(c, 31 * mir, 46) }, k = Blend(g, s, l); double len = 0; for (int i = 1; i < k.Length; i++) len += Far(k[i], k[i - 1]); int n = (int)(len * 1.7); keep = true;
+        double g = Clamp(grow); P[] s = { Off(c, 4 * mir, 8), Off(c, 13 * mir, 10), Off(c, 18.5 * mir, 17), Off(c, 17 * mir, 25), Off(c, 9.5 * mir, 29) }, l = { Off(c, 4 * mir, 9), Off(c, 24 * mir, 14), Off(c, 43 * mir, 22), Off(c, 47 * mir, 37), Off(c, 31 * mir, 46) }, k = Blend(g, s, l); HornTip = k[4]; double len = 0; for (int i = 1; i < k.Length; i++) len += Far(k[i], k[i - 1]); int n = (int)(len * 1.7); keep = true;
         for (int i = 0; i <= n; i++)
         {
             double u = i / (double)n; P q = Along(u, k), a = Along(Math.Min(1, u + .03), k), b = Along(Math.Max(0, u - .03), k); double dx = a.x - b.x, dy = a.y - b.y, d = Math.Max(.01, Math.Sqrt(dx * dx + dy * dy)); dx /= d; dy /= d; double at = u * len / Mix(4.2, 5.4, g), f = at - Math.Floor(at), r = Mix(Mix(5.2, 6.6, g), .5, Math.Pow(u, .85)) + (f < .3 ? .35 : 0);

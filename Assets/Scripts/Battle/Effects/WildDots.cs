@@ -13,7 +13,7 @@ public class WildDots : MonoBehaviour
 
     class Piece
     {
-        public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint; public bool steam;
+        public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint; public bool steam; public Color hue = Color.white;
         public Transform around; public float angle, rise, wide, tall, turn;   // 渦：この相手のまわりを回る
     }
     public static float RealUntil;   // この時刻（unscaledTime）までは、止めた時間の中でも動く（ボスの登場の芝居）
@@ -33,12 +33,12 @@ public class WildDots : MonoBehaviour
         }
     }
     // 息：口から出て、上へ流れて薄れる
-    public static void Breath(Vector3 mouth, Vector2 dir, int count = 5)
+    public static void Breath(Vector3 mouth, Vector2 dir, int count = 5, Color? hue = null)
     {
         for (int i = 0; i < count; i++)
         {
             Piece p = One.New(Kind.Breath, (Vector2)mouth + dir * 0.05f * i, 0.45f + 0.09f * i); if (p == null) return;
-            p.v = dir * (0.35f + 0.16f * i) + new Vector2(Random.Range(-0.12f, 0.12f), 0.1f); p.fall = -0.5f;
+            p.hue = hue ?? Color.white; p.v = dir * (0.35f + 0.16f * i) + new Vector2(Random.Range(-0.12f, 0.12f), 0.1f); p.fall = -0.5f;
         }
     }
     // 土：dir の向きへ跳ね上がって、重く落ちる
@@ -117,7 +117,7 @@ public class WildDots : MonoBehaviour
             p.sr.sprite = p.kind == Kind.Breath ? set[Mathf.Min(3, (int)(k * 4)) + (p.steam ? 4 : 0)] : p.kind == Kind.Gouge ? set[p.tint] : set[p.tint * 4 + ((int)p.flutter & 3)];
             p.sr.transform.position = new Vector3(Mathf.Round(p.at.x / Dot) * Dot, Mathf.Round(p.at.y / Dot) * Dot, 0f);
             // 消える時は薄くせず、ちらついて消える（息だけは段で薄れる）
-            if (p.kind == Kind.Breath) p.sr.color = new Color(1f, 1f, 1f, (k < 0.35f ? 0.8f : k < 0.7f ? 0.55f : 0.3f) * (p.steam ? 0.7f : 1f));
+            if (p.kind == Kind.Breath) p.sr.color = p.hue * new Color(1f, 1f, 1f, (k < 0.35f ? 0.8f : k < 0.7f ? 0.55f : 0.3f) * (p.steam ? 0.7f : 1f));
             else p.sr.enabled = p.around != null || k < 0.75f || ((int)(p.age * 24f) & 1) == 0;
         }
     }

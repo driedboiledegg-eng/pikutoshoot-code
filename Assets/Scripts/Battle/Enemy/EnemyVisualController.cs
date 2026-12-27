@@ -882,7 +882,7 @@ public class EnemyVisualController : MonoBehaviour
         else if (partRenderers != null) effect.AddParts(partRenderers);
 
         CodeFigureView figure = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-24 コードで描く敵の試し
-        if (figure != null) { figure.OnBossDeath(); effect.drawnByCode = true; if (figure.IsGateFigure) effect.DropLater(1.46f); else effect.StandSword(figure.PlantedSword, (float)ChiefFigure.LetSword); }
+        if (figure != null) { figure.OnBossDeath(); effect.drawnByCode = true; if (figure.IsGateFigure) effect.DropLater(1.46f); else if (figure.IsTamerFigure) effect.LayBook((float)TamerFigure.DeadDrop, 4.3f); else effect.StandSword(figure.PlantedSword, (float)ChiefFigure.LetSword); }
 
         bodies.Remove(mainBody);
         mainBody = null;

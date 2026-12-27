@@ -908,7 +908,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
         //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
-        float lineAt = CodeFigureView.IsGate(this) ? CodeFigureView.HeadOf(this) + 0.2f : 0.9f;   // ★ 2026-12-26 門番：最後の言葉が、鐘の光に重ならないように上へ
+        float lineAt = CodeFigureView.IsGate(this) ? CodeFigureView.HeadOf(this) + 0.2f : CodeFigureView.IsTamer(this) ? CodeFigureView.HeadOf(this) + 0.45f : 0.9f;   // ★ 2026-12-26 門番：最後の言葉が、鐘の光に重ならないように上へ
         if (visual == null || !visual.PlayDeathEffect(deathStyle, steals, hasEntrance))
             HitEffectManager.PlayKillEffect(transform.position);
 

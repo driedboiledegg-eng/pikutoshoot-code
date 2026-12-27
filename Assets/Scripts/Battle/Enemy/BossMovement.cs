@@ -213,7 +213,8 @@ public partial class BossMovement : MonoBehaviour
         if (SentinelPowerCheck()) return true;   // ★ 2026-12-23 からくりの番兵：動力炉が壊れたら止まる
         // ★ 2026-12-19 構え直しは、今の動き（跳ぶ・薙ぐ・消える）が終わってから（同時に動かすと busy が先に戻り、動きが重なる）
         if (busy) { }
-        else if (HoldWound) { }   // ★ 2026-12-26 門番：槍を投げる途中・すくみの間・屋根の下では、鐘を打つ芝居を待つ
+        else if (HoldWound || pattern == Pattern.Tamer && !phase2 && CodeFigureView.For(enemy) is CodeFigureView blower && blower.TamerStill) { }   // 獣使い：笛・手引書の途中では、傷みの芝居を待つ
+          // ★ 2026-12-26 門番：槍を投げる途中・すくみの間・屋根の下では、鐘を打つ芝居を待つ
         else if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
         else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; EnterStage3Skills(); StartCoroutine(Phase2Act(true)); }
         else if (!stage3 && stage3SkillHpAt > 0f && enemy.HPRatio <= stage3SkillHpAt) stage3 = true;   // 3 段目はスキル（半魔の目覚め）が演じる。回復しても戻らない
@@ -454,6 +455,7 @@ public partial class BossMovement : MonoBehaviour
         if (figure != null) { yield return Regrip(figure); yield break; }
         if (pattern == Pattern.GateGuard && CodeFigureView.For(enemy) != null) { yield return GateWound(CodeFigureView.For(enemy), strong ? 2 : 1); yield break; }
         if (pattern == Pattern.Swordsman && CodeFigureView.For(enemy) != null) { yield return ChiefWound(CodeFigureView.For(enemy), strong ? 2 : 1); yield break; }
+        if (pattern == Pattern.Tamer && CodeFigureView.IsTamer(enemy)) { yield return TamerWound(CodeFigureView.For(enemy)); yield break; }
         Sound.Play(Sound.EnemySkill, 0.9f);
         if (strong) Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 1f, null, 0f);
         if (visual != null) visual.Flash(strong ? 0.5f : 0.35f);
@@ -522,6 +524,26 @@ public partial class BossMovement : MonoBehaviour
     }
 
     // ★ 2026-12-27 村長の傷み（docs/CHAPTER1_REWORK.md §36-3）：2/3 は上着が 1 枚ずり落ちて両手の構えに、1/3 は膝が落ち、剣を杖にして立ち上がる。光の輪・点滅・まとう光は出さない
+    // ★ 2026-12-27 獣使いの HP 2/3：のけぞる → 前へ出ようとする獣を片手で止める → 自分が一歩前へ出る（白い点滅・紫の光は出さない）
+    IEnumerator TamerWound(CodeFigureView v)
+    {
+        float end = enemy.HPRatio <= stage3SkillHpAt ? (float)TamerFigure.WoundStop : (float)TamerFigure.WoundEnd;   // もう 1/3 を切っていたら、すぐ目覚めへ
+        System.Collections.Generic.List<EnemyController> pack = Beasts.EnemyBeastsIn(transform.position, 6f); EnemyController eager = null; float near = 99f;
+        foreach (EnemyController b in pack) { if (b == null || b.IsDeadNow) continue; b.PauseMovement(end); SkillStatus.Of(b).HoldAttacks(end); float d = Vector2.Distance(b.transform.position, transform.position); if (d < near) { near = d; eager = b; } }
+        v.wear = 1; v.tolls = eager != null ? 1 : 0; SkillStatus.Of(enemy).HoldAttacks(end + 0.2f); TamerFx.Hurt(v); SlowMotion.Request(this, 0.4f); bool halt = false, step = false;
+        for (float t = 0f; t < end && !Dead; t += Time.deltaTime)
+        {
+            v.grip = t; if (t > 0.1f) SlowMotion.Release(this); Transform pl = PlayerTransform;
+            Vector3 Toward(Vector3 from) { Vector3 d = pl != null ? pl.position - from : Vector3.down; d.z = 0f; return d.sqrMagnitude > 0.01f ? d.normalized : Vector3.zero; }
+            if (eager != null && !eager.IsDeadNow && t > 0.3f && t < 0.62f) eager.transform.position += Toward(eager.transform.position) * 1.3f * Time.deltaTime;   // 前へ出ようとする
+            if (!halt && t >= (float)TamerFigure.WoundStop) { halt = true; TamerFx.Halt(v); }
+            if (!step && t >= (float)TamerFigure.WoundStep) { step = true; v.awake = true; TamerFx.Step(v); }
+            float s = (t - (float)TamerFigure.WoundStep) / 0.4f; if (s > 0f && s < 1f) transform.position = ClampToView(transform.position + Toward(transform.position) * 0.45f / 0.4f * Mathf.PI * 0.5f * Mathf.Sin(s * Mathf.PI) * Time.deltaTime);
+            yield return null;
+        }
+        SlowMotion.Release(this); v.awake = true; v.grip = -1f; busy = false;
+    }
+
     IEnumerator ChiefWound(CodeFigureView v, int n)
     {
         v.wear = n; v.tolls = n; SkillStatus.Of(enemy).HoldAttacks((float)(n == 2 ? ChiefFigure.WoundEnd2 : ChiefFigure.WoundEnd));

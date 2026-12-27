@@ -218,6 +218,13 @@ public class EnemyDeathEffect : MonoBehaviour
         if (s != null) actWeapon.targetAngle = s.bounds.size.y >= s.bounds.size.x ? -actDir * 90f : actDir > 0f ? 0f : 180f;   // 倒れた側へ、穂先を向けたまま横たわる
     }
 
+    // ★ 2026-12-27 コードで描く獣使い：笛が落ちる時に、腰の本も落ちる（場所は CodeFigureView.TamerFall が合わせる）。芝居も長い
+    public void LayBook(float seconds, float length)
+    {
+        if (act != BossDeathAct.LastCast) return; actLen = length;
+        if (actWeapon != null) { actWeapon.delay = seconds; actWeapon.velocity = new Vector3(-actDir * 0.25f, 0f, 0f); actWeapon.spin = actDir * 60f; }
+    }
+
     // ★ 2026-12-27 コードで描く村長：剣は、体が崩れた後もしばらく立って残る
     public void StandSword(Vector3 at, float seconds)
     {
@@ -838,7 +845,7 @@ public class EnemyDeathEffect : MonoBehaviour
             prayPoint = CodeFigureView.Draws("聖職者_礼拝堂") ? new Vector3(centerX + actDir * 0.3f, groundY + 1.36f, 0f) : handsMid + new Vector3(actDir * 0.04f, 0.12f, 0f);   // コードで描くルチアは、胸の火
             actGlow = MakeActFx("PrayerLight", SkillFx.Glow, prayPoint, 0.55f, 3);
         }
-        else if (act == BossDeathAct.LastCast)
+        else if (act == BossDeathAct.LastCast && !CodeFigureView.Draws("魔族の動物使い"))
         {
             Vector3 c = new Vector3(centerX, handsMid.y, 0f);
             actCircle.Add(MakeActFx("LastCastCircle0", MagicCircleTextures.Get(MagicCircleTextures.Style.Beast, MagicCircleTextures.Layer.Outer), c, 1.7f, -3));
@@ -967,7 +974,7 @@ public class EnemyDeathEffect : MonoBehaviour
                     SkillFx.SetDiameter(c, 1.7f * (0.55f + 0.45f * raise));
                     c.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * time * (30f + i * 25f));
                 }
-                if (time >= 2f && !actHit)
+                if (time >= 2f && !actHit && !drawnByCode)
                 {
                     actHit = true;   // 魔法陣が砕ける
                     Vector3 cc = actCircle.Count > 0 && actCircle[0] != null ? actCircle[0].transform.position : transform.position;
