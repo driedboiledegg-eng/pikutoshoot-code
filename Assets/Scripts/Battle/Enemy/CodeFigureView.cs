@@ -341,7 +341,7 @@ public class CodeFigureView : MonoBehaviour
 
         // 武器を持たない動物：ひっかく・かみつく、突進、ほおをふくらませる
         input.bite = parts.AttackProgress;
-        input.low = enemy.FolkLow; input.stuck = enemy.FolkStuck; input.reload = enemy.FolkReload; input.fumble = enemy.FolkFumble; input.shiver = enemy.FolkShiver; input.flinch = enemy.FolkFlinch; input.stagger = enemy.FolkStagger;
+        input.low = enemy.FolkLow; input.stuck = enemy.FolkStuck; input.reload = enemy.FolkReload; input.fumble = enemy.FolkFumble; input.shiver = enemy.FolkShiver; input.flinch = enemy.FolkFlinch; input.stagger = enemy.FolkStagger; input.open = enemy.FolkOpen;
         // 幻猪の突進はスキルが体を動かすので、速さで見分ける（当たって跳ね返る時は駆けない）
         bool rush = enemy.ChargingNow || (figure is BoarFigure && speed > (input.rush ? 4f : 5f));
         if (rush != input.rush) { input.rush = rush; rushAt = clock; }
@@ -394,7 +394,7 @@ public class CodeFigureView : MonoBehaviour
         if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
         input.time = clock; input.idle = clock - idleAt;
         input.aiming = aiming; input.pull = pull; input.want = want;
-        input.sinceAim = clock - (melee ? meleeAt : aimAt); input.sinceRelease = clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
+        input.sinceAim = clock - (melee ? meleeAt : aimAt); input.sinceRelease = enemy.IsLookout ? Mathf.Min(clock - releasedAt, Time.time - enemy.FolkThrewAt) : clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
     }
 
     // 村長：妻（聖職者ルチア）が祈ると、板の溝がともる。先に倒れると、二度とともらない

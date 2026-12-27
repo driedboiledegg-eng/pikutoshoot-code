@@ -15,7 +15,7 @@ public class ShieldFigure : LanternFigure
 
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) { Shot f = Fall(i.dead); return f; }
+        if (i.dead >= 0) { Shot f = Fall(i.dead); if (i.dead < .22) { f.pose.drop = 0; f.pose.ba = 1.25; f.pose.by = 7; f.pose.bx = 8; } return f; }   // 盾が前へ倒れてから、屋根がつぶれる
         Shot o = new Shot { yaw = .61, pose = Calm };
         double hit = i.melee ? (i.sinceStrike <= i.sinceAim ? .5 + i.sinceStrike : Math.Min(.49, i.sinceAim)) : i.bite;
         if (hit >= 0)   // 盾を引きつけて沈む → 止まる → 体ごと押し出す → ゆっくり戻る
@@ -25,6 +25,10 @@ public class ShieldFigure : LanternFigure
             else if (hit < .72) { o.pose.hy = 18; o.pose.lean = .5; o.pose.hx = 7; o.pose.bx = 10; o.pose.by = 23; o.pose.ba = .2; o.sway = -6; o.speed = Snap; }
             else { o.pose.lean = .3; o.pose.hx = 3; o.pose.bx = 4; o.speed = Slow; }
             return o;
+        }
+        if (i.open)   // 受け止めた後：盾の下が地面に落ちて前へ傾き、目が丸見えになる
+        {
+            Pose legs = Calm; double u = i.walking ? Feet(i.distance, 3, 1.4, ref legs) : 0; o.pose = legs; o.pose.hy = 21.5 + .5 * Math.Sin(i.time * 5) + .6 * Math.Sin(u * Math.PI); o.pose.lean = -.06; o.pose.bx = 9; o.pose.by = 8; o.pose.ba = .85; o.sway = 1.5 * Math.Sin(i.time * 5); o.speed = Normal; return o;
         }
         if (i.walking)   // 盾を先に進め、体を引き寄せる。1 歩ごとに屋根が傾く
         {

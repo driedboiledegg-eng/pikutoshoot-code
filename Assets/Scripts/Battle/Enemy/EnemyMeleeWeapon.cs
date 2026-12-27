@@ -150,6 +150,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
             {
                 attackTimer = 0f;
                 AttackBullets(bullets);
+                GetComponentInParent<EnemyController>()?.FolkBlocked();   // ★ 2026-12-26 盾持ち：盾が下がる
                 return;
             }
             // 弾がなければプレイヤーを通常攻撃
@@ -342,6 +343,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         MeleeImpactEffect.PlayParry(at, attackerPos - at);
         BattleEvents.RaiseEnemyBlocked(at);
         PlayMotion(() => attackerPos, () => true, defend: true);
+        GetComponentInParent<EnemyController>()?.FolkBlocked();
         return true;
     }
 
@@ -355,6 +357,7 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (WeaponAttributeSystem.GetResult(bombElement, element, WeaponType.Defense) != CollisionResult.Cancel) return false;
         attackTimer = 0f;
         PlayMotion(() => bombPos, () => true, defend: true);
+        GetComponentInParent<EnemyController>()?.FolkBlocked();
         return true;
     }
 

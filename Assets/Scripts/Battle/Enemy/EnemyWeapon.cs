@@ -150,7 +150,9 @@ public class EnemyWeapon : MonoBehaviour
             List<WeaponProjectile> bullets =
                 FindIncomingPlayerBullets();
 
-            if (bullets.Count > 0 &&
+            EnemyController look = GetComponentInParent<EnemyController>();
+            if (look != null && look.IsLookout) { if (bullets.Count > 0 && look.FolkMayFlick()) { AttackBullets(bullets); look.FolkFlicked(); return; } }   // ★ 2026-12-26 見張り番：撃つ番とは別に、石で落とす
+            else if (bullets.Count > 0 &&
                 attackTimer >= attackCooldown * cooldownScale)
             {
                 attackTimer = 0f;
@@ -221,12 +223,13 @@ public class EnemyWeapon : MonoBehaviour
         //   ずっと弾ばかり撃ち、プレイヤーを撃つ番が来なかった（見張り番の投石器）。自分へ向かって来る弾だけにする
         Vector3 center = transform.position;
         float radius = Mathf.Max(attackRange > 0 ? attackRange : 5f, 3f);
+        EnemyController look = GetComponentInParent<EnemyController>(); if (look != null && !look.IsLookout) look = null;
         foreach (WeaponProjectile proj in WeaponProjectile.Active)
         {
             if (proj == null || proj.isEnemyProjectile) continue;
             if (proj.source != null && proj.source.ignoreGuard) continue;   // ★ 2026-11-02 6章 隠し短剣
             if (Vector2.Distance(center, proj.transform.position) > radius) continue;
-            if (!DamageDistributionHelper.IsApproaching(center, proj, 75f)) continue;
+            if (look != null ? !DamageDistributionHelper.IsApproaching(center, proj, 14f) && !look.FolkCovers(proj) : !DamageDistributionHelper.IsApproaching(center, proj, 75f)) continue;
             // ★ 2026-10-28：打ち消せない属性の弾は狙わない
             if (WeaponAttributeSystem.GetResult(proj.element, element, WeaponType.Defense) != CollisionResult.Cancel) continue;
             result.Add(proj);
@@ -280,9 +283,11 @@ public class EnemyWeapon : MonoBehaviour
             return;
         }
 
+        EnemyController look = GetComponentInParent<EnemyController>(); if (look != null && !look.IsLookout) look = null;
+        Vector3 hand = look != null ? BodyMuzzle : transform.position;
         GameObject proj = Instantiate(
             projectilePrefab,
-            transform.position,
+            hand,
             Quaternion.identity);
         ApplyBulletLook(proj);
         CodeShot drawn = CodeShot.Attach(proj, weaponData, GetComponentInParent<EnemyController>()) ? proj.GetComponent<CodeShot>() : null;   // ★ 2026-12-26 敵と同じドットで描く矢・手斧・石
@@ -299,16 +304,22 @@ public class EnemyWeapon : MonoBehaviour
             wp.blockMultiplier = weaponData != null && weaponData.blockMultiplier > 0f ? weaponData.blockMultiplier : 5f;   // 2026-10-26
             wp.bloom = weaponData != null && weaponData.HasBloom ? weaponData : null;   // ★ 2026-10-29 咲く種（樹の巫女の咲き種の魔導書）
 
-            Vector2 dir = (
-                incomingProj.transform.position -
-                transform.position
-            ).normalized;
+            Vector3 meet = incomingProj.transform.position;
+            if (look != null) for (int i = 0; i < 3; i++) meet = incomingProj.transform.position + (Vector3)(incomingProj.MoveDirection.normalized * incomingProj.Speed * (Vector2.Distance(hand, meet) / Mathf.Max(1f, projectileSpeed)));   // 弾の行く先へ投げる
+            Vector2 dir = (meet - hand).normalized;
 
             wp.Launch(dir, damage, 0f, projectileSpeed);
+            if (look != null) StartCoroutine(DropAfter(wp, Vector2.Distance(hand, meet) / Mathf.Max(1f, projectileSpeed) + 0.12f));   // 落とすための石なので、自機までは飛ばない
             if (weaponData != null && weaponData.projectileSpinSpeed != 0f)
                 wp.SetSpin(weaponData.projectileSpinSpeed, dir);
             if (weaponData != null && weaponData.rangedMotion == RangedMotion.Throw) ThrownLook.Attach(proj, true, CodeFigureView.ThrownSizeOf(GetComponentInParent<EnemyController>()));   // ★ 2026-12-08 投げた武器を見やすく
         }
+    }
+
+    System.Collections.IEnumerator DropAfter(WeaponProjectile stone, float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        if (stone != null) ProjectileFall.Drop(stone, stone.transform.position + Vector3.up);
     }
 
     // ★ 続けて放つ（WeaponData.burstCount）。2発目からは同じ構えの位置から

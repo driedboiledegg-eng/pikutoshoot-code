@@ -647,7 +647,7 @@ public class EnemyVisualController : MonoBehaviour
             Vector3 to = RealTarget() - transform.position;
             to.z = 0f;
             float amount = defend
-                ? Mathf.Clamp(to.magnitude - 0.4f, 0f, 1.2f)                          // 防御：弾の方へ少し飛び出す
+                ? Mathf.Clamp(to.magnitude - 0.4f, 0f, controller != null && controller.moveStyle == EnemyMoveStyle.Guard ? 0.25f : 1.2f)                          // 防御：弾の方へ少し飛び出す
                 : Mathf.Clamp(to.magnitude - Mathf.Max(settings.meleeLungeMinGap, controller != null && controller.IsFolk ? controller.FolkLungeGap : 0.9f), 0f, 4f);   // 攻撃：相手の目の前まで（重ならない）
             if (amount > 0.01f) lunge = to.normalized * amount;
         }

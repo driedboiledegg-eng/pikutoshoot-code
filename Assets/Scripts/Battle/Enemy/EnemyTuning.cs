@@ -76,13 +76,15 @@ public static class EnemyTuning
             case "見回り兵_弓": return EnemyMoveStyle.Sentry;
             case "木こり": return EnemyMoveStyle.Hewer;
             case "羊飼い": return EnemyMoveStyle.Whirler;
+            case "見張り番": return EnemyMoveStyle.Lookout;
+            case "盾兵": return EnemyMoveStyle.Guard;
             case "見回り兵_槍": return EnemyMoveStyle.File;
             case "農民": return EnemyMoveStyle.Row;
             case "草刈りの娘": return EnemyMoveStyle.Stalk;
             case "名もなき民": return StoryProgress.CurrentStageChapter == 1 ? EnemyMoveStyle.Huddle : EnemyMoveStyle.None;   // ほかの章は、その章の姿を決める時に
             case "ドワーフの鉱夫":
             case "坑道の衛兵": case "古参の盾持ち":
-            case "盾兵": case "エルフの盾持ち": case "エルフの障壁番":
+            case "エルフの盾持ち": case "エルフの障壁番":
                 return EnemyMoveStyle.March;
             case "狼":
                 return EnemyMoveStyle.Prowl;

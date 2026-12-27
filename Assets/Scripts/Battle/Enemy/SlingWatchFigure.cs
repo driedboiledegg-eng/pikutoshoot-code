@@ -15,7 +15,11 @@ public class SlingWatchFigure : LanternFigure
 
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) { Shot f = Fall(i.dead); return f; }
+        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.lean = i.dead < .12 ? -.1 : .1; f.pose.fx = 7; f.pose.nx = -7; return f; }   // 籠がまっすぐ、かぶさるように落ちる
+        if (i.reload >= 0)   // 石が切れた：深くかがんで、網から 2 個拾う
+        {
+            Shot g = new Shot { yaw = .5, pose = Calm }; double k = i.reload * 2 % 1; g.pose.hy = i.reload > .88 ? 18 : 12.5 + (k > .5 ? 1.4 : 0); g.pose.lean = .34; g.pose.hx = 3; g.pose.by = k > .5 ? -1 : -6; g.pose.ba = .9; g.pose.draw = 0; g.pose.nx = -7; g.pose.fx = 8; g.sway = k > .5 ? 2 : -2; g.speed = Quick; return g;
+        }
         Shot o = new Shot { yaw = .61, pose = Calm }; double r = i.sinceRelease; bool wind = i.pull > .01;
         if (i.aiming || r < Empty)
         {
