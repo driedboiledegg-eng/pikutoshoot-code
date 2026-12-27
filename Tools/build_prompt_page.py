@@ -15,7 +15,7 @@ ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
 TITLES = {
     'SKILL_ICON_PROMPTS.md':
-        '★ 1 章のスキルの絵（いま作る物。1 枚で 11 個）',
+        '★ 1 章のスキルの絵（いま作る物：いちばん上の半魔の目覚め 1 枚）',
     'BOSS_ART_PROMPTS.md':
         'ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）',
     'SCENERY_ART_PROMPTS.md':

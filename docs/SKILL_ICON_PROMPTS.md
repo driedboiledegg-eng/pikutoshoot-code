@@ -6,6 +6,23 @@
 並び：化かし・幻猪の突進・脱兎・黒羽の群れ／星降り・群猟・荒熊の怒り・号令／祈りの灯・半魔の目覚め・獣使いの笛・（空き）
 没：木彫りの札・月夜の影絵／顔や物だけの印（狐の顔・熊の手形・灯籠など。効果が分からない）
 
+## 半魔の目覚めだけ作り直し：獣使いの姿（1 枚）
+開発者「いいんだけど半魔の目覚めだけ人間っぽすぎるから、獣使いの見た目で作り直したい」（2026-12-26）。ほかの 10 個は届いた絵で進める。
+見る所：①人の顔や肌が見えないか　②面が角の側だけ割れ、奥が暗闇と白い目 1 つか　③角が 1 本だけか　④白い花が残っているか　⑤力が噴き上がる瞬間に見えるか　⑥親指の大きさでも面と角が読めるか　⑦ほかの 10 個と描き方がそろっているか
+見本：ArtSource/raw/ch1/pose/skill_icon_half_demon_guide.png, ArtSource/raw/ch1/pose/skill_icons_family.png
+→ `ArtSource/raw/ch1/skill_icon_half_demon.png`
+```
+Pixel art skill icon for a dark fantasy mobile game: ONE single illustration, square image, centered on a flat magenta (#FF00FF) background with a magenta margin on all sides.
+IMAGE 1 is the layout. The masked figure in it is the approved design of the character: keep his identity, the bark mask, the flowers, the leaf mane, the one horn, the cloak and their colors. The flat violet spikes and the three brown triangles are only placeholders for the flames and the flying mask pieces. IMAGE 2 shows the ten finished icons of the same set: match their pixel size, dark outline, thickness of the line, bright rich shading, contrast and amount of detail exactly, so that the new icon looks like the eleventh of them. Do not copy their subjects.
+THE SKILL: HALF-DEMON AWAKENING. At the edge of death his hidden demon blood wakes up and he becomes much stronger. The picture shows the very moment it breaks out.
+THE SCENE: head and shoulders, big, filling the icon. He wears a hand-carved bark mask with an uneven eye hole and a crooked carved mouth, a mane of green leaves, and a small bunch of white wildflowers on the left side. The right half of the mask is bursting apart along a jagged crack: a few big pieces of bark fly off to the right. Behind the broken half there is NO face, only deep darkness and one glowing pale white eye. From that side one long, thick, ridged dark horn surges up in a strong curve. Tall flames of blue-violet light burst out of the broken side and rush upward behind the horn, with a bright pale edge along the crack. The left half of the mask and the white flowers stay whole and calm. The brown wool cloak on his shoulders is blown to the left by the force.
+COMPOSITION: the mask is large, about 45 percent of the width of the icon, placed a little left of the center, tilted slightly toward the horn. The horn curves up close to the head so that everything fits into a compact square. The flames fill the right side. Clear contrast: warm brown mask, black gap, white eye, blue-violet light.
+READABLE at thumb size on a phone: broken mask, one eye, one horn. Few big shapes, no loose single pixels.
+Exactly ONE horn, on the right side of the picture. No horn, no twig and no stump on the left.
+Crisp square pixels of one single size, as if the whole illustration were about 74 pixels wide. Hard clean edges against the magenta.
+Eerie, sad and powerful. NOT cute, NOT a pumpkin, NOT a button, not a skull, no human face, no skin, no hair, no nose, no human eye, no smile, no evil grin, no hands, no book, no weapon, no smooth gradients, no blur, no 3D render, no frame, no round plate, no background scenery, no magic circle, no letters, no text, no red, no orange fire. All violet is bluish, never pink or magenta, and no pink tint on the leaves, the flowers or the edges.
+```
+
 ## 1 章のスキルの絵 技が起きている瞬間（4×3）
 見る所：①絵だけで「何が起きる技か」が分かるか　②化かし・突進・脱兎・群猟が、手本の構図のままか　③親指の大きさに縮めても読めるか　④11 個の描き込み・縁の線・光の向きがそろっているか　⑤丸い台・枠・背景が付いていないか　⑥半魔の角が 1 本だけか
 見本：ArtSource/raw/ch1/pose/skill_icons_d_guide.png, ArtSource/raw/ch1/pose/skill_icons_d_ref.png
