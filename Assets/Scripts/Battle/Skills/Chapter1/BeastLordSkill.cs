@@ -69,8 +69,31 @@ public class BeastLordSkill : SkillBase
     }
     public override float PreviewRadius => IsEnemyCast ? radius : 0f;
 
+    // ★ 2026-12-27 コードで描く獣使い（§37）：輪・魔法陣・音符は出さない。3 節吹くたびに草が波のように伏せ、左右の闇に目がともる → 長い一音で、獣がそこから駆けて来る
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
+    GrassWaveFx grass; readonly List<ForestEyesFx> eyes = new List<ForestEyesFx>(); readonly List<Vector3> lairs = new List<Vector3>();
+    IEnumerator Call(float duration)
+    {
+        int count = EnemyCalls(currentLevel); enemySpots = new List<Vector3>(); lairs.Clear(); eyes.Clear();
+        for (int i = 0; i < count; i++) { Vector3 s = SpotAround(i, count); float side = s.x > CasterPosition.x + 0.2f ? 1f : s.x < CasterPosition.x - 0.2f ? -1f : i % 2 == 0 ? 1f : -1f; enemySpots.Add(s); lairs.Add(TamerFx.Edge(s + Vector3.down * (count > 2 && i == 1 ? 0.9f : 0f), side)); }
+        grass = GrassWaveFx.Spawn(DrawnCaster.Feet, radius); float t0 = Time.time;
+        for (int i = 0; i < 3; i++)
+        {
+            while (Time.time - t0 < duration * (float)TamerFigure.Beats[i]) yield return null;
+            if (!CasterAlive || DrawnCaster == null) yield break;
+            TamerFx.Note(DrawnCaster, i); grass.Beat(2f + 0.5f * i, 3f + i * 0.6f);
+            for (int k = 0; k < count; k++) if (k == i || i == 2 && k > 2) eyes.Add(ForestEyesFx.Open(lairs[k], 0.3f, 6f));
+        }
+    }
+    void Hush(bool cut)
+    {
+        foreach (ForestEyesFx e in eyes) if (e != null) e.Close(); eyes.Clear();
+        if (cut && grass != null) { grass.Close(); if (DrawnCaster != null) TamerFx.Choke(DrawnCaster); }
+    }
+
     protected override bool AIWantsToCast()
     {
+        if (BodyOnly && (StageCinematics.BossBusy || Time.time - StageCinematics.BossDoneAt >= 0f && Time.time - StageCinematics.BossDoneAt < 1.6f || DrawnCaster.TamerStill)) return false;   // 登場の一音と、続けて吹かない
         summoned.RemoveAll(g => g == null);
         return summoned.Count < maxSummoned;
     }
@@ -82,6 +105,7 @@ public class BeastLordSkill : SkillBase
     protected override SkillCastFx.Charge BeginChargeFx(float duration)
     {
         SkillCastFx.Charge c = base.BeginChargeFx(duration);
+        if (BodyOnly) { chargeFx = StartCoroutine(Call(duration)); return c; }
         if (IsEnemyCast)
         {
             enemyMark = SkillFx.WarnRing(CasterPosition, radius, SkillFx.A(color, 0.9f), duration, CasterTransform);
@@ -214,6 +238,7 @@ public class BeastLordSkill : SkillBase
     {
         if (chargeFx != null) StopCoroutine(chargeFx);
         if (enemyMark != null) enemyMark.Close();
+        if (BodyOnly) Hush(true);
         ClearSpots();
     }
 
@@ -296,14 +321,16 @@ public class BeastLordSkill : SkillBase
         if (self == null) yield break;
         if (enemyMark != null) { enemyMark.Close(); enemyMark = null; }
         Vector3 pos = CasterPosition;
-        for (int i = 0; i < 3; i++) SkillFx.Burst(pos, 0.3f + i * 0.4f, radius * 2f, SkillFx.A(color, 0.7f - i * 0.15f), 0.6f + i * 0.15f);
-        SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 30, 4f, 0.7f, 0.14f);
+        CodeFigureView drawn = BodyOnly ? DrawnCaster : null;
+        if (drawn != null) { TamerFx.Long(drawn); if (grass == null) grass = GrassWaveFx.Spawn(drawn.Feet, radius); grass.Beat(3.5f, radius); Hush(false); }
+        else for (int i = 0; i < 3; i++) SkillFx.Burst(pos, 0.3f + i * 0.4f, radius * 2f, SkillFx.A(color, 0.7f - i * 0.15f), 0.6f + i * 0.15f);
+        if (drawn == null) SkillParticles.Burst(pos + Vector3.up * 0.3f, color, 30, 4f, 0.7f, 0.14f);
 
         // 周りの動物を強くする（§1-10：光の筋。縁取り・昇る粒は SkillStatusVisual）
         foreach (EnemyController beast in Beasts.EnemyBeastsIn(pos, radius, self))
         {
             Vector3 bp = beast.transform.position;
-            SkillFx.Beam(pos + Vector3.up * 0.4f, bp + Vector3.up * 0.3f, color, 0.35f, 0.2f);
+            if (drawn != null) TamerFx.Shielded(bp + Vector3.up * 0.3f); else SkillFx.Beam(pos + Vector3.up * 0.4f, bp + Vector3.up * 0.3f, color, 0.35f, 0.2f);
             SkillStatus.Of(beast).Add(buffDuration, speed: 1.4f, power: 1.3f, color: color);
         }
 
@@ -320,12 +347,17 @@ public class BeastLordSkill : SkillBase
                 if (d < bd) { bd = d; guard = b; }
             }
             if (guard == null) return false;
-            SkillFx.Beam(me.position + Vector3.up * 0.3f, guard.transform.position + Vector3.up * 0.3f, color, 0.25f, 0.2f);
-            SkillParticles.Burst(guard.transform.position + Vector3.up * 0.3f, color, 8, 2f, 0.4f, 0.12f);
+            if (drawn != null) TamerFx.Shielded(guard.transform.position + Vector3.up * 0.3f);
+            else
+            {
+                SkillFx.Beam(me.position + Vector3.up * 0.3f, guard.transform.position + Vector3.up * 0.3f, color, 0.25f, 0.2f);
+                SkillParticles.Burst(guard.transform.position + Vector3.up * 0.3f, color, 8, 2f, 0.4f, 0.12f);
+            }
             guard.TakeDamage(damage);
             return true;
         }, guardDuration);
-        MagicCircleFx.Spawn(me.position, 1.6f, SkillFx.A(color, 0.75f), MagicCircleTextures.Style.Beast, guardDuration, me);
+        if (drawn != null) LeafOrbitFx.Spawn(drawn, guardDuration);
+        else MagicCircleFx.Spawn(me.position, 1.6f, SkillFx.A(color, 0.75f), MagicCircleTextures.Style.Beast, guardDuration, me);
 
         // 動物を呼ぶ（先に開いた小さな魔法陣の所へ）
         if (animalPrefabs == null || animalPrefabs.Length == 0) yield break;
@@ -334,12 +366,13 @@ public class BeastLordSkill : SkillBase
             summoned.RemoveAll(g => g == null);
             if (summoned.Count >= maxSummoned || !CasterAlive) yield break;
             Vector3 p = enemySpots != null && i < enemySpots.Count ? enemySpots[i] : SpotAround(i, count);
-            SkillParticles.Burst(p + Vector3.up * 0.2f, color, 16, 3f, 0.5f, 0.15f);
+            if (drawn == null) SkillParticles.Burst(p + Vector3.up * 0.2f, color, 16, 3f, 0.5f, 0.15f);
             GameObject prefab = animalPrefabs[Random.Range(0, animalPrefabs.Length)];
             if (prefab == null) continue;
-            GameObject obj = Instantiate(prefab, p, Quaternion.identity);
+            Vector3 lair = drawn != null && i < lairs.Count ? lairs[i] : p;
+            GameObject obj = Instantiate(prefab, lair, Quaternion.identity);
             EnemyController e = obj.GetComponent<EnemyController>();
-            if (e != null) { e.isSummoned = true; e.goldDrop = 0; }
+            if (e != null) { e.isSummoned = true; e.goldDrop = 0; if (drawn != null) { BeastArrive.Run(e, lair, p, 0.6f); WildDots.Burst(WildDots.Kind.Leaf, lair, 6, 1.6f, 0.7f, 0.2f); } }
             summoned.Add(obj);
             yield return new WaitForSeconds(0.2f);
         }

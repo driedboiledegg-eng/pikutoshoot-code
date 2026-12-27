@@ -167,6 +167,7 @@ public class WildDots : MonoBehaviour
         new[] { new Color32(16, 16, 22, 255), new Color32(32, 34, 46, 255), new Color32(68, 72, 92, 255) } };
     static readonly Color32[][] BreathInk = { new[] { new Color32(150, 156, 160, 255), new Color32(186, 192, 194, 255), new Color32(224, 226, 222, 255) } };
     static Sprite[] straws, leaves, feathers, breaths, earths, gouges;
+    public static Sprite LeafFrame(int leaf, int turn) => Set(Kind.Leaf)[(leaf % 6) * 4 + (turn & 3)];
     static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : k == Kind.Straw ? straws ??= Make(StrawArt, StrawInk) : k == Kind.Earth ? earths ??= Make(EarthArt, EarthInk) : k == Kind.Gouge ? gouges ??= Make(GougeArt, GougeInk) : breaths ??= Puffs();
     static Sprite[] Puffs()   // 息・湯気（湯気は大きい）
     {

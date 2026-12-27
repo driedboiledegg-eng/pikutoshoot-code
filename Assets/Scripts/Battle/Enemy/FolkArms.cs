@@ -136,6 +136,14 @@ public static class FolkArms
         if (d < -14 || d > 8.5 || a >= .95) return None;
         return d > 5.6 || d < -4 && d > -5.8 ? I(112, 84, 58, w * lw > 0 ? 1.3 : .9) : I(206, 174, 124, w * lw > .1 ? 1.16 : w * lw < -.3 ? .74 : 1);
     }
+    // ─── 葉の球（獣使いの手引書）：4 枚の葉が渦に巻いた玉。葉脈と縁だけ明るい。真ん中に赤い実が 1 つ（敵の攻撃の色）───
+    public static Ink LeafBall(double d, double w, double ld, double lw)
+    {
+        double q = Math.Sqrt(d * d + w * w); if (q > 9.5) return None; if (q < 1.7) return q < .8 ? I(236, 128, 92) : I(168, 58, 44);
+        double a = Math.Atan2(w, d) - q * .2, s = a / (Math.PI / 2); int n = (int)Math.Floor(s); double f = s - n, edge = 5.6 + 3.8 * Math.Sin(Math.Min(1, f * 1.15) * Math.PI); if (q > edge) return None;
+        double l = (d * ld + w * lw) / Math.Max(1, q), k = l > .5 ? 1.25 : l > 0 ? 1.05 : l > -.5 ? .84 : .66; if (f < .1) k *= .5; else if (Math.Abs(f - .5) < .06 + .02 * q / 9) return I(214, 212, 158, .7 + .3 * k); if (q > edge - 1.1) k *= 1.2;
+        return (n & 1) == 0 ? I(132, 140, 84, k) : I(112, 116, 66, k);
+    }
     // ─── 石：割れた面ごとに明るさが違う（半径 1 の中の場所で描く）───
     static readonly double[] Fx = { .1, .72, .3, -.5, -.78, -.2, .62, -.1 }, Fy = { .05, .3, .8, .66, -.12, -.8, -.6, .45 };
     public static Ink Stone(double d, double w, double ld, double lw)

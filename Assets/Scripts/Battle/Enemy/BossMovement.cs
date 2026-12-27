@@ -146,6 +146,13 @@ public partial class BossMovement : MonoBehaviour
     IEnumerator Backstep()
     {
         busy = true;
+        bool blows = pattern == Pattern.Tamer && CodeFigureView.IsTamer(enemy);   // ★ 2026-12-27 獣使い：吹いている間は動かず、吹き終わってから静かに下がる
+        if (blows)   // 呼ばれるのは構えの始まり。吹き終わる（崩された時は起き上がる）まで待つ
+        {
+            yield return null; yield return null; CodeFigureView v = CodeFigureView.For(enemy); bool blown = false;
+            for (float w = 0f; w < 8f && v != null && v.TamerStill; w += Time.deltaTime) { blown |= v.Blowing; if (Dead) { busy = false; yield break; } yield return null; }
+            if (!blown) { busy = false; yield break; }   // 崩された：下がらない
+        }
         Transform target = PlayerTransform;
         Vector3 start = transform.position;
         float moved = 0f;
@@ -156,7 +163,7 @@ public partial class BossMovement : MonoBehaviour
             if (enemy.Status != null && enemy.Status.Stunned) { yield return null; continue; }
             Vector3 away = target != null ? transform.position - target.position : Vector3.up; away.z = 0f;
             if (away.sqrMagnitude < 0.0001f) away = Vector3.up;
-            Vector3 step = away.normalized * enemy.MoveSpeedNow * skillBackstepSpeedMul * Time.deltaTime;
+            Vector3 step = away.normalized * enemy.MoveSpeedNow * (blows ? 1.4f : skillBackstepSpeedMul) * Time.deltaTime;
             Vector3 next = ClampToView(transform.position + step);
             if ((next - transform.position).sqrMagnitude < 0.000001f) break;   // 画面の端
             transform.position = next;
@@ -164,7 +171,7 @@ public partial class BossMovement : MonoBehaviour
             t += Time.deltaTime;
             yield return null;
         }
-        if (visual != null) visual.Flash(0.08f);
+        if (visual != null && !blows) visual.Flash(0.08f);
         state = State.Hold;   // ここから間合いを取り直す（遠ければ Hold が近づく）
         busy = false;
     }
@@ -211,6 +218,7 @@ public partial class BossMovement : MonoBehaviour
         else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; EnterStage3Skills(); StartCoroutine(Phase2Act(true)); }
         else if (!stage3 && stage3SkillHpAt > 0f && enemy.HPRatio <= stage3SkillHpAt) stage3 = true;   // 3 段目はスキル（半魔の目覚め）が演じる。回復しても戻らない
         if (busy) return true;
+        if (pattern == Pattern.Tamer && CodeFigureView.For(enemy) is CodeFigureView tamer && tamer.TamerStill) return true;   // ★ 2026-12-27 獣使い：笛を吹く・ページを払う間は動かない
         if (ElfTick(target)) return true;   // ★ 2026-11-15 2章のボス（BossMovementElf.cs）
 
         float dt = Time.deltaTime;

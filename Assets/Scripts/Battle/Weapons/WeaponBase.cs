@@ -1678,8 +1678,13 @@ public abstract class WeaponBase : MonoBehaviour
         //   これで一瞬速く回ってから減速して元の位置に収まり、武器同士の間隔が崩れない
         float k = orbitKickReturn;
         float damping = 2f * Mathf.Sqrt(Mathf.Max(k, 0.01f));
-        orbitLeadVelocity += (-k * orbitLead - damping * orbitLeadVelocity) * Time.deltaTime;
-        orbitLead += orbitLeadVelocity * Time.deltaTime;
+        // ★ 2026-12-27 短く刻んで計算する（4 倍速で 1 コマが長いと、ばねが暴れて武器が画面から消えていた）。ふだんの長さのコマは 1 回のまま
+        int leadSteps = Mathf.Clamp(Mathf.CeilToInt(Time.deltaTime * Mathf.Sqrt(Mathf.Max(k, 0.01f)) / 0.45f), 1, 12); float leadDt = Time.deltaTime / leadSteps;
+        for (int i = 0; i < leadSteps; i++)
+        {
+            orbitLeadVelocity += (-k * orbitLead - damping * orbitLeadVelocity) * leadDt;
+            orbitLead += orbitLeadVelocity * leadDt;
+        }
 
         if (orbitPrecessionSpeed != 0f)
         {

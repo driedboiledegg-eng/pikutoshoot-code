@@ -30,6 +30,7 @@ using UnityEngine;
 public class BossEntranceAct : MonoBehaviour
 {
     public const float StampLead = 0.38f;
+    public static float CameraWide = 1f;    // ★ 2026-12-27 芝居がカメラを引く倍率（獣使い：闇から出て来る獣まで映す）
     public static float CameraLift;          // ★ 2026-12-15 芝居がカメラを上げる量（ワールド。StageCinematics が足す）   // 名前の演出が始まってから判子が押されるまで（StageCinematics.BossRoutine と同じ）
 
     EnemyPartsVisual parts;
@@ -114,7 +115,7 @@ public class BossEntranceAct : MonoBehaviour
                 break;
             case BossEntranceActKind.SwordDraw: if (CodeFigureView.For(GetComponent<EnemyController>()) != null) { length = (float)ChiefFigure.EnterLength; climax = (float)ChiefFigure.EnterLit; } else { length = 2.4f; climax = 1.25f; } break;
             case BossEntranceActKind.Prayer: { bool drawn = CodeFigureView.For(GetComponent<EnemyController>()) != null; length = drawn ? LampEnd : 2.4f; climax = drawn ? 2.4f : 1.2f; if (drawn) speed = 1f; break; }
-            case BossEntranceActKind.BeastCall: length = 2.5f; climax = 1.4f; break;
+            case BossEntranceActKind.BeastCall: if (CodeFigureView.For(GetComponent<EnemyController>()) != null) { length = (float)TamerFigure.EnterLength; climax = (float)TamerFigure.EnterLit; } else { length = 2.5f; climax = 1.4f; } break;
             case BossEntranceActKind.StarShot: length = skill ? 2.35f : 2.7f; climax = 1.35f; break;
             case BossEntranceActKind.ElfSummon:
                 misty = CodeFigureView.For(GetComponent<EnemyController>()) != null;
@@ -1128,13 +1129,33 @@ public class BossEntranceAct : MonoBehaviour
         }
     }
 
+    // ━━━ ★ 2026-12-27 コードで描く獣使い（§37）：奥を振り返る → 面を直す → 長い一音。草が波のように伏せ、左右の闇に目がともり、獣が出て来る ━━━
+    GrassWaveFx grass; ForestEyesFx[] lairEyes;
+    void LongNote()
+    {
+        gate.enterAt = t; parts.actWeapon = false; parts.actHands = false; parts.actRootOffset = Vector3.zero; parts.actRootScale = Vector3.one;
+        WildDots.RealUntil = Time.unscaledTime + 1.2f;
+        CameraWide = 1f + 0.5f * Ease(K(climax + 0.1f, climax + 0.75f, t));
+        if (Cross((float)TamerFigure.EnterHear)) TamerFx.Hear(gate); if (Cross((float)TamerFigure.EnterVow - 0.15f)) TamerFx.Grip(gate);
+        if (Cross((float)TamerFigure.EnterRaise)) grass = GrassWaveFx.Spawn(gate.Feet, 4.5f);
+        if (!climaxed && t >= climax) { climaxed = true; TamerFx.Long(gate); if (grass != null) grass.Beat(3.5f, 4.2f); }
+        if (Cross(climax + 0.55f) && grass != null) grass.Beat(3f, 4.2f);
+        const float EyesAt = 0.7f, RunAt = 1.35f;   // 決めからの秒：カメラが引いてから目がともる → 出て来る
+        if (Cross(climax + EyesAt)) { lairEyes = new ForestEyesFx[beasts.Count]; for (int i = 0; i < beasts.Count; i++) { Beast b = beasts[i]; b.from = TamerFx.Edge(b.to + new Vector3(0f, i < 2 ? 0.55f : -0.1f, 0f), b.to.x < transform.position.x ? -1f : 1f); beasts[i] = b; lairEyes[i] = ForestEyesFx.Open(b.from, i * 0.11f, 4f); } }
+        for (int i = 0; i < beasts.Count; i++)
+        {
+            Beast b = beasts[i]; if (b.e == null) continue; float k = K(climax + RunAt + i * 0.12f, climax + RunAt + i * 0.12f + 0.75f, t); if (k <= 0f) { if (t > climax + EyesAt) Set(b, b.from); continue; }
+            CodeFigureView v = CodeFigureView.For(b.e); if (v != null && !v.called) { v.called = true; if (lairEyes != null && lairEyes[i] != null) lairEyes[i].Close(); WildDots.Burst(WildDots.Kind.Leaf, b.from, 6, 1.6f, 0.7f, 0.2f); }
+            Set(b, Vector3.Lerp(b.from, b.to, 1f - (1f - k) * (1f - k)));
+        }
+        void Set(Beast b, Vector3 p) { b.e.transform.position = p; if (b.rb != null) b.rb.position = p; }
+    }
     void BeastCall()
     {
+        gate = CodeFigureView.For(GetComponent<EnemyController>()); if (gate != null) { LongNote(); return; }
         Bounds b = parts.BodyBounds;
         float px = 1f / 16f;
         Vector3 mouth = new Vector3(b.center.x, b.center.y + b.extents.y * 0.45f, 0f);
-        gate = CodeFigureView.For(GetComponent<EnemyController>());   // ★ 2026-12-26 コードで描く獣使い：描いた体が招いて、笛を吹く（TamerFigure.Enter）。音の輪は笛の先から
-        if (gate != null) { gate.enterAt = t; mouth = gate.Muzzle; }
         parts.actWeapon = false;
         parts.actHands = t < 2.1f;
         if (t < 0.9f)
@@ -2134,7 +2155,7 @@ public class BossEntranceAct : MonoBehaviour
 
     void OnDestroy()
     {
-        if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; }
+        if (!skill && !waiting) { SlowMotion.Release(freeze); CameraLift = 0f; CameraWide = 1f; }
         if (mist != null) Destroy(mist.gameObject);
         CodeFigureView mistFigure = misty ? CodeFigureView.For(GetComponent<EnemyController>()) : null;
         DropFlames(); if (kind == BossEntranceActKind.Prayer && chief != null && CodeFigureView.For(chief) is CodeFigureView waitingKin) waitingKin.Hail(false);

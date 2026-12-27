@@ -340,7 +340,8 @@ public class EnemyWeapon : MonoBehaviour
         {
             yield return new WaitForSeconds(interval);
             if (player == null || SkillStatus.PlayerHidden) yield break;
-            FireOne(transform.position + offset);
+            EnemyController tamer = GetComponentInParent<EnemyController>();   // ★ 2026-12-27 獣使い：2 枚目は、払い返した手の所から
+            FireOne(CodeFigureView.IsTamer(tamer) ? CodeFigureView.MuzzleOf(tamer, transform.position + offset) : transform.position + offset);
         }
     }
 

@@ -20,7 +20,7 @@ public abstract class CodeFigure
     // 姿勢。値の並びは Lerp のために配列で持つ
     public struct Pose
     {
-        public double hx, hy, lean, head, nx, ny, fx, fy, bx, by, dx, dy, ba, open, draw, jump, light, drop, wear, great;   // great：大槍（1＝持っている、2＝体の後ろから引き抜く途中）　wear：傷み（門番の鐘。0＝無傷、1＝ひびが広がった、2＝ふちが欠けた）
+        public double hx, hy, lean, head, nx, ny, fx, fy, bx, by, dx, dy, ba, open, draw, jump, light, drop, wear, great, stow, book;   // great：大槍（1＝持っている、2＝体の後ろから引き抜く途中）　wear：傷み（門番の鐘。0＝無傷、1＝ひびが広がった、2＝ふちが欠けた）
 
         public static Pose Lerp(in Pose a, in Pose b, double u)
         {
@@ -29,7 +29,7 @@ public abstract class CodeFigure
             p.nx = Mix(a.nx, b.nx, u); p.ny = Mix(a.ny, b.ny, u); p.fx = Mix(a.fx, b.fx, u); p.fy = Mix(a.fy, b.fy, u);
             p.bx = Mix(a.bx, b.bx, u); p.by = Mix(a.by, b.by, u); p.dx = Mix(a.dx, b.dx, u); p.dy = Mix(a.dy, b.dy, u);
             p.ba = Mix(a.ba, b.ba, u); p.open = Mix(a.open, b.open, u); p.draw = Mix(a.draw, b.draw, u);
-            p.jump = Mix(a.jump, b.jump, u); p.light = Mix(a.light, b.light, u); p.drop = Mix(a.drop, b.drop, u); p.wear = Mix(a.wear, b.wear, u); p.great = Mix(a.great, b.great, u);
+            p.jump = Mix(a.jump, b.jump, u); p.light = Mix(a.light, b.light, u); p.drop = Mix(a.drop, b.drop, u); p.wear = Mix(a.wear, b.wear, u); p.great = Mix(a.great, b.great, u); p.stow = Mix(a.stow, b.stow, u); p.book = Mix(a.book, b.book, u);
             return p;
         }
 
@@ -95,7 +95,7 @@ public abstract class CodeFigure
             void A(double v, double unit) { unchecked { k = (k ^ (ulong)(long)Math.Round(v / unit)) * 1099511628211UL; k ^= k >> 29; } }
             A(pose.hx, .5); A(pose.hy, .5); A(pose.lean, .02); A(pose.head, .02); A(pose.jump, 1);
             A(pose.nx, .5); A(pose.ny, .5); A(pose.fx, .5); A(pose.fy, .5); A(pose.bx, .5); A(pose.by, .5); A(pose.dx, .5); A(pose.dy, .5);
-            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(pose.wear, .1); A(pose.great, 1); A(yaw, .03); A(sway, .5); A(release, .1); A(phase - Math.Floor(phase), .03);
+            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(pose.wear, .1); A(pose.great, 1); A(pose.stow, .04); A(pose.book, .05); A(yaw, .03); A(sway, .5); A(release, .1); A(phase - Math.Floor(phase), .03);
             return unchecked((long)k);
         }
     }
@@ -115,7 +115,7 @@ public abstract class CodeFigure
             S(ref p.hx, ref q.hx, o.hx); S(ref p.hy, ref q.hy, o.hy); S(ref p.lean, ref q.lean, o.lean); S(ref p.head, ref q.head, o.head);
             S(ref p.nx, ref q.nx, o.nx); S(ref p.ny, ref q.ny, o.ny); S(ref p.fx, ref q.fx, o.fx); S(ref p.fy, ref q.fy, o.fy);
             S(ref p.bx, ref q.bx, o.bx); S(ref p.by, ref q.by, o.by); S(ref p.dx, ref q.dx, o.dx); S(ref p.dy, ref q.dy, o.dy);
-            S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light); S(ref p.wear, ref q.wear, o.wear);
+            S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light); S(ref p.wear, ref q.wear, o.wear); S(ref p.stow, ref q.stow, o.stow); S(ref p.book, ref q.book, o.book);
             S(ref now.yaw, ref v.yaw, goal.yaw); S(ref now.release, ref v.release, goal.release);
             if (o.draw < p.draw - .3) { p.draw = o.draw; q.draw = 0; } else S(ref p.draw, ref q.draw, o.draw);   // 弦は放った瞬間に戻る
             p.drop = o.drop; p.great = o.great; now.phase = goal.phase;
@@ -140,6 +140,7 @@ public abstract class CodeFigure
     // ─── 作り込みの重さ（docs/WORLD_DECISIONS.md「脅威度ごとの作り込み」）───
     public virtual bool Heavy => false;       // S・A・B：描く順番を待たせない
     public virtual double TurnYaw => 1.45;    // 振り向く途中の向き（π/2 で真正面）
+    public virtual bool SoftTurn => false;    // 振り向く時、正面を通ってから裏返す（持ち物が飛ばない。獣使い）
     public virtual bool Flies => false;       // 宙に浮いている（影の位置を、前の絵の羽ばたきで揺らさない）
     public virtual float ThrownSize => 1f;    // 投げた武器の絵の大きさ（当たりは変えない）
     public virtual bool Symmetric => false;   // 左右が同じ体（武器を持たない動物）

@@ -272,7 +272,7 @@ public class CodeFigureView : MonoBehaviour
         if (dead) { if (ghost != null) { Destroy(ghost.gameObject); ghost = null; } DeadTick(); OverRoof(); return; }
         if (enemy == null) { Destroy(gameObject); return; }
         HideOld();
-        float dt = (parts.actActive && !parts.actScaled) || hail ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
+        float dt = (parts.actActive && !parts.actScaled) || hail || figure is TamerFigure && input.entering ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
         clock += dt;
         if (!enemy.MovementPaused) walked += dt;
         ReadState(dt);
@@ -389,19 +389,19 @@ public class CodeFigureView : MonoBehaviour
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
         howling = howl; input.sinceHowl = clock - howledAt; input.pack = Mathf.MoveTowards((float)input.pack, Time.time < packUntil ? packGoal : 0f, dt / 0.35f);
-        bool reel = (figure is ChiefFigure || figure is MothFigure) && !input.entering && (enemy.breaker != null && enemy.breaker.Broken || enemy.Status != null && enemy.Status.Stunned);
+        bool reel = (figure is ChiefFigure || figure is MothFigure || figure is TamerFigure) && !input.entering && (enemy.breaker != null && enemy.breaker.Broken || enemy.Status != null && enemy.Status.Stunned);
         if (reel && reeledAt < 0f) reeledAt = clock; else if (!reel) reeledAt = -1f;
         input.reeled = reel ? clock - reeledAt : -1;
         bool rally = parts.PoseNow == EnemyPartsVisual.SkillPose.Rally, rallied = rally && parts.PoseReleased;   // 村長：号令
-        castCut = (rally || parts.PoseNow == EnemyPartsVisual.SkillPose.Pray) && (castCut || reel);   // 崩された技の形へは戻らない
+        castCut = (rally || parts.PoseNow == EnemyPartsVisual.SkillPose.Pray || parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle) && (castCut || reel);   // 崩された技の形へは戻らない
         if (rallied && input.rally > 0 && !castCut) ralliedAt = clock;
         input.rally = rally && !rallied && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;
         bool pray = parts.PoseNow == EnemyPartsVisual.SkillPose.Pray, prayed = pray && parts.PoseReleased;       // 聖職者：祈りの灯
         if (prayed && input.pray > 0 && !castCut) prayedAt = clock;
         input.pray = pray && !prayed && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sincePray = clock - prayedAt;
         bool flute = parts.PoseNow == EnemyPartsVisual.SkillPose.Whistle, blown = flute && parts.PoseReleased;   // 獣使い：獣使いの笛
-        if (blown && input.flute > 0) flutedAt = clock;
-        input.flute = flute && !blown ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceFlute = clock - flutedAt;
+        if (blown && input.flute > 0 && !castCut) flutedAt = clock;
+        input.flute = flute && !blown && !castCut ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceFlute = clock - flutedAt;
         bool waken = parts.PoseNow == EnemyPartsVisual.SkillPose.Awaken, woke = waken && parts.PoseReleased;       // 獣使い：半魔の目覚め（目覚めた後は、倒れるまで続く）
         if (woke && input.burst > 0) Waken();
         input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
@@ -419,7 +419,7 @@ public class CodeFigureView : MonoBehaviour
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
         if (enterAt >= 0f) entered = true;
-        bool before = !entered && enemy.hasEntrance && StageCinematics.BossOnStage && (figure is ChiefFigure || figure is MothFigure);   // 村長・ルチア：芝居の前から、始まりの形（丸くなった布の山・翅を閉じた姿）でいる
+        bool before = !entered && enemy.hasEntrance && (StageCinematics.BossOnStage || figure is TamerFigure && StageCinematics.BossBusy) && (figure is ChiefFigure || figure is MothFigure || figure is TamerFigure);   // 村長・ルチア：芝居の前から、始まりの形（丸くなった布の山・翅を閉じた姿）でいる
         if (before && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f || before; input.enter = before ? 0 : enterAt;
         input.grip = grip; input.awake = awake; input.wear = wear;
@@ -509,9 +509,11 @@ public class CodeFigureView : MonoBehaviour
     // 獣使い：半魔の目覚め（HalfDemonSkill が発動した瞬間に呼ぶ。すぐ次の構えが重なっても、必ず角が伸びる）
     public void Waken() { if (input.demon) return; burstAt = clock; input.demon = true; }
 
+    float turnTo; bool turning;   // SoftTurn：向きたい方・正面へ回っている途中
     void Face(float to)
     {
-        if (to == side) return;
+        if (figure.SoftTurn && placed && !input.entering) { turnTo = to; return; }
+        turnTo = to; if (to == side) return;
         side = to;
         if (figure.Symmetric) mover.Mirror(); else mover.Turned(figure.TurnYaw);   // 正面を通って振り向く
     }
@@ -570,7 +572,8 @@ public class CodeFigureView : MonoBehaviour
         body.sharedMaterial = source.sharedMaterial;
         Color c = Color.Lerp(Color.white, new Color(0.36f, 0.45f, 0.49f), hide); c.a = source.color.a * Mathf.Lerp(1f, 0.6f, hide) * enterAlpha;
         // ★ 2026-12-25 ボスの登場の間は、ほかの敵を消しておく（寄ったカメラに写り込んでいた）
-        aside = Mathf.MoveTowards(aside, StageCinematics.BossOnStage && enemy.bossMove == null && !enemy.hasEntrance ? 0f : 1f, Time.unscaledDeltaTime / 0.3f);
+        bool uncalled = !called && enemy.bossMove == null && parts.IsBeast && Awaited(); if (uncalled) aside = 0f;   // ★ 2026-12-27 獣使いの獣：笛で呼ばれるまで姿を出さない
+        aside = Mathf.MoveTowards(aside, (StageCinematics.BossOnStage || uncalled) && enemy.bossMove == null && !enemy.hasEntrance && !called ? 0f : 1f, Time.unscaledDeltaTime / 0.3f);
         c.a *= aside;
         body.color = c;
 
@@ -592,7 +595,14 @@ public class CodeFigureView : MonoBehaviour
     // 決めの形へ向かって体を進め、形が変わっていたら描き直す
     void Redraw(float dt)
     {
-        CodeFigure.Shot shot = mover.Step(figure.Motion(input), dt);
+        CodeFigure.Shot goal = figure.Motion(input);
+        if (figure.SoftTurn && !dead)   // ★ 2026-12-27 正面へ回ってから裏返す（本・手が反対側へ飛ばない）。笛・本の途中では向きを変えない
+        {
+            if (turnTo == 0f || turnTo == side) turning = false; else if (!TamerStill && !input.entering) turning = true;
+            if (turning) goal.yaw = 1.75;
+        }
+        CodeFigure.Shot shot = mover.Step(goal, dt);
+        if (turning && shot.yaw > 1.5) { side = turnTo; turning = false; mover.Turned(1.5); shot.yaw = 1.5; }
         drawTimer += Time.unscaledDeltaTime;
         if (frameNow != Time.frameCount) { frameNow = Time.frameCount; madeNow = 0; msNow = 0; }
         if (drawn && (drawTimer < DrawEvery || (!figure.Heavy && !dead && madeNow >= LightPerFrame))) return;
@@ -618,6 +628,20 @@ public class CodeFigureView : MonoBehaviour
     Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f) * grow;
     // ─── 弾が出る所・撃ってよい時 ───
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
+    // ★ 2026-12-27 獣使い：笛の先・本で撃つ・登場で呼ばれた獣
+    public Vector3 FluteTip => figure is TamerFigure t ? At(t.Tip) : Muzzle;
+    public static bool IsTamer(EnemyController e) => For(e) is CodeFigureView v && v.figure is TamerFigure;
+    // 獣使いが、これから登場の芝居で獣を呼ぶ所か（1 コマに 1 回だけ調べる）
+    static int awaitedFrame = -1; static bool awaited;
+    static bool Awaited()
+    {
+        if (awaitedFrame == Time.frameCount) return awaited; awaitedFrame = Time.frameCount; awaited = false;
+        if (StageCinematics.BossBusy) foreach (EnemyController e in EnemyController.Active) if (e != null && For(e) is CodeFigureView v && v.figure is TamerFigure && e.hasEntrance && !v.entered) awaited = true;
+        return awaited;
+    }
+    public bool Blowing => input.sinceFlute < 1.2;   // 長い一音を吹いている
+    public bool TamerStill => figure is TamerFigure && (parts.PoseNow != EnemyPartsVisual.SkillPose.None || input.flute > 0 || input.sinceFlute < 1.75 || input.aiming && (input.pull >= 0.02 || input.sinceRelease < 0.5));
+    [System.NonSerialized] public bool called;   // 登場の芝居の中で、闇から出て来る（ほかの敵は消したまま）
     public bool IsGateFigure => figure is GatekeeperFigure;
     public static bool IsGate(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is GatekeeperFigure; }
     public static float ThrowSeconds(EnemyController e, float usual) => IsGate(e) ? (float)(For(e).input.great ? GatekeeperFigure.GreatTime : GatekeeperFigure.ThrowTime) : usual;   // 門番：持ち替えて振りかぶる分、構えが長い（攻撃の間隔は変えない）

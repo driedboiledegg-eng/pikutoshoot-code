@@ -13,7 +13,7 @@ using UnityEngine;
 [DefaultExecutionOrder(100)]
 public class CodeShot : MonoBehaviour
 {
-    public enum Kind { Arrow, Axe, Stone, Spear }
+    public enum Kind { Arrow, Axe, Stone, Spear, Leaf }
     const float Ppu = 48f;          // CodeFigureView と同じ細かさ
     const int Size = 65, Mid = 32, Turns = 32;
     public static float Zoom = 1f, Pace = 0.65f;   // 絵の大きさ・飛ぶ速さ（武器の速さに掛ける）
@@ -28,8 +28,9 @@ public class CodeShot : MonoBehaviour
     {
         if (proj == null || data == null || owner == null) return false;
         string n = data.weaponName ?? ""; bool gate = CodeFigureView.IsGate(owner) && n.Contains("槍");   // 門番の投げる槍：持っている槍と同じ絵
-        if (!gate && !CodeFigureView.DrawsFolk(owner)) return false;
-        Kind k; if (gate) k = Kind.Spear; else if (n.Contains("手斧")) k = Kind.Axe; else if (n.Contains("投石")) k = Kind.Stone; else if (n.Contains("弓")) k = Kind.Arrow; else return false;
+        bool leaf = CodeFigureView.IsTamer(owner);   // ★ 2026-12-27 獣使いの手引書：ページからはがれた葉の球
+        if (!gate && !leaf && !CodeFigureView.DrawsFolk(owner)) return false;
+        Kind k; if (gate) k = Kind.Spear; else if (leaf) { k = Kind.Leaf; TamerFx.Page(proj.transform.position); } else if (n.Contains("手斧")) k = Kind.Axe; else if (n.Contains("投石")) k = Kind.Stone; else if (n.Contains("弓")) k = Kind.Arrow; else return false;
         SpriteRenderer main = proj.GetComponentInChildren<SpriteRenderer>(); if (main == null) return false;
         CodeShot shot = proj.AddComponent<CodeShot>(); shot.great = great && gate; shot.Setup(k, main); return true;
     }
@@ -63,7 +64,7 @@ public class CodeShot : MonoBehaviour
         float size = 0f;
         if (fall != null) { angle += Mathf.DeltaAngle(fallFrom, transform.eulerAngles.z); fallFrom = transform.eulerAngles.z; }
         else if (kind == Kind.Arrow || kind == Kind.Spear) { Vector2 v = wp != null && !moved ? wp.Heading : (Vector2)d; if (v.sqrMagnitude > 1e-6f) angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg; if (d.sqrMagnitude > 1e-6f) moved = true; }
-        else { if (Mathf.Abs(d.x) > 0.001f) spinDir = d.x > 0f ? -1f : 1f; angle += spinDir * (kind == Kind.Axe ? 780f : 260f) * Time.deltaTime; }
+        else { if (Mathf.Abs(d.x) > 0.001f) spinDir = d.x > 0f ? -1f : 1f; angle += spinDir * (kind == Kind.Axe ? 780f : kind == Kind.Leaf ? 520f : 260f) * Time.deltaTime; }
         if (kind == Kind.Stone) size = grow + (arc != null ? arc.Lift01 * 0.9f : 0f);
         sr.sprite = kind == Kind.Spear ? SpearFrame(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * SpearTurns) % SpearTurns, great) : Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, kind == Kind.Stone ? Mathf.Clamp(Mathf.RoundToInt(size * 2f), 0, 4) : 0);
         look.rotation = Quaternion.identity;
@@ -118,7 +119,7 @@ public class CodeShot : MonoBehaviour
         for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
         {
             double dx = x - Mid, dy = y - Mid, u = dx * c + dy * n, w = -dx * n + dy * c;
-            px[y * Size + x] = k == Kind.Arrow ? FolkArms.Arrow(u / z, w / z, ld, lw) : k == Kind.Axe ? FolkArms.Axe(u / z + 8, w / z + 1, ld, lw) : FolkArms.Stone(u / r, w / r, ld, lw);
+            px[y * Size + x] = k == Kind.Arrow ? FolkArms.Arrow(u / z, w / z, ld, lw) : k == Kind.Axe ? FolkArms.Axe(u / z + 8, w / z + 1, ld, lw) : k == Kind.Leaf ? FolkArms.LeafBall(u / z, w / z, ld, lw) : FolkArms.Stone(u / r, w / r, ld, lw);
         }
         // 暗い 1 ドットの縁と、その外にうすい影の縁（地面の模様から切り離す）
         Color32[] o = new Color32[Size * Size]; bool Solid(int q) => px[q].a != 0;

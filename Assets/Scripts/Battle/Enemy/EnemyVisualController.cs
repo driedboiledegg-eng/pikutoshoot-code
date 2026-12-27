@@ -529,7 +529,7 @@ public class EnemyVisualController : MonoBehaviour
             }
 
             if (stand) t.position = CodeFigureView.MuzzleOf(walker, t.position);   // 光が集まる所も、描いた武器に合わせる
-            MagicCircleFx circle = RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
+            MagicCircleFx circle = CodeFigureView.IsTamer(walker) ? null : RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
             bool peak = false, star = false;
             float drawDepth = d.motionStyle == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
             for (float e = 0f; e < windup; e += Time.deltaTime)
