@@ -87,7 +87,8 @@ public class CrowPeck : MonoBehaviour
         if (shadow != null) { Destroy(shadow.gameObject); shadow = null; }
         phase = Phase.Dissolve; phaseT = 0f;
         Vector3 p = Center;
-        SkillParticles.Burst(p, side == Side.Player ? Shade : Feather, 10, 1.4f, 0.45f, 0.12f, side == Side.Player ? -0.3f : 0.4f);
+        if (side == Side.Enemy) WildDots.Burst(WildDots.Kind.Feather, p, 4, 1.4f);
+        else SkillParticles.Burst(p, side == Side.Player ? Shade : Feather, 10, 1.4f, 0.45f, 0.12f, side == Side.Player ? -0.3f : 0.4f);
     }
 
     static Vector3 HeadOf(Transform a)

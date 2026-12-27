@@ -36,6 +36,7 @@ public partial class EnemyController
     EnemyNaturalAttack prowlAttack;
     const float ProwlRadius = 1.8f, LungeSpeed = 4.8f, BackTime = 0.36f, BackSpeed = 3.8f;
     public bool Withdrawing => moveStyle == EnemyMoveStyle.Prowl && prowl == ProwlState.Back;   // かんだ後、こちらを見たまま跳びのいている
+    public bool CalmProwl => moveStyle == EnemyMoveStyle.Prowl && (prowl == ProwlState.Close || prowl == ProwlState.Circle || prowl == ProwlState.Turn);   // 群猟の吠え返しをしてよい間
     static int Lunging()
     {
         int n = 0;

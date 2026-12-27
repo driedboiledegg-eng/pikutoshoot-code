@@ -91,7 +91,7 @@ public class CrowFlockSkill : AutoSkillBase
             int n = Mathf.Max(1, enemyCrows);
             for (int i = 0; i < n; i++)
             {
-                CrowPeck c = CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, Mathf.Max(0.2f, duration * 0.5f), 360f * i / n, CrowPrefab);
+                CrowPeck c = CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, BodyOnly ? duration * CawAt[Mathf.Min(i, CawAt.Length - 1)] + 0.15f : Mathf.Max(0.2f, duration * 0.5f), 360f * i / n, CrowPrefab);
                 gathered.Add(c);
             }
         }
@@ -158,9 +158,11 @@ public class CrowFlockSkill : AutoSkillBase
     }
 
     // ─── ★ 2026-12-14 敵：3 回鳴く（くちばしから黒紫の声の輪・羽が散る）───
+    static readonly float[] CawAt = { 0.15f, 0.5f, 0.82f };
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
     IEnumerator EnemyCaw(float duration)
     {
-        float[] at = { 0.15f, 0.5f, 0.82f };
+        float[] at = CawAt;
         float t = 0f; int k = 0;
         while (k < at.Length && t < duration)
         {
@@ -172,6 +174,7 @@ public class CrowFlockSkill : AutoSkillBase
                 Collider2D col = tr.GetComponent<Collider2D>();
                 Vector3 head = tr.position + Vector3.up * (col != null ? col.bounds.max.y - tr.position.y : 0.6f);
                 float big = 1f + 0.35f * k;
+                if (BodyOnly) { WildDots.Burst(WildDots.Kind.Feather, DrawnCaster.PictureCenter, 3 + k, 1.5f + 0.3f * k, 0.9f, 0.3f); CameraShake.Shake(0.015f * (k + 1), 0.06f); k++; continue; }   // 1 回鳴くたびに羽が散り、小さな鴉が 1 羽着く
                 SkillFx.Burst(head, 0.2f, 1.4f * big, new Color(0.25f, 0.1f, 0.35f, 0.85f), 0.35f, null, "Effect", 6);
                 SkillFx.Burst(head, 0.2f, 0.9f * big, new Color(0.6f, 0.35f, 0.85f, 0.7f), 0.25f, null, "Effect", 6);
                 SkillParticles.Burst(head, FeatherColor, 4 + 2 * k, 1.6f, 0.7f, 0.14f, 0.5f);
@@ -263,6 +266,13 @@ public class CrowFlockSkill : AutoSkillBase
                 gathered.Add(CrowPeck.SpawnGather(caster, CasterTransform, crowSprite, crowSize * 0.9f, 0.2f, 360f * i / enemyCrows, CrowPrefab));
         List<CrowPeck> crows = new List<CrowPeck>(gathered);
         gathered.Clear();
+        bool wild = BodyOnly;
+        if (wild)   // 翼を打ち下ろすのが合図。放った後は、低い所で休む
+        {
+            WildDots.Burst(WildDots.Kind.Feather, DrawnCaster.PictureCenter, 9, 2.6f, 0.9f, 0.3f);
+            EnemyController me = ((EnemySkillCaster)caster).Enemy; me.PauseMovement(CrowFigure.RestTime);
+            if (me.TryGetComponent(out EnemyNaturalAttack bite)) bite.Rest(CrowFigure.RestTime);
+        }
         foreach (CrowPeck c in crows)
         {
             // 放っている途中で鴉本体が倒れた・すくんだ：残りも飛んでいる物も消える

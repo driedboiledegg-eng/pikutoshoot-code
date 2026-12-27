@@ -361,15 +361,35 @@ public class PackHuntSkill : SkillBase
             EnemyController ally = c as EnemyController;
             if (ally == null || ally.IsDeadNow) continue;
             SkillStatus.Of(ally).Keep(PackKey, buffSeconds, power: power, color: color);
-            if (!gained) continue;
+            CodeFigureView drawn = CodeFigureView.For(ally); if (drawn != null) drawn.Bristle(stacks / (float)maxStacks, buffSeconds);   // ★ 2026-12-26 毛が逆立ち、低く走る
+            if (!gained || CodeFigureView.For(me) != null) continue;
             Vector3 to = ally.transform.position + Vector3.up * 0.25f;
             if (ally != me) StartCoroutine(Link(from, to));   // ★ 2026-12-14 細い光の筋は見えなかったので、はっきりした棒に
             SkillFx.Burst(to, 0.3f, 0.9f + 0.15f * stacks, SkillFx.A(color, 0.7f), 0.3f, SkillFx.Glow);
         }
         if (!gained) return;
+        if (CodeFigureView.For(me) != null) { StartCoroutine(Chorus(me, attacker, pack)); return; }
         EnemyPartsVisual parts = me.GetComponent<EnemyPartsVisual>();
         if (parts != null) parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Howl, 0.35f, from + Vector3.up * 3f);
         SkillFx.Burst(from, 0.4f, 1.2f + 0.5f * stacks, SkillFx.A(color, 0.6f), 0.35f);
+    }
+
+    // ★ 2026-12-26 コードで描く狼：光の線の代わりに、1 頭ずつ順に空へ吠え返す（かんだ狼は、跳びのいてから最後に）。口から白い息
+    const float EchoGap = 0.28f;
+    IEnumerator Chorus(EnemyController me, EnemyController attacker, List<Component> pack)
+    {
+        int rank = 0, id = me.GetInstanceID();
+        foreach (Component c in pack)
+            if (c is EnemyController e && e != null && e != me && CodeFigureView.For(e) != null && (me == attacker || (e != attacker && e.GetInstanceID() < id))) rank++;
+        yield return new WaitForSeconds(0.1f + EchoGap * rank);
+        for (float t = 0f; t < 0.6f && me != null && !me.CalmProwl; t += Time.deltaTime) yield return null;   // 跳び込む・かむ・跳びのく間は待つ
+        if (me == null || me.IsDeadNow || !me.CalmProwl || (me.Status != null && me.Status.Stunned)) yield break;
+        CodeFigureView v = CodeFigureView.For(me); EnemyPartsVisual parts = me.GetComponent<EnemyPartsVisual>();
+        if (v == null || parts == null) yield break;
+        me.PauseMovement(WolfFigure.HowlTime * 0.85f);
+        parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Howl, 0.35f, me.transform.position + Vector3.up * 3f);
+        yield return new WaitForSeconds(0.2f);
+        for (int i = 0; i < 3 && me != null && !me.IsDeadNow; i++) { WildDots.Breath(v.Muzzle, new Vector2(v.FacingX * 0.5f, 0.85f), 4); yield return new WaitForSeconds(0.13f); }
     }
 
     IEnumerator Link(Vector3 a, Vector3 b)

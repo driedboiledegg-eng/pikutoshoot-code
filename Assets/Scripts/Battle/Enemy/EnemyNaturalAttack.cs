@@ -19,6 +19,7 @@ public class EnemyNaturalAttack : MonoBehaviour
     float cooldown;
     bool attacking;
     public bool Ready => !attacking && cooldown <= 0f;   // ★ 2026-12-26 狼が、跳び込む時を決めるため
+    public void Rest(float seconds) => cooldown = Mathf.Max(cooldown, seconds);   // ★ 2026-12-26 技の後の休み（鴉）
     public int Done { get; private set; }                 // 攻撃を終えた回数
 
     void Start()

@@ -56,6 +56,11 @@ public class CodeFigureView : MonoBehaviour
     public static bool DrawsFolk(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is LanternFigure; }   // 島の村人（コードで描く弾を使う）
     public static bool ShowCost;   // 描くのにかかった時間を戦闘に出す（デバッグの画面で切り替える）
     public Vector3 Feet => shown;
+    public bool IsFox => figure is FoxFigure;
+    public float FacingX => -side;   // 向いている方（右が正）
+    public Vector3 PictureCenter => transform.position + new Vector3(0f, 26f / ppu, 0f) * grow;
+    float packGoal, packUntil;
+    public void Bristle(float k, float seconds) { packGoal = k; packUntil = Time.time + seconds; }   // 群猟：毛を逆立てる
     public float StepPhase => (float)(input.distance / figure.StepLength % 1);   // 足の運び（0〜1。0＝着いた所）
     [System.NonSerialized] public float enterAt = -1f, hide, enterAlpha = 1f;   // enterAlpha：影が霧の中に浮かんでくる時の透け具合
 
@@ -367,7 +372,7 @@ public class CodeFigureView : MonoBehaviour
         input.sinceRear = clock - rearedAt;
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
-        howling = howl; input.sinceHowl = clock - howledAt;
+        howling = howl; input.sinceHowl = clock - howledAt; input.pack = Mathf.MoveTowards((float)input.pack, Time.time < packUntil ? packGoal : 0f, dt / 0.35f);
         bool rally = parts.PoseNow == EnemyPartsVisual.SkillPose.Rally, rallied = rally && parts.PoseReleased;   // 村長：号令
         if (rallied && input.rally > 0) ralliedAt = clock;
         input.rally = rally && !rallied ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceRally = clock - ralliedAt;

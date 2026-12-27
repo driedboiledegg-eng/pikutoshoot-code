@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ★ 2026-12-26 1 章の動物の技に使う、ドットのかけら（docs/CHAPTER1_REWORK.md §34）
+//   落ち葉・羽・白い息。敵の絵と同じ細かさ（1 ユニット 48 ドット）で、位置もドットにそろえる。光らせない・ぼかさない
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+public class WildDots : MonoBehaviour
+{
+    public enum Kind { Leaf, Feather, Breath }
+    const float Dot = 1f / 48f;
+    const int Most = 260;
+
+    class Piece
+    {
+        public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint;
+        public Transform around; public float angle, rise, wide, tall, turn;   // 渦：この相手のまわりを回る
+    }
+    static WildDots one;
+    static WildDots One { get { if (one == null) one = new GameObject("WildDots").AddComponent<WildDots>(); return one; } }
+    readonly List<Piece> pieces = new List<Piece>();
+    readonly Stack<SpriteRenderer> spare = new Stack<SpriteRenderer>();
+
+    // はじける：四方へ飛んで、ひらひら落ちる
+    public static void Burst(Kind kind, Vector3 pos, int count, float speed, float life = 0.7f, float spread = 0.15f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float a = (i + Random.value) * Mathf.PI * 2f / count; Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.75f);
+            Piece p = One.New(kind, (Vector2)pos + d * spread * Random.value, life * Random.Range(0.7f, 1.1f)); if (p == null) return;
+            p.v = d * speed * Random.Range(0.5f, 1f) + Vector2.up * speed * 0.35f; p.fall = kind == Kind.Feather ? 1.1f : 1.6f;
+        }
+    }
+    // 息：口から出て、上へ流れて薄れる
+    public static void Breath(Vector3 mouth, Vector2 dir, int count = 5)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Piece p = One.New(Kind.Breath, (Vector2)mouth + dir * 0.05f * i, 0.45f + 0.09f * i); if (p == null) return;
+            p.v = dir * (0.35f + 0.16f * i) + new Vector2(Random.Range(-0.12f, 0.12f), 0.1f); p.fall = -0.5f;
+        }
+    }
+    // 渦：body のまわりを回りながら立ちのぼり、体を隠していく。seconds の後は、Burst で弾けさせる
+    public static void Swirl(Transform body, int index, int total, float seconds)
+    {
+        if (body == null) return;
+        Piece p = One.New(Kind.Leaf, body.position, seconds); if (p == null) return;
+        p.around = body; p.angle = index * 2.4f; p.rise = Random.Range(0.05f, 0.95f); p.wide = Random.Range(0.12f, 0.6f); p.turn = Random.Range(6.5f, 9f);
+    }
+    public static void Clear(Transform body)
+    {
+        if (one == null || body == null) return;
+        foreach (Piece p in one.pieces) if (p.around == body) { p.around = null; p.life = p.age + Random.Range(0.3f, 0.6f); p.v = Random.insideUnitCircle * 0.9f + Vector2.up * 0.5f; p.fall = 1.6f; }
+    }
+
+    Piece New(Kind kind, Vector2 at, float life)
+    {
+        if (pieces.Count >= Most) return null;
+        SpriteRenderer sr = spare.Count > 0 ? spare.Pop() : new GameObject("Dot").AddComponent<SpriteRenderer>();
+        sr.transform.SetParent(transform, false); sr.enabled = true; sr.color = Color.white; RenderLayers.Set(sr, "Effect"); sr.sortingOrder = 6;
+        Piece p = new Piece { sr = sr, kind = kind, at = at, life = life, flutter = Random.value * 6f, spin = Random.Range(7f, 12f), tint = Random.Range(0, kind == Kind.Leaf ? 6 : 3) };
+        pieces.Add(p); return p;
+    }
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        for (int i = pieces.Count - 1; i >= 0; i--)
+        {
+            Piece p = pieces[i]; p.age += dt; p.flutter += dt * p.spin;
+            if (p.age >= p.life) { p.sr.enabled = false; spare.Push(p.sr); pieces.RemoveAt(i); continue; }
+            float k = p.age / p.life;
+            if (p.around != null)
+            {
+                p.angle += p.turn * dt; float grow = Mathf.Clamp01(p.age / 0.7f), s = Mathf.Sin(p.angle); grow = grow * grow * (3f - 2f * grow); float wide = p.wide + 0.85f * (1f - grow);   // 地面の落ち葉が、周りから吸い寄せられて立ちのぼる
+                p.at = (Vector2)p.around.position + new Vector2(Mathf.Cos(p.angle) * wide, s * wide * 0.42f - 0.35f + p.rise * grow);
+                p.sr.sortingOrder = s < 0f ? 6 : 1;
+            }
+            else
+            {
+                p.v.y -= p.fall * dt; p.v *= Mathf.Exp(-(p.kind == Kind.Breath ? 2.2f : 3.2f) * dt);
+                p.at += p.v * dt; if (p.kind != Kind.Breath) p.at.x += Mathf.Sin(p.flutter * 0.8f) * 0.35f * dt;
+            }
+            Sprite[] set = Set(p.kind);
+            p.sr.sprite = p.kind == Kind.Breath ? set[Mathf.Min(set.Length - 1, (int)(k * set.Length))] : set[p.tint * 4 + ((int)p.flutter & 3)];
+            p.sr.transform.position = new Vector3(Mathf.Round(p.at.x / Dot) * Dot, Mathf.Round(p.at.y / Dot) * Dot, 0f);
+            // 消える時は薄くせず、ちらついて消える（息だけは段で薄れる）
+            if (p.kind == Kind.Breath) p.sr.color = new Color(1f, 1f, 1f, k < 0.35f ? 0.8f : k < 0.7f ? 0.55f : 0.3f);
+            else p.sr.enabled = p.around != null || k < 0.75f || ((int)(p.age * 24f) & 1) == 0;
+        }
+    }
+
+    // ─── 絵：1 文字が 1 ドット（a 暗い・b 中・c 明るい）。向きの違う 4 コマ ───
+    static readonly string[][] LeafArt = {
+        new[] { "....bbb.", "..bbccb.", ".bbcbbb.", "abcbbba.", ".abbaa..", "a.aa...." },
+        new[] { "..bbbb...", ".bccccbb.", "abbbbbbca", ".aabbba..", "...aa...." },
+        new[] { ".bbb....", ".bccbb..", ".bbbcbb.", ".abbbcba", "..aabba.", "....aa.a" },
+        new[] { "..b..", ".bcb.", ".bcbb", "bbcbb", "bbcba", ".aba.", "..a..", "..a.." } };
+    static readonly string[][] LeafSmall = {
+        new[] { "..bb.", ".bccb", "abcb.", "aab.." },
+        new[] { ".abb.", "abccb", ".aab." },
+        new[] { "bb...", "bccb.", ".bcba", "..aab" },
+        new[] { ".b.", "bcb", "bcb", "aba", ".a." } };
+    static readonly string[][] FeatherArt = {
+        new[] { ".....bc", "..bbcb.", "abbba..", "a......" },
+        new[] { "..bbbc.", "abbcbbc", ".aabb.." },
+        new[] { "cb.....", ".bcbb..", "..abbba", "......a" },
+        new[] { ".cb", ".bc", "bcb", "bba", "ab.", ".a." } };
+    static readonly string[][] BreathArt = {
+        new[] { ".bb.", "bccb", ".bb." },
+        new[] { "..bbb.", ".bcccb", "bcccb.", ".bbb.." },
+        new[] { "..bb.b", ".b..b.", "b...b.", ".bb..b" },
+        new[] { ".b...b", "......", "b...b.", "..b..." } };
+    static readonly Color32[][] LeafInk = {
+        new[] { new Color32(70, 44, 26, 255), new Color32(128, 80, 38, 255), new Color32(178, 124, 58, 255) },
+        new[] { new Color32(58, 46, 28, 255), new Color32(104, 86, 46, 255), new Color32(152, 130, 72, 255) },
+        new[] { new Color32(74, 36, 24, 255), new Color32(134, 62, 34, 255), new Color32(186, 98, 50, 255) } };
+    static readonly Color32[][] FeatherInk = {
+        new[] { new Color32(20, 18, 28, 255), new Color32(40, 38, 56, 255), new Color32(82, 80, 108, 255) },
+        new[] { new Color32(24, 18, 34, 255), new Color32(50, 38, 70, 255), new Color32(96, 78, 126, 255) },
+        new[] { new Color32(16, 16, 22, 255), new Color32(32, 34, 46, 255), new Color32(68, 72, 92, 255) } };
+    static readonly Color32[][] BreathInk = { new[] { new Color32(150, 156, 160, 255), new Color32(186, 192, 194, 255), new Color32(224, 226, 222, 255) } };
+    static Sprite[] leaves, feathers, breaths;
+    static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : breaths ??= Make(BreathArt, BreathInk);
+    static Sprite[] Leaves()   // 大きい葉 3 色・小さい葉 3 色
+    {
+        List<Sprite> l = new List<Sprite>(Make(LeafArt, LeafInk)); l.AddRange(Make(LeafSmall, LeafInk)); return l.ToArray();
+    }
+    static Sprite[] Make(string[][] art, Color32[][] inks)
+    {
+        Sprite[] made = new Sprite[inks.Length * art.Length];
+        for (int c = 0; c < inks.Length; c++) for (int n = 0; n < art.Length; n++)
+        {
+            int h = art[n].Length, w = art[n][0].Length; Color32[] px = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { char q = art[n][y][x]; if (q != '.') px[(h - 1 - y) * w + x] = inks[c][q - 'a']; }
+            Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            t.SetPixels32(px); t.Apply(false, true);
+            Sprite s = Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 48f); s.hideFlags = HideFlags.DontSave; made[c * art.Length + n] = s;
+        }
+        return made;
+    }
+}

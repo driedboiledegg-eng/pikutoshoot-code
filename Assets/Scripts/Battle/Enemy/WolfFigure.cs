@@ -11,7 +11,7 @@ public class WolfFigure : BallFigure
     public override float ShadowWidth => 44f;
     protected override double Stride => 14;
     protected override double Size => Friend > 1 ? 1.62 : 1.18;
-    const double Front = .82, HowlTime = .85;
+    const double Front = .82; public const float HowlTime = .85f;
     public override double TurnYaw => Front;
     public override bool FacesTravel => true;
     public override double Cycle(double pace) => Clamp(26 + 8 * pace, 32, 66) * (Friend > 1 ? 1.3 : 1);
@@ -29,6 +29,7 @@ public class WolfFigure : BallFigure
     public override Shot Motion(in Input i)
     {
         Shot o = new Shot { pose = Stand, yaw = Front, speed = Slow + 3, phase = i.phase }; if (Wild) o.pose.head = -.16;
+        o.pose.open = i.pack;   // 群猟の連携：背と首の毛が逆立つ
         if (i.dead >= 0) { o.pose.hy = 6.5; o.pose.head = -.5; o.pose.light = 1; o.pose.drop = 1; o.speed = Quick; return o; }
         if (i.bite >= 0)   // 沈んで溜め、跳びついてかむ
         {
@@ -52,7 +53,7 @@ public class WolfFigure : BallFigure
         {
             double run = Ease((i.pace - 1.3) / .9), low = i.pace < 1 ? .2 : 0;   // ゆっくりの時は、頭を下げて忍び寄る
             Stepping(ref o.pose, run, Mix(.5, .3, run), Cycle(i.pace), Size);
-            o.yaw = Heading(Front, i.climb, run); o.pose.hy -= 1 + 1.5 * run; o.pose.head = (Wild ? -.2 : -.06) - low; o.pose.by = .15 + .35 * run; o.sway = Math.Sin(i.phase * 2 * Math.PI) * 1.3; o.speed = Quick;
+            o.yaw = Heading(Front, i.climb, run); o.pose.hy -= 1 + 1.5 * run + 2.2 * i.pack; o.pose.head = (Wild ? -.2 : -.06) - low - .08 * i.pack; o.pose.by = .15 + .35 * run; o.sway = Math.Sin(i.phase * 2 * Math.PI) * 1.3; o.speed = Quick;
         }
         else { if (i.idle % 3 > 1.5) o.pose.hy += .5; o.sway = Math.Sin(i.time * 1.4) * 1.4; }
         if (i.time % 4.8 < .12) o.pose.light = 1;
@@ -102,7 +103,7 @@ public class WolfFigure : BallFigure
         if (Wild) for (int s = -1; s <= 1; s += 2)   // 垂れた毛の束：肩から腰へ、だんだん短く
         {
             for (int k = 0; k < 6; k++) { double f = 10.5 - k * 4, l = Mix(10.5, 5, k / 5.0) * (k % 2 == 0 ? 1 : .76); Lock(C(f, 3.6, s * 4.4), C(f - 3 - 2 * run, 3.6 - l, s * 5.8), 2.7, Fur, k); }
-            for (int k = 0; k < 5; k++) Lock(C(10.5 - k * 4, 6 - k * .4, s * 2), C(5.8 - k * 4.2, 8.8 - k * .8 - (k % 2) * 1.2, s * 3.4), 2.3, Back, k);   // 逆立った背
+            for (int k = 0; k < 5; k++) Lock(C(10.5 - k * 4, 6 - k * .4, s * 2), C(5.8 - k * 4.2 + 1.6 * p.open, 8.8 - k * .8 - (k % 2) * 1.2 + (5 - k * .35) * p.open, s * (3.4 - 1.6 * p.open)), 2.3, Back, k);   // 逆立った背
         }
 
         // 首と頭。首のまわりに厚い毛
@@ -113,7 +114,7 @@ public class WolfFigure : BallFigure
         if (Wild) for (int k = 0; k < 9; k++)   // 首のまわりの、長い毛の束
         {
             double q = k * 2 * Math.PI / 9, up = Math.Cos(q), z = Math.Sin(q), l = k % 2 == 0 ? 7.5 : 5.6;
-            Lock(new P(mid.x + 1.5, mid.y + up * 5, z * 4.6), new P(mid.x - l * .75, mid.y + up * 7.4 - (up < 0 ? 2.4 : .6), z * 7), 2.7, up > .5 ? Back : up < -.2 ? Pale : Fur, k);
+            Lock(new P(mid.x + 1.5, mid.y + up * 5, z * 4.6), new P(mid.x - l * .75, mid.y + up * 7.4 - (up < 0 ? 2.4 : .6) + (up > 0 ? 3.6 * up * p.open : 0), z * (7 + 1.6 * p.open)), 2.7, up > .5 ? Back : up < -.2 ? Pale : Fur, k);
         }
         else for (int s = -1; s <= 1; s += 2) Bone(new P(mid.x - .5, mid.y - 2.5, s * 4.6), new P(mid.x - 2.6, mid.y - 6.6, s * 3.4), 2.4, 1, FurSkin);   // 毛の先
         if (Friend > 0) Garland(new P(mid.x - 1.2, mid.y - .6, 0), na * .6, 6.4, 5.8, Friend > 1 ? 7 : 5.4, Friend > 1 ? 13 : 11);

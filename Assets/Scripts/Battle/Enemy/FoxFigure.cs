@@ -36,6 +36,7 @@ public class FoxFigure : BallFigure
             o.yaw = Front + 2 * Math.PI * q; o.pose.jump = 13 * Math.Sin(Math.PI * q); o.pose.ba = .8; o.pose.hy += 1; o.speed = Snap;
             return o;
         }
+        if (i.sinceTrick < 1.15 && !i.walking) { o.pose.dx = i.sinceTrick < .66 ? 0 : .62; o.pose.head = .1; o.pose.ba = .5; o.speed = Quick; return o; }   // 化けた後：何食わぬ顔で、写しと一緒に首をかしげる
         if (i.bite >= 0)   // 身を引いて、頭を突き出す
         {
             if (i.bite < .55) { double w = Ease(i.bite / .42); o.pose.hx = -4 * w; o.pose.hy -= 2.5 * w; o.pose.bx = -2 * w; o.pose.head = -.15 * w; o.pose.ba = .3 + .3 * w; o.speed = Normal; }

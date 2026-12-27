@@ -135,7 +135,8 @@ public class FoxTrickSkill : AutoSkillBase
         ClearFires();
         // ★ 2026-12-14 足元に葉の魔法陣が描かれていく（ためのほとんどをかけて）
         if (leafCircle != null) leafCircle.Close();
-        leafCircle = MagicCircleFx.Spawn(CasterPosition, IsEnemyCast ? 1.8f : 2.0f, SkillFx.A(IsEnemyCast ? LeafBrown(0) : foxFire, 0.85f), MagicCircleTextures.Style.Leaf, duration + 1.2f, CasterTransform, buildTime: duration * 0.85f);
+        leafCircle = null;
+        if (!BodyOnly) leafCircle = MagicCircleFx.Spawn(CasterPosition, IsEnemyCast ? 1.8f : 2.0f, SkillFx.A(IsEnemyCast ? LeafBrown(0) : foxFire, 0.85f), MagicCircleTextures.Style.Leaf, duration + 1.2f, CasterTransform, buildTime: duration * 0.85f);
         chargeFx = StartCoroutine(IsEnemyCast ? EnemyLeaves(duration) : PlayerFires(duration));
         return c;
     }
@@ -143,6 +144,7 @@ public class FoxTrickSkill : AutoSkillBase
     protected override void OnChargeCancelled()
     {
         if (chargeFx != null) StopCoroutine(chargeFx);
+        if (IsEnemyCast) WildDots.Clear(CasterTransform);
         ClearFires();
         if (leafCircle != null) { leafCircle.Close(); leafCircle = null; }
     }
@@ -190,8 +192,22 @@ public class FoxTrickSkill : AutoSkillBase
         }
     }
 
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
+    // ★ 2026-12-26 コードで描く狐：しっぽが巻き上げた落ち葉が渦になって、体を隠していく
+    const int SwirlLeaves = 74;
+    IEnumerator LeafSwirl(float duration)
+    {
+        float t = 0f; int made = 0;
+        while (made < SwirlLeaves)
+        {
+            t += Time.deltaTime; int want = Mathf.FloorToInt(SwirlLeaves * Mathf.Pow(Mathf.Clamp01(t / (duration * 0.95f)), 1.3f));
+            for (; made < want; made++) WildDots.Swirl(CasterTransform, made, SwirlLeaves, duration + 1f - t);
+            yield return null;
+        }
+    }
     IEnumerator EnemyLeaves(float duration)
     {
+        if (BodyOnly) { yield return LeafSwirl(duration); yield break; }
         Vector3 p = CasterPosition;
         for (int i = 0; i < 6; i++) fires.Add(SkillFx.Make("Leaf", SkillFx.Glow, p, 0.12f, SkillFx.A(LeafBrown(i), 0f), "Effect", 6));
         float t = 0f;
@@ -355,7 +371,8 @@ public class FoxTrickSkill : AutoSkillBase
     {
         EnemyController enemy = caster is EnemySkillCaster ec ? ec.Enemy : null;
         if (enemy == null) yield break;
-        enemy.PauseMovement(0.5f);
+        bool wild = BodyOnly;
+        enemy.PauseMovement(wild ? 0.4f + SkillDecoy.EmergeTime + SkillDecoy.TiltTime : 0.5f);   // 弾けた後、写しと一緒に首をかしげてから駆ける
         Transform body = enemy.transform;
         bool drawn = CodeFigureView.For(enemy) != null;   // ★ 2026-12-26 コードで描く狐は、描く側で跳んで回る（HP バーまで回ってしまうため、体は動かさない）
         for (float t = 0f; t < 0.4f && enemy != null; t += Time.deltaTime)
@@ -380,16 +397,16 @@ public class FoxTrickSkill : AutoSkillBase
         ClearFires();
         if (leafCircle != null) { leafCircle.Flash(); leafCircle.Close(); leafCircle = null; }
         Vector3 pos = body.position;
-        SkillParticles.Burst(pos, new Color(0.7f, 0.6f, 0.45f, 0.8f), 18, 3f, 0.5f, 0.2f, -0.2f);
-        SkillFx.Burst(pos, 0.4f, 2.4f, new Color(0.85f, 0.7f, 0.4f, 0.5f), 0.4f);
+        if (wild) { WildDots.Clear(body); WildDots.Burst(WildDots.Kind.Leaf, pos + Vector3.up * 0.1f, 22, 3.4f, 0.8f, 0.3f); }
+        else { SkillParticles.Burst(pos, new Color(0.7f, 0.6f, 0.45f, 0.8f), 18, 3f, 0.5f, 0.2f, -0.2f); SkillFx.Burst(pos, 0.4f, 2.4f, new Color(0.85f, 0.7f, 0.4f, 0.5f), 0.4f); }
         int count = Decoys[I(currentLevel)];
         float start = Random.Range(0f, 360f);
         for (int i = 0; i < count; i++)
         {
             float a = (start + 360f / count * i) * Mathf.Deg2Rad;
             Vector3 p = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a)) * enemySpawnDistance;
-            Doron(p + Vector3.up * 0.25f, 1.1f, LeafBrown(0));   // ★ 2026-12-14 写しの場所でドロン
-            SkillDecoy.Spawn(caster, p, life, attractRadius, enemy.moveSpeed, 1, 0f, 0f, foxFire, leafColor, from: p);
+            if (!wild) Doron(p + Vector3.up * 0.25f, 1.1f, LeafBrown(0));   // ★ 2026-12-14 写しの場所でドロン
+            SkillDecoy.Spawn(caster, p, life, attractRadius, enemy.moveSpeed, 1, 0f, 0f, foxFire, leafColor, from: wild ? pos : p);
         }
     }
 

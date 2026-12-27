@@ -64,10 +64,13 @@ public abstract class SkillBase : MonoBehaviour
     {
         get { Transform t = NearestOpponent(); return t != null ? (Vector2)(t.position - CasterPosition) : Vector2.up; }
     }
+    // ★ 2026-12-26 敵が使う時、光の輪・集まる粒を出さず、体の動きとドットのかけらだけで見せるか（コードで描く 1 章の動物）
+    protected virtual bool BodyOnly => false;
+    protected CodeFigureView DrawnCaster => caster is EnemySkillCaster dc && dc.Enemy != null ? CodeFigureView.For(dc.Enemy) : null;
     protected SkillCastFx.Look CastLook() => new SkillCastFx.Look
     {
         motif = CastMotif, color = SkillColor, circle = CastCircle ?? MagicCircleTextures.Style.Rune,
-        icon = skillData != null ? skillData.iconSprite : null, enemy = IsEnemyCast, auto = IsAuto, aim = CastAim,
+        icon = skillData != null ? skillData.iconSprite : null, plain = BodyOnly, enemy = IsEnemyCast, auto = IsAuto, aim = CastAim,
     };
     protected virtual SkillCastFx.Charge BeginChargeFx(float duration) =>
         SkillCastFx.Begin(CastLook(), CasterTransform, CasterPosition, duration);
@@ -715,6 +718,7 @@ public abstract class SkillBase : MonoBehaviour
             windupParts = parts;
         }
 
+        if (BodyOnly) return;
         // ★ 足元に魔法陣が展開し、周りから魔力（光の粒）が集まる
         Color c = SkillColor;
         Vector3 pos = enemy.transform.position;

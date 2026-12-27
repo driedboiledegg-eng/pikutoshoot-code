@@ -62,6 +62,7 @@ public abstract class CodeFigure
         public double caw, sinceCaw;                    // 黒羽の群れ：鳴く構えの進み（0〜1）・放ってからの秒
         public double charge;                           // 幻猪の突進：地面をかく構えの進み（0〜1）
         public double rear, sinceRear;                  // 荒熊の怒り：構えの進み（0〜1）・叩きつけてからの秒
+        public double pack;                             // 群猟：連携のたまり具合（0〜1）
         public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
         public double lunge; public bool thrust; public double sinceThrust;   // 門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒

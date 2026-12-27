@@ -15,7 +15,7 @@ public class SkillDecoy : MonoBehaviour
     ISkillCaster owner;
     bool enemySide;
     Vector3 emergeFrom, emergeTo;
-    const float EmergeTime = 0.35f;
+    public const float EmergeTime = 0.35f, TiltTime = 0.45f;
     float attractRadius, lifetime, timer, moveSpeed, sway, stunSec, stunRadius, wobble;
     int endure;
     bool popped, emerging;
@@ -141,6 +141,12 @@ public class SkillDecoy : MonoBehaviour
         List<SpriteRenderer> copies = new List<SpriteRenderer>();
         // ★ 2026-12-26 コードで描く敵：今の絵をそのまま写す（本物と同じ動きをする。影は付けない）
         figure = CodeFigureView.For(source.GetComponent<EnemyController>());
+        if (figure != null && enemySide && figure.IsFox)   // ★ 2026-12-26 狐の写し：自分で駆けて、自分で止まる
+        {
+            shade = FoxShade.Create(transform, figure.Picture, figure.Feet - source.position, figure.transform.localScale.x < 0f ? -1f : 1f);
+            renderers = new[] { shade.Picture };
+            return;
+        }
         if (figure != null && figure.Picture != null)
         {
             SpriteRenderer pic = figure.Picture, r = new GameObject("Figure").AddComponent<SpriteRenderer>();
@@ -199,7 +205,7 @@ public class SkillDecoy : MonoBehaviour
     {
         timer += Time.deltaTime;
         if (wobble > 0f) wobble -= Time.deltaTime;
-        if (figure != null && renderers.Length > 0 && renderers[0] != null) renderers[0].transform.localScale = figure.transform.localScale;   // 本物が振り向いたら一緒に
+        if (shade == null && figure != null && renderers.Length > 0 && renderers[0] != null) renderers[0].transform.localScale = figure.transform.localScale;   // 本物が振り向いたら一緒に
 
         // ★ 敵の写し：本物の狐が倒れた・すくんだら消える
         if (enemySide && owner is EnemySkillCaster ec && (ec.Enemy == null || ec.Enemy.IsDeadNow || (ec.Enemy.Status != null && ec.Enemy.Status.Stunned)))
@@ -215,12 +221,13 @@ public class SkillDecoy : MonoBehaviour
             float e = 1f - (1f - k) * (1f - k);
             // 敵の写しは跳ねて飛び出す。プレイヤーの分身は本体から横へすべり出る
             transform.position = Vector3.Lerp(emergeFrom, emergeTo, e) + (enemySide ? Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.35f : Vector3.zero);
-            SetAlpha(Mathf.Lerp(1f, 0.6f, k));
+            if (shade != null) shade.Move((emergeTo - emergeFrom) / EmergeTime * Time.deltaTime, Time.deltaTime); else SetAlpha(Mathf.Lerp(1f, 0.6f, k));
             if (!enemySide && Random.value < 0.4f) SkillFx.Burst(transform.position, 0.3f, 0.7f, new Color(1f, 1f, 1f, 0.3f), 0.3f, SkillFx.Glow);
             if (k >= 1f) emerging = false;
             return;
         }
 
+        if (shade != null) { Skit(); return; }
         // 敵の分身は、狐のようにジグザグにプレイヤーへ寄っていく
         if (enemySide && moveSpeed > 0f)
         {
@@ -263,6 +270,26 @@ public class SkillDecoy : MonoBehaviour
     }
     Vector3 lastJitter;
     CodeFigureView figure;
+    FoxShade shade; float skit = TiltTime, skitAngle, skitSide; bool skitting;
+    // 狐の写しの動き：弾けた後は本物と一緒に首をかしげ、それぞれの向きへ駆けては止まる（速さの平均は前と同じくらい）
+    void Skit()
+    {
+        Vector2 step = Vector2.zero; PlayerController p = PlayerController.Current; skit -= Time.deltaTime;
+        if (skit <= 0f)
+        {
+            skitting = !skitting; if (skitSide == 0f) skitSide = emergeTo.x < emergeFrom.x ? -1f : 1f;
+            if (skitting) { skitAngle = Random.Range(28f, 58f) * skitSide; skitSide = -skitSide; }
+            skit = skitting ? Random.Range(0.6f, 0.95f) : Random.Range(0.4f, 0.65f);
+        }
+        if (skitting && p != null)
+        {
+            Vector2 to = p.transform.position - transform.position;
+            if (to.magnitude > 0.8f) step = (Vector2)(Quaternion.Euler(0f, 0f, skitAngle * Mathf.Clamp01((to.magnitude - 0.8f) / 1.5f)) * (Vector3)to.normalized) * moveSpeed * 2.1f * Time.deltaTime;
+        }
+        transform.position += (Vector3)step; shade.Move(step, Time.deltaTime);
+        if (timer > lifetime - 0.4f) shade.Picture.enabled = ((int)(timer * 20f) & 1) == 0;
+        if (timer >= lifetime) Pop();
+    }
 
     void SetAlpha(float a)
     {
@@ -297,6 +324,7 @@ public class SkillDecoy : MonoBehaviour
             Destroy(gameObject, 0.7f);
             return;
         }
+        if (shade != null) { WildDots.Burst(WildDots.Kind.Leaf, pos + Vector3.up * 0.1f, 12, 1.9f, 0.8f, 0.3f); Destroy(gameObject); return; }   // 葉に戻る
         SkillFx.Burst(pos, 0.3f, 1.6f, new Color(0.9f, 0.9f, 1f, 0.8f), 0.35f, SkillFx.Glow);
         SkillParticles.Burst(pos, new Color(0.7f, 0.6f, 0.45f, 0.7f), 10, 2f, 0.4f, 0.16f, -0.2f);
         Destroy(gameObject);

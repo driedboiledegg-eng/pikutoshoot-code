@@ -12,6 +12,7 @@ public class CrowFigure : BallFigure
     protected override double Stride => 12;
     const double Front = .8;
     public const double FlapTime = .393;   // 羽ばたき 1 回の秒
+    public const float RestTime = 1.3f;   // 群れを放った後の休み（打ち下ろしの 0.3 秒を含む）
     public override bool Flies => true;
     public override double TurnYaw => Front;
 
@@ -37,6 +38,12 @@ public class CrowFigure : BallFigure
             return o;
         }
         if (i.sinceCaw < .4) { double q = Ease(i.sinceCaw / .4); o.pose.hx = 4 * (1 - q); o.pose.by = -8 * (1 - q); o.pose.bx = -10 * (1 - q); o.pose.lean = -.1; o.pose.open = 1 - q; o.speed = Snap; return o; }
+        if (i.sinceCaw < RestTime)   // 放った後：翼を半分たたみ、低い所で小さく羽ばたいて休む
+        {
+            Flap(ref o.pose, i.time * 13, .38); o.pose.hy -= 8; o.pose.lean = .02; o.pose.head = -.28; o.pose.by -= 2.5; o.pose.bx -= 3; o.speed = Normal;
+            if (i.sinceCaw % .9 < .14) o.pose.light = 1;
+            return o;
+        }
         if (i.bite >= 0)   // 高く引いて、くちばしから落ちてくる
         {
             if (i.bite < .52) { double w = Ease(i.bite / .42); o.pose.hx = -4 * w; o.pose.hy += 6 * w; o.pose.lean = Mix(.22, .5, w); o.pose.by = 8 * w; o.pose.bx = 9 * w; o.speed = Normal; }

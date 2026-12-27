@@ -26,6 +26,7 @@ public static class SkillCastFx
         public bool enemy;        // 敵が使う（アイコン・魔法陣は出さない。敵は「ため」の魔法陣が別にある）
         public bool auto;         // 自動のスキル（少し控えめ）
         public Vector2 aim;       // 向き（光の矢など。無ければ上）
+        public bool plain;        // ★ 2026-12-26 体の動きとドットだけで見せる技（1 章の動物）：光の輪・粒を出さない
         public float circleSize;  // ★ 2026-11-14 足元の魔法陣の直径（0 なら既定の 1.9／自動 1.5）
     }
 
@@ -237,6 +238,7 @@ public static class SkillCastFx
             this.look = look; this.follow = follow; d = duration; hadFollow = follow != null;
             lite = !look.enemy && duration < LiteUnder;
             c = Opaque(look.color);
+            if (look.plain) return;
             Vector3 p = transform.position;
 
             // ★ 2026-11-14 ための魔法陣：大きめ（2.4／自動 1.9）。号令と同じく、大きな魔法陣が現れて縮みながら足元に収まる
@@ -352,7 +354,7 @@ public static class SkillCastFx
                 halo.color = SkillFx.A(c, 0.35f + 0.45f * k);
             }
 
-            if (!lite) switch (look.motif)   // ★ 2026-12-14 短いためは魔法陣だけ
+            if (!lite && !look.plain) switch (look.motif)   // ★ 2026-12-14 短いためは魔法陣だけ
             {
                 case Motif.Arcane:
                 case Motif.Roar:
@@ -560,7 +562,7 @@ public static class SkillCastFx
             }
             if (circleFx != null) circleFx.Close();
             if (rising != null) { var em = rising.emission; em.rateOverTime = 0f; rising.transform.SetParent(null, true); Destroy(rising.gameObject, 1.2f); }
-            ReleaseFx(look, p, follow, lite);
+            if (!look.plain) ReleaseFx(look, p, follow, lite);
             Destroy(gameObject);
         }
 
