@@ -425,10 +425,10 @@ public class EncyclopediaUI : MonoBehaviour
                 if (book && UIArt.Get("Enemy/enemy_c") != null)
                     CreateEnemyRecordCell(e, isKnown);
                 else
-                CreateCell(e.order, isKnown, e.icon, e.displayName, null,
+                CreateCell(e.order, isKnown, e.icon, EnemyBookHero.Name(e), null,
                     EncyclopediaDatabase.IsNew(e), false,
                     () => OpenFromList(() => BuildEnemyDetail(e)),
-                    StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)));
+                    EnemyBookHero.Tone(e), e);
                 shown++;
             }
         }
@@ -559,7 +559,7 @@ public class EncyclopediaUI : MonoBehaviour
 
     // 一覧の1マス
     void CreateCell(int number, bool isKnown, Sprite icon, string name, Color? rarityColor,
-                    bool hasNew, bool isOwned, Action onClick, float iconTone = -1f)
+                    bool hasNew, bool isOwned, Action onClick, float iconTone = -1f, EncyclopediaDatabase.EnemyEntry enemy = null)
     {
         Button cell = CreateButton(listContent, "", 26f, isKnown ? onClick : null);
         SetButtonColors(cell, isKnown ? cellColor : unknownColor, textColor);
@@ -587,6 +587,7 @@ public class EncyclopediaUI : MonoBehaviour
         {
             Image iconImg = CreateImage(cellRect, isKnown ? Color.white : new Color(0f, 0f, 0f, 0.6f), icon);
             iconImg.preserveAspect = true;
+            if (enemy != null) EnemyBookIcon.Set(iconImg, enemy);   // ★ 今の戦いの姿（1 コマに 1 枚ずつ）
             if (isKnown) StoryIcon.Apply(iconImg, iconTone);
             RectTransform iconRect = iconImg.rectTransform;
             iconRect.anchorMin = new Vector2(0.12f, 0.3f);
@@ -708,12 +709,16 @@ public class EncyclopediaUI : MonoBehaviour
         int level = p != null ? StoryText.GetLevel(p, kills) : StoryText.MaxLevel;
 
         detailTitle.text = "敵";
-        AddHeader(e.icon, e.displayName, textColor, $"No.{e.order}",
+        // ★ 2026-12-27 今の戦いの姿と、ボスは奥に本当の姿（EnemyBookHero）。コードで描かない敵は前の札
+        bool hero = EnemyBookHero.TryCreate(detailContent, e);
+        if (hero) { headerTexts = null; detailTitle.text = $"No.{e.order}"; }
+        else AddHeader(e.icon, e.displayName, textColor, $"No.{e.order}",
             p != null ? StoryText.GetMonsterTone(p, kills) : -1f,
             e.isBoss || (p != null && Threat.IsBoss(p.enemyClass)));
 
         RectTransform info = TagRow(16f);
-        if (p != null) DetailKit.Pill(info, $"脅威 {p.enemyClass}", FocusPanel.ThreatColor(p.enemyClass), Color.white, 44f, 24f);
+        if (hero) { }
+        else if (p != null) DetailKit.Pill(info, $"脅威 {p.enemyClass}", FocusPanel.ThreatColor(p.enemyClass), Color.white, 44f, 24f);
         else if (e.isBoss) DetailKit.Pill(info, "ボス", new Color(0.55f, 0.2f, 0.16f), Color.white, 44f, 24f);
         string killLabel = p != null ? StoryText.GetKillsLabel(p, kills) : $"撃破 {kills}";
         TextMeshProUGUI killText = DetailKit.Text(info, killLabel, 26f, subTextColor);
@@ -756,11 +761,11 @@ public class EncyclopediaUI : MonoBehaviour
         foreach (SkillData s in e.useSkills) uses.Add(ItemLink(s));
         AddLinks(uses, "―");
 
-        AddSectionTitle("落とす");
+        if (e.dropWeapons.Count + e.dropSkills.Count + e.holdAccessories.Count > 0) AddSectionTitle("落とす");
         List<LinkData> drops = new List<LinkData>();
         foreach (WeaponData w in e.dropWeapons) drops.Add(ItemLink(w));
         foreach (SkillData s in e.dropSkills) drops.Add(ItemLink(s));
-        AddLinks(drops, "―");
+        if (drops.Count > 0) AddLinks(drops, "―");
         if (drops.Count > 0 && ec != null)
             AddParagraph($"ドロップ率 {ec.dropRate * 100f:0.#}%", 24f, subTextColor);
         if (e.holdAccessories.Count > 0)
@@ -819,7 +824,7 @@ public class EncyclopediaUI : MonoBehaviour
         return new LinkData
         {
             label = label,
-            icon = fromList ? e.icon : null,
+            icon = fromList ? EnemyBookHero.Icon(e) : null,
             labelColor = can ? textColor : subTextColor,
             onClick = can ? () => { if (fromList) OpenFromList(() => BuildEnemyRecord(e)); else Navigate(() => BuildEnemyRecord(e)); } : (Action)null,
         };
@@ -1061,7 +1066,7 @@ public class EncyclopediaUI : MonoBehaviour
                     links.Add(new LinkData
                     {
                         label = known ? $"{e.displayName}の言葉" : "？？？",
-                        icon = known ? e.icon : null,
+                        icon = known ? EnemyBookHero.Icon(e) : null,
                         labelColor = known ? textColor : subTextColor,
                         onClick = known ? () => OpenFromList(() => BuildBossWords(e)) : (Action)null,
                     });
@@ -1263,7 +1268,7 @@ public class EncyclopediaUI : MonoBehaviour
         return new LinkData
         {
             label = known ? e.displayName : "？？？（未遭遇）",
-            icon = known ? e.icon : null,
+            icon = known ? EnemyBookHero.Icon(e) : null,
             labelColor = known ? textColor : subTextColor,
             onClick = known ? () => OpenEnemy(e) : (Action)null,
         };
@@ -1421,7 +1426,7 @@ public class EncyclopediaUI : MonoBehaviour
 
         RectTransform gridRect = CreateRect("Links", detailContent);
         GridLayoutGroup grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(462f, 92f);
+        grid.cellSize = new Vector2(444f, 92f);   // ★ 2026-12-27 右の札の端が切れていた
         grid.spacing = new Vector2(12f, 12f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 2;
@@ -1635,11 +1640,11 @@ public class EncyclopediaUI : MonoBehaviour
             // 窓（上の方）に顔
             Image back = CreateImage(r, UITheme.FillSunken, null);
             Anchor(back.rectTransform, Rect.MinMaxRect(0.17f, 0.32f, 0.82f, 0.85f));
-            if (known && e.icon != null)
+            if (known && EnemyBookHero.Icon(e) != null)
             {
-                Image face = CreateImage(r, Color.white, e.icon);
+                Image face = CreateImage(r, Color.white, EnemyBookHero.Icon(e));
                 face.preserveAspect = true;
-                StoryIcon.Apply(face, e.profile != null ? StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)) : -1f);
+                StoryIcon.Apply(face, EnemyBookHero.Tone(e));
                 Anchor(face.rectTransform, Rect.MinMaxRect(0.21f, 0.35f, 0.78f, 0.82f));
             }
             else

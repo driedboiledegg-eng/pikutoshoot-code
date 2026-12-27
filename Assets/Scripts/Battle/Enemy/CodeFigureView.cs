@@ -86,10 +86,10 @@ public class CodeFigureView : MonoBehaviour
     static CodeFigure Islander(string name, int kind)
     {
         if (name != "名もなき民" && name != "見回り兵_弓" && name != "見回り兵_槍" && name != "見回りの長" && name != "農民" && name != "木こり" && name != "盾兵" && name != "見張り番" && name != "草刈りの娘" && name != "羊飼い" && name != "聖職者" && name != "狩人" && name != "漁師") return null;
-        int chapter = StoryProgress.CurrentStageChapter;
+        int chapter = inBook ? 1 : StoryProgress.CurrentStageChapter;
         if (chapter != 0 && chapter != 1) return null;
         // 1 章の 1 日（docs/CHAPTER1_REWORK.md §2）：1〜8 面は明るいので灯りは消えている。9 面の日暮れからまた灯す
-        int stage = chapter == 1 ? StageNumber() : 0;
+        int stage = inBook ? 2 : chapter == 1 ? StageNumber() : 0;
         bool shore = stage == 1, day = chapter == 1 && stage <= 8;
         string key = name + chapter + (shore ? "s" : day ? "d" : "n") + "_" + kind;
         if (figures.TryGetValue(key, out CodeFigure f)) return f;
@@ -98,6 +98,11 @@ public class CodeFigureView : MonoBehaviour
         figures[key] = l;
         return l;
     }
+    // ★ 2026-12-27 図鑑・面の情報：今いる面に関わらず、島の昼の姿で出す
+    static bool inBook;
+    static CodeFigure BookFigure(string name) { inBook = true; try { return FigureFor(name); } finally { inBook = false; } }
+    public static bool InBook(string name) => Preview != 0 && !string.IsNullOrEmpty(name) && BookFigure(name) != null;
+    public static CodeFigurePortrait BookPortrait(string name) => new CodeFigurePortrait(BookFigure(name), false);
     static int StageNumber()   // 「C1_Stage05_Data」の 5。分からない時は 1 章の昼の面として 2
     {
         StageData s = GameManager.Instance != null ? GameManager.Instance.currentStageData : null;

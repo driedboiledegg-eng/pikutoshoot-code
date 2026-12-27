@@ -502,8 +502,9 @@ public class StageDetailView : MonoBehaviour
         if (e.icon != null)
         {
             Image p = HomeKit.Picture(pic, e.icon, "Pic");
+            EnemyBookIcon.Set(p, e);   // ★ 2026-12-27 今の戦いの姿
             HomeKit.Fill(p.rectTransform);
-            if (known) StoryIcon.Apply(p, StoryText.GetMonsterTone(e.profile, EncyclopediaDatabase.GetKills(e)));
+            if (known) StoryIcon.Apply(p, EnemyBookHero.Tone(e));
             else p.color = Unknown;   // 影だけ見せる
         }
         else

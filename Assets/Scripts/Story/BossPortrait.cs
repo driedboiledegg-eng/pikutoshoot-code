@@ -39,7 +39,7 @@ public class BossPortrait : MonoBehaviour
     public static Texture2D Find(string enemyId) => Resources.Load<Texture2D>("BossArt/" + enemyId.Normalize());
 
     // 絵を替えて、初めの状態にする
-    public void Show(string enemyId, Texture2D texture, Vector2 size)
+    public void Show(string enemyId, Texture2D texture, Vector2 size, PerceptionState? view = null)
     {
         gameObject.SetActive(texture != null);
         foreach (Chip c in chips) { c.life = 0f; c.image.enabled = false; }
@@ -50,7 +50,7 @@ public class BossPortrait : MonoBehaviour
         Rect.sizeDelta = size;
         material.SetVector("_Cells", new Vector4(Mathf.Round(size.x / BattleSkin.Dot), Mathf.Round(size.y / BattleSkin.Dot), 0f, 0f));
 
-        state = StoryProgress.CurrentStagePerception;
+        state = view ?? StoryProgress.CurrentStagePerception;   // 図鑑は、進んだ章での見え方
         shown = 0f; spawn = 0f;
         nextGlimpse = Random.Range(0.8f, 2f); glimpseEnd = 0f;
         string flag = "true_form_" + enemyId;

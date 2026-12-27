@@ -47,10 +47,10 @@ public static class EnemyRecordCard
         Anchor(window.rectTransform, Window, 0f);
 
         // 絵（物語仕様の敵は、戦闘中と同じ紫の濃淡で正体の色を隠す）
-        if (known && entry.icon != null)
+        if (known && EnemyBookHero.Icon(entry) != null)
         {
-            Image icon = UIArt.Icon(root, entry.icon, "Icon");
-            StoryIcon.Apply(icon, StoryText.GetMonsterTone(entry.profile, EncyclopediaDatabase.GetKills(entry)));
+            Image icon = UIArt.Icon(root, EnemyBookHero.Icon(entry), "Icon");
+            StoryIcon.Apply(icon, EnemyBookHero.Tone(entry));
             Anchor(icon.rectTransform, Window, 0.12f);
         }
         else

@@ -144,7 +144,8 @@ public static class DefeatRecord
         f.wave = scroll != null ? scroll.CurrentWaveIndex : 0;
 
         EncyclopediaDatabase.EnemyEntry entry = EncyclopediaDatabase.GetEnemy(f.id);
-        if (entry != null && entry.icon != null) f.icon = entry.icon;
+        Sprite drawn = EnemyBookHero.Icon(entry);   // ★ 2026-12-27 今の戦いの姿
+        if (drawn != null) f.icon = drawn;
         else if (p != null && p.portrait != null) f.icon = p.portrait;
         else
         {
