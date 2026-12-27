@@ -3,7 +3,9 @@ using UnityEngine;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 近接武器の当たりの演出（画像を使わず、コードで描く）
 //
-//   PlaySlash：敵を斬った時。細い斬り跡が一瞬走り、火花が斬った向きへ散る
+//   PlaySlash：斬った時・斬られた時。小さなドットのかけらが、斬った向きへ散って落ちる
+//     ★ 2026-12-26 光る斬り跡の線と丸い光はやめた（開発者「昔作った斬撃エフェクトを使用しないで」）。
+//       当たったことは、白く光る・押される（敵）と、HP の弧（自機）で分かる
 //   PlayParry：弾を防いだ時。白い星形の閃きと小さな輪が弾け、火花が弾き返す向きへ扇状に散る
 //
 // 以前の斬撃エフェクト（大きな斬撃の絵）は目立ちすぎて見にくかったので、
@@ -15,12 +17,9 @@ public class MeleeImpactEffect : MonoBehaviour
     const int SortingOrder = 40;
 
     // ─── 斬った時 ───
-    const float SlashLength = 0.55f;          // 斬り跡の長さ（ユニット。敵の背丈は約1）
-    const float SlashLife = 0.14f;
-    const int SlashSparks = 6;
-    const int CriticalSparks = 11;
-    static readonly Color SparkHot = new Color(1f, 0.95f, 0.75f, 1f);    // 火花の芯
-    static readonly Color SparkCool = new Color(1f, 0.55f, 0.2f, 1f);    // 消える前の色
+    const int Chips = 5, CriticalChips = 9;
+    const float Dot = 1f / 48f;               // コードで描く敵（CodeFigureView）と同じ細かさ
+    static readonly Color[] ChipColors = { new Color(0.93f, 0.89f, 0.78f, 1f), new Color(0.78f, 0.68f, 0.52f, 1f), new Color(0.52f, 0.42f, 0.34f, 1f) };
 
     // ─── 防いだ時 ───
     const float ParryFlashSize = 0.38f;
@@ -35,25 +34,12 @@ public class MeleeImpactEffect : MonoBehaviour
     {
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
         dir.Normalize();
-        float scale = critical ? 1.4f : 1f;
-        MeleeImpactEffect fx = Create("SlashImpact", pos);
-
-        // 斬り跡：斬った向きに対して斜めに走る細い線（属性の色を少しだけ混ぜる）
-        Color tint = Color.Lerp(Color.white, ElementColor(element), 0.3f);
-        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f + Random.Range(-25f, 25f);
-        fx.AddPiece(StreakSprite(), Vector3.zero, angle, new Vector2(SlashLength * scale, 0.09f * scale),
-            tint, SlashLife, Vector2.zero, 0f, grow: 0.5f);
-
-        // 当たった瞬間の小さな光
-        fx.AddPiece(DotSprite(), Vector3.zero, 0f, Vector2.one * 0.22f * scale,
-            new Color(1f, 0.95f, 0.85f, 0.9f), 0.07f, Vector2.zero, 0f, grow: 0.3f);
-
-        // 火花：斬った向きを中心に ±60度へ散る
-        int count = critical ? CriticalSparks : SlashSparks;
+        MeleeImpactEffect fx = Create("HitChips", pos);
+        int count = critical ? CriticalChips : Chips;
         for (int i = 0; i < count; i++)
         {
-            Vector2 v = Rotate(dir, Random.Range(-60f, 60f)) * Random.Range(3f, 6f) * (critical ? 1.2f : 1f);
-            fx.AddSpark(v, Random.Range(0.18f, 0.3f), Random.Range(0.1f, 0.18f) * scale, SparkHot, SparkCool);
+            Vector2 v = Rotate(dir, Random.Range(-65f, 65f)) * Random.Range(1.4f, 3.2f) * (critical ? 1.25f : 1f) + Vector2.up * 0.8f;
+            fx.AddChip(v, Random.Range(0.18f, 0.32f), i % 3 == 0 ? 3 : 2, ChipColors[i % ChipColors.Length]);
         }
     }
 
@@ -94,6 +80,7 @@ public class MeleeImpactEffect : MonoBehaviour
         public Color from, to;
         public bool isSpark;
         public float sparkLength;
+        public bool isChip; public Vector2 at;   // かけら：本当の位置（見た目はドットにそろえる）
     }
 
     readonly System.Collections.Generic.List<Piece> pieces = new System.Collections.Generic.List<Piece>();
@@ -134,6 +121,15 @@ public class MeleeImpactEffect : MonoBehaviour
         UpdateSpark(p, 0f);
     }
 
+    // かけら：四角いドット。にじませず、消える時もうすくしない
+    void AddChip(Vector2 velocity, float life, int dots, Color color)
+    {
+        SpriteRenderer r = NewRenderer(ChipSprite());
+        r.color = color;
+        r.transform.localScale = new Vector3(dots * Dot, dots * Dot, 1f);
+        pieces.Add(new Piece { r = r, life = life, velocity = velocity, isChip = true, from = color, to = color });
+    }
+
     SpriteRenderer NewRenderer(Sprite sprite)
     {
         GameObject obj = new GameObject("Piece");
@@ -162,7 +158,14 @@ public class MeleeImpactEffect : MonoBehaviour
             }
             alive = true;
 
-            if (p.isSpark)
+            if (p.isChip)
+            {
+                p.velocity += Vector2.down * 9f * dt;
+                p.at += p.velocity * dt;
+                Vector3 w = transform.position + (Vector3)p.at;
+                p.r.transform.position = new Vector3(Mathf.Round(w.x / Dot) * Dot, Mathf.Round(w.y / Dot) * Dot, w.z);
+            }
+            else if (p.isSpark)
             {
                 // 火花は速く飛び出して、すぐ減速する
                 p.velocity *= Mathf.Pow(0.02f, dt);
@@ -200,34 +203,10 @@ public class MeleeImpactEffect : MonoBehaviour
         return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
     }
 
-    static Color ElementColor(WeaponElement element)
-    {
-        switch (element)
-        {
-            case WeaponElement.Magic: return new Color(0.55f, 0.6f, 1f);
-            case WeaponElement.Blood: return new Color(1f, 0.35f, 0.3f);
-            default: return new Color(0.6f, 1f, 0.6f);
-        }
-    }
-
     // ━━━ 形（白。色は使う側で付ける。最初に1回だけ作る）━━━
-    static Sprite streak, dot, star, ring, line;
+    static Sprite chip, star, ring, line;
 
-    // 斬り跡：中央が太く両端が細い、横長の線
-    static Sprite StreakSprite() => streak != null ? streak : (streak = Make(64, 16, (x, y) =>
-    {
-        float u = Mathf.Abs(x * 2f - 1f);            // 0=中央, 1=端
-        float half = Mathf.Lerp(0.45f, 0.05f, u);    // 太さ（端ほど細い）
-        float d = Mathf.Abs(y * 2f - 1f);
-        return Mathf.Clamp01((half - d) / 0.12f) * (1f - u * u * 0.5f);
-    }));
-
-    // 小さな光の点（やわらかい円）
-    static Sprite DotSprite() => dot != null ? dot : (dot = Make(32, 32, (x, y) =>
-    {
-        float d = Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) * 2f;
-        return Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d);
-    }));
+    static Sprite ChipSprite() => chip != null ? chip : (chip = Make(1, 1, (x, y) => 1f));
 
     // 星形の閃き：縦横の細い光の筋＋中心の光
     static Sprite StarSprite() => star != null ? star : (star = Make(48, 48, (x, y) =>

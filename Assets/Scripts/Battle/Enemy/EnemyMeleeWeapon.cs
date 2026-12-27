@@ -415,22 +415,6 @@ public class EnemyMeleeWeapon : MonoBehaviour
         if (PlayMotion(() => target != null ? target.position : fallback, StrikePlayer))
             return;
 
-        if (slashEffectPrefab != null)
-        {
-            // 武器の位置にエフェクト
-            Instantiate(
-                slashEffectPrefab,
-                transform.position,
-                Quaternion.identity);
-
-            // ★ プレイヤーの位置にヒット用エフェクトを出す
-            if (hitSlashEffectPrefab != null)
-                Instantiate(
-                    hitSlashEffectPrefab,
-                    player.position,
-                    Quaternion.identity);
-        }
-
         float damage = StrikeDamage(); // ★ スキルの強化・敵の攻撃力も入る
         damage = MeleeParry.DefendPlayer(transform.position, damage);   // ★ プレイヤーの盾が受け止める
         if (damage <= 0f) return;

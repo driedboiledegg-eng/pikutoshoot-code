@@ -75,13 +75,9 @@ public class SlingWatchFigure : LanternFigure
     void Sling(Along T, bool loaded)
     {
         keep = true;
-        P[] rod = { T(-20, .6), T(-8, -.5), T(4, .5), T(16, -.4), T(27, 0) }, l = { T(26), T(31, -5.4), T(41, -6.6) }, r = { T(26), T(31, 5.4), T(41, 6.6) };
-        void Path(P[] a, double r0, double r1, Rgb k) { for (int i = 0; i + 1 < a.Length; i++) Limb(a[i], a[i + 1], Mix(r0, r1, i / (double)a.Length), Mix(r0, r1, (i + 1) / (double)a.Length), k); }
-        Path(rod, 2.6, 2.6, Dark); Path(l, 2.4, 2.1, Dark); Path(r, 2.4, 2.1, Dark); Path(rod, 1.6, 1.6, Staff); Path(l, 1.5, 1.2, Staff.Mul(1.15)); Path(r, 1.5, 1.2, Staff);
-        foreach (double d in new[] { -9.0, 8, 23 }) for (int k = 0; k < 2; k++) Limb(T(d + k * 2, -1.8), T(d + k * 2, 1.8), .8, .8, k == 0 ? Wrap : Wrap.Mul(.75));
-        Limb(T(39, -6.4), T(41, -6.6), 1.4, 1.4, Wrap); Limb(T(39, 6.4), T(41, 6.6), 1.4, 1.4, Wrap);
+        Carve(T(0), T(10), T(0, 10), -22, 43, -10, 10, FolkArms.Crook);
         Line(T(39, -6), T(33.5, -2.5), Wrap); Line(T(39, 6), T(33.5, 2.5), Wrap); Limb(T(33.4, -2.6), T(33.4, 2.6), 1.8, 1.8, Leather);
-        if (loaded) { Limb(T(36), T(36), 4, 4, Dark); Limb(T(36), T(36), 3.1, 3.1, Stone); }
+        if (loaded) { Pebble(T(36), 4.2); }
         keep = false;
     }
 }

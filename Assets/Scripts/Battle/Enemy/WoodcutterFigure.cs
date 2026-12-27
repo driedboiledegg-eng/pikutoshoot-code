@@ -113,9 +113,6 @@ public class WoodcutterFigure : LanternFigure
     delegate P Along(double d, double w = 0);
     void Axe(Along T)
     {
-        keep = true; Limb(T(-6, 0), T(18, 0), 2.3, 2.3, Dark); Limb(T(-6, 0), T(18, 0), 1.35, 1.35, Pole.Mul(1.15));
-        P[] outline = { T(18.6, -2.4), T(20.4, 8.6), T(9.4, 8.6), T(12.2, -2.4) }, face = { T(17.6, -1.6), T(19, 7.8), T(10.8, 7.8), T(13.2, -1.6) };
-        foreach (P q in outline) Add(q.x, q.y, q.z); Fill(Dark, Look.Flat); foreach (P q in face) Add(q.x, q.y, q.z); Fill(Steel, Look.Flat);
-        Line(T(19, 7.4), T(10.8, 7.4), Edge); Line(T(18.8, 6.6), T(11, 6.6), Edge.Mul(.85)); keep = false;
+        keep = true; Carve(T(0), T(10), T(0, 10), -9, 23, -5, 12, FolkArms.Axe); keep = false;
     }
 }

@@ -131,6 +131,7 @@ public class CodeFigureView : MonoBehaviour
     float ppu;
 
     CodeFigure.Input input;
+    SwingGhost ghost;           // 近接の振りの残像
     float side = 1f;            // +1：絵のまま（左向き）、-1：右向き
     float clock, lastDraw, holdUntil = -10f, aimAt = -10f, releasedAt = -10f, loweredAt = -10f, volleyAt = -10f, idleAt, want, jump, volleyPull, meleeAt = -10f, ralliedAt = -10f, prayedAt = -10f, flutedAt = -10f, burstAt = -10f, lastStrike = -10f, puffedAt = -10f, rushAt = -10f, trickedAt = -10f, cawedAt = -10f, rearedAt = -10f, howledAt = -10f, hoppedAt = -10f;
     bool aiming, hopping, howling;
@@ -247,7 +248,7 @@ public class CodeFigureView : MonoBehaviour
 
     void LateUpdate()
     {
-        if (dead) { DeadTick(); OverRoof(); return; }
+        if (dead) { if (ghost != null) { Destroy(ghost.gameObject); ghost = null; } DeadTick(); OverRoof(); return; }
         if (enemy == null) { Destroy(gameObject); return; }
         HideOld();
         float dt = parts.actActive && !parts.actScaled ? Time.unscaledDeltaTime : Time.deltaTime;   // 登場の芝居は止めた時間の中でも動く
@@ -257,6 +258,7 @@ public class CodeFigureView : MonoBehaviour
         Place(dt);
         Redraw(dt);
         MirrorLook();
+        if (ghost != null) ghost.Show(body);
         OverRoof();
         CarryWeapon();
         Report();
@@ -504,6 +506,8 @@ public class CodeFigureView : MonoBehaviour
         figure.Draw(shot);
         texture.LoadRawTextureData(figure.Pixels);
         texture.Apply(false, false);
+        if (ghost == null && figure.Weapon.paint != null) ghost = SwingGhost.Attach(transform, ppu);
+        if (ghost != null) ghost.Feed(figure.Weapon, input.melee && input.sinceStrike > -0.06 && input.sinceStrike < 0.3);
         CodeFigure.P m = figure.Muzzle;
         headTop = (float)(CodeFigure.GroundY - figure.Eye.y + (figure.Heavy ? 34 : 12)) / ppu;
         muzzle = new Vector3((float)(m.x - CodeFigure.CenterX) / ppu, (float)(CodeFigure.GroundY - m.y) / ppu, 0f);

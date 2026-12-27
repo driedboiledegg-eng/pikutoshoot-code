@@ -70,8 +70,7 @@ public class FarmerFigure : LanternFigure
         Head(.72, 1.05, 6.6, p.light);
         if (p.drop < .5)   // 倒れた後は、奪われる本物の鍬が落ちる
         {
-            keep = true; Limb(S(-9), S(31), 2.4, 2.4, Dark); P q = S(-9); for (int i = 1; i <= 5; i++) { P r = S(-9 + i * 8, i % 2 == 0 ? .5 : -.4); Limb(q, r, 1.4, 1.4, i % 2 == 0 ? Pole : Pole.Mul(1.22)); q = r; }
-            Limb(S(30, -1), S(26, 13), 3, 2.6, Dark); Limb(S(30, 0), S(26.4, 12), 1.9, 1.7, new Rgb(112, 114, 112)); Line(S(27.5, 9), S(26, 13), new Rgb(196, 200, 190)); Limb(S(28), S(31.5), 2, 2, Rope); keep = false;
+            keep = true; Carve(S(0), S(10), S(0, 10), -11, 37, -5, 16, FolkArms.Hoe); Reaches(15, 0, 32, 7); keep = false;
             Sleeve(sh, hand, sway * .5);
         }
     }

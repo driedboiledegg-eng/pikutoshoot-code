@@ -101,11 +101,6 @@ public class ReaperFigure : LanternFigure
     delegate P Along(double d, double w = 0);
     void Sickle(Along T)   // 草刈り鎌（落とす武器の絵と同じ形：布を巻いた短い柄・大きく弧を描く刃）
     {
-        keep = true; P[] b = { T(9), T(14, -1.5), T(19, .5), T(22.5, 5), T(23, 10.5), T(20.5, 16), T(16, 20) }; double[] r = { 2, 2.6, 2.9, 2.7, 2.2, 1.5, .5 };
-        Limb(T(-7), T(9), 2.7, 2.6, Dark); for (int i = 0; i < 6; i++) Limb(b[i], b[i + 1], r[i] + .9, r[i + 1] + .8, Dark);
-        Limb(T(-6.4), T(9), 1.8, 1.7, Haft); for (int k = 0; k < 2; k++) { Limb(T(-4 + k * 11, -1.7), T(-4 + k * 11, 1.7), 1, 1, Wrap); Limb(T(-2.4 + k * 11, -1.7), T(-2.4 + k * 11, 1.7), .8, .8, Wrap.Mul(.74)); }
-        for (int i = 0; i < 6; i++) Limb(b[i], b[i + 1], r[i], r[i + 1], Steel);
-        P[] n = { T(13, .8), T(17, 2.4), T(19.8, 6), T(20.2, 10.4), T(18.4, 15), T(16, 20) }; for (int i = 0; i < 5; i++) Line(n[i], n[i + 1], Edge);   // 研いだ内側の刃
-        keep = false;
+        keep = true; Carve(T(0), T(10), T(0, 10), -9, 29, -6, 23, FolkArms.Sickle); Reaches(7, 0, 32, 13); keep = false;
     }
 }

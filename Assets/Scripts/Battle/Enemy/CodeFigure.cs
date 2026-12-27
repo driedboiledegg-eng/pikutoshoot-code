@@ -205,7 +205,7 @@ public abstract class CodeFigure
     // 目に見えない細かい差は、段にそろえる
     protected Pose Begin(in Shot s, out double sway)
     {
-        Pose p = s.pose; Yaw = s.yaw; keep = false; count = 0;
+        Pose p = s.pose; Yaw = s.yaw; keep = false; count = 0; Weapon = default;
         p.lean = Math.Round(p.lean / .02) * .02; p.head = Math.Round(p.head / .02) * .02; p.hx = Math.Round(p.hx * 2) / 2; p.hy = Math.Round(p.hy * 2) / 2;
         sway = Math.Round(s.sway * 2) / 2;
         Array.Clear(Pixels, 0, Pixels.Length); Array.Clear(Keep, 0, Keep.Length);
@@ -280,6 +280,51 @@ public abstract class CodeFigure
                 Put(x, y, c.Mul(k < -.35 ? 1.25 : k > .4 ? .68 : 1));
             }
     }
+
+    // ★ 2026-12-26 武器を 1 ドットずつ描き込む（絵は FolkArms）。o＝武器の (0,0)、d10・w10＝柄に沿って・横へ 10 ドット進んだ点。まわりに暗い縁
+    // ★ 2026-12-26 今描いた武器の位置（SwingGhost が、振りの残像に使う）。in・out＝刃の根元と先。thrust＝突く武器
+    public struct Held
+    {
+        public double x, y, ax, ay, bx, by, d0, d1, w0, w1, inD, inW, outD, outW; public bool thrust; public FolkArms.Paint paint;
+        public void Point(double d, double w, out double px, out double py) { px = x + ax * d + bx * w; py = y + ay * d + by * w; }
+        public static Held Between(in Held a, in Held b, double u)   // 位置はまっすぐ、向きは回しながら
+        {
+            Held h = b; h.x = Mix(a.x, b.x, u); h.y = Mix(a.y, b.y, u); Turn(a.ax, a.ay, b.ax, b.ay, u, out h.ax, out h.ay); Turn(a.bx, a.by, b.bx, b.by, u, out h.bx, out h.by); return h;
+        }
+        static void Turn(double x0, double y0, double x1, double y1, double u, out double x, out double y)
+        {
+            double p = Math.Atan2(y0, x0), q = Math.Atan2(y1, x1) - p; while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI;
+            double l = Mix(Math.Sqrt(x0 * x0 + y0 * y0), Math.Sqrt(x1 * x1 + y1 * y1), u), a = p + q * u; x = Math.Cos(a) * l; y = Math.Sin(a) * l;
+        }
+    }
+    public Held Weapon { get; private set; }
+    protected void Reaches(double inD, double inW, double outD, double outW, bool thrust = false) { Held h = Weapon; h.inD = inD; h.inW = inW; h.outD = outD; h.outW = outW; h.thrust = thrust; h.paint = lastPaint; Weapon = h; }
+    FolkArms.Paint lastPaint;
+
+    static readonly FolkArms.Ink[] carved = new FolkArms.Ink[W * H];
+    protected void Carve(P o, P d10, P w10, double d0, double d1, double w0, double w1, FolkArms.Paint paint)
+    {
+        P q = At(o.x, o.y, o.z), a = At(d10.x, d10.y, d10.z), b = At(w10.x, w10.y, w10.z);
+        double ax = (a.x - q.x) / 10, ay = (a.y - q.y) / 10, bx = (b.x - q.x) / 10, by = (b.y - q.y) / 10, det = ax * by - ay * bx;
+        double al = Math.Sqrt(ax * ax + ay * ay) + 1e-6, bl = Math.Sqrt(bx * bx + by * by) + 1e-6;
+        if (Math.Abs(det) < .3 * al * bl || bl < .45) { double k = (det < 0 ? -1 : 1) * Math.Max(.62, bl); bx = -ay / al * k; by = ax / al * k; det = ax * by - ay * bx; bl = Math.Abs(k); }   // 真横から見て薄くつぶれる時も、少し面を見せる
+        if (al < .12) return;
+        lastPaint = paint; Weapon = new Held { x = q.x, y = q.y, ax = ax, ay = ay, bx = bx, by = by, d0 = d0, d1 = d1, w0 = w0, w1 = w1 };
+        double ld = (-.55 * ax - .83 * ay) / al, lw = (-.55 * bx - .83 * by) / bl;
+        double l = 1e9, r = -1e9, t = 1e9, u = -1e9;
+        for (int i = 0; i < 4; i++) { double d = (i & 1) == 0 ? d0 : d1, w = (i & 2) == 0 ? w0 : w1, x = q.x + ax * d + bx * w, y = q.y + ay * d + by * w; l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); u = Math.Max(u, y); }
+        int x0 = Math.Max(1, (int)l - 1), x1 = Math.Min(W - 2, (int)r + 2), y0 = Math.Max(1, (int)t - 1), y1 = Math.Min(H - 2, (int)u + 2);
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { double X = x + .5 - q.x, Y = y + .5 - q.y; carved[y * W + x] = paint((X * by - Y * bx) / det, (Y * ax - X * ay) / det, ld, lw); }
+        Rgb edge = new Rgb(20, 18, 24);
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
+        {
+            int i = y * W + x; FolkArms.Ink c = carved[i];
+            if (c.a != 0) Put(x, y, new Rgb(c.r, c.g, c.b));
+            else if (x > x0 && carved[i - 1].a != 0 || x < x1 && carved[i + 1].a != 0 || y > y0 && carved[i - W].a != 0 || y < y1 && carved[i + W].a != 0) Put(x, y, edge);
+        }
+    }
+    // 割れた石（投げる石と同じ絵）
+    protected void Pebble(P at, double r) => Carve(at, new P(at.x, at.y + r * 10 / Tall, at.z), new P(at.x - r * 10, at.y, at.z), -1.3, 1.3, -1.3, 1.3, FolkArms.Stone);
 
     protected void Line(P a, P b, Rgb c)
     {

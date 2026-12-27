@@ -56,8 +56,7 @@ public class WatchSpearFigure : LanternFigure
         keep = true;
         if (p.drop < .5)   // 倒れた後は、奪われる本物の槍が落ちるので描かない
         {
-        Limb(S(-20), S(27), 2.6, 2.6, Dark); P q = S(-20); for (int i = 1; i <= 6; i++) { P r = S(-20 + i * 7.7, i % 2 == 0 ? .7 : -.4); Limb(q, r, 1.5, 1.5, i % 2 == 0 ? new Rgb(134, 116, 92) : new Rgb(154, 136, 108)); q = r; }
-        Limb(S(27), S(38), 3.4, 1.4, Dark); Limb(S(24), S(27.5), 2.2, 2.2, Rope); Limb(S(28), S(37), 2.6, .6, Bone);
+        Carve(S(0), S(10), S(0, 10), -22, 45, -6, 6, FolkArms.Spear); Reaches(27, 0, 44, 0, true);
         }
         keep = false;
         if (p.drop < .5) Sleeve(sh, hand, sway);

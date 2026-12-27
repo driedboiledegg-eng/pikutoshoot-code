@@ -441,7 +441,7 @@ public class EnemyWeapon : MonoBehaviour
                 float t = Mathf.Clamp01(Vector2.Distance(from, AimPos) / attackRange);
                 damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
             }
-            wp.Launch(dir, damage, 0f, projectileSpeed);
+            wp.Launch(dir, damage, 0f, drawn != null ? projectileSpeed * CodeShot.Pace : projectileSpeed);   // ★ 2026-12-26 目で追える速さに
             // ★ 2026-12-15 曲射：山なりに越えて、狙った所に落ちる（落ちる所に予告の輪。守りの決まりは ArcFlight）
             if (weaponData != null && weaponData.arcShot)
             {

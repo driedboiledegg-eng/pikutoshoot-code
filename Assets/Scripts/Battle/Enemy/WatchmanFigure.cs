@@ -69,9 +69,12 @@ public class WatchmanFigure : LanternFigure
         double ca = Math.Cos(rest), sa = Math.Sin(rest);
         P Bp(double s) { double n = -(s * s) * (6 + pull * 6) + 2 * (1 - s * s) + (s > .2 && s < .6 ? 1.2 : 0); return new P(h.x + sa * s * 24 + ca * n, h.y + ca * s * 24 - sa * n, h.z); }
         P q = Bp(-1); for (int i = -11; i <= 12; i++) { P r = Bp(i / 12.0); Limb(q, r, 2.7, 2.7, Dark); q = r; }   // 暗い縁（蓑に埋もれないように）
-        q = Bp(-1); for (int i = -11; i <= 12; i++) { P r = Bp(i / 12.0); double w = Math.Abs(i) < 8 ? 1.7 : 1.2; Limb(q, r, w, w, Math.Abs(i) < 3 ? Bone : new Rgb(178, 160, 128)); q = r; }
+        q = Bp(-1); for (int i = -11; i <= 12; i++) { P r = Bp(i / 12.0); double w = Math.Abs(i) < 8 ? 1.8 : 1.4; int n = Math.Abs(i);
+            Rgb k = n < 3 ? (i % 2 == 0 ? new Rgb(140, 70, 50) : new Rgb(94, 48, 38)) : n == 6 || n == 7 ? (i % 2 == 0 ? Rope : Rope.Mul(.7)) : n > 10 ? Bone : new Rgb(172, 140, 96).Mul(n == 4 || n == 9 ? .74 : 1);   // 握りの革・巻いた縄・骨の弓はず・木目
+            Limb(q, r, w, w, k); q = r; }
+        q = Bp(-.82); for (int i = -8; i <= 10; i++) { P r = Bp(i / 12.0); if (Math.Abs(i) > 2 && i % 4 != 0) Line(new P(q.x + ca * .9, q.y + .5, q.z), new P(r.x + ca * .9, r.y + .5, r.z), new Rgb(224, 196, 146)); q = r; }   // 弓の背に当たる光
         P t0 = Bp(1), t1 = Bp(-1); Rgb str = new Rgb(196, 190, 166);
-        if (pull > .03) { P d = new P(h.x - ca * (4 + 15 * pull), h.y + sa * (4 + 15 * pull), h.z), e = new P(h.x + ca * 7, h.y - sa * 7, h.z); Line(t0, d, str); Line(d, t1, str); Line(d, e, new Rgb(206, 186, 140)); Limb(e, e, 1.3, 1.2, new Rgb(214, 208, 188)); }
+        if (pull > .03) { P d = new P(h.x - ca * (4 + 15 * pull), h.y + sa * (4 + 15 * pull), h.z), e = new P(h.x + ca * 7, h.y - sa * 7, h.z); Line(t0, d, str); Line(d, t1, str); Line(d, e, new Rgb(206, 186, 140)); P e0 = new P(h.x + ca * 3, h.y - sa * 3, h.z); Limb(e0, e, 2, .7, new Rgb(214, 208, 188)); }
         else Line(t0, t1, str);
     }
 }

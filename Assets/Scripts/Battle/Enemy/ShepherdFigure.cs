@@ -97,8 +97,8 @@ public class ShepherdFigure : LanternFigure
     void Sling(P hand, P c, bool loaded)   // 投石紐（落とす武器の絵と同じ形：編んだ紐 2 本と、革の受けに載せた石）
     {
         keep = true; double dx = c.x - hand.x, dy = c.y - hand.y, L = Math.Sqrt(dx * dx + dy * dy + (c.z - hand.z) * (c.z - hand.z)) + .01; dx /= L; dy /= L;
-        for (int s = -1; s <= 1; s += 2) { P q = hand; for (int i = 1; i <= 6; i++) { double a = i / 6.0, w = s * 3.6 * Math.Sin(a * Math.PI * .62); P e = new P(Mix(hand.x, c.x, a) + dy * w, Mix(hand.y, c.y, a) - dx * w, Mix(hand.z, c.z, a)); Limb(q, e, 1.5, 1.5, Dark); Limb(q, e, .8, .8, i % 2 == 0 ? Cord : Cord.Mul(.70)); q = e; } }
-        if (loaded) { P t = new P(c.x - dx * 2, c.y - dy * 2, c.z); Limb(t, t, 4, 4, Dark); Limb(t, t, 3.1, 3.1, Stone); }
+        for (int s = -1; s <= 1; s += 2) { P q = hand; for (int i = 1; i <= 6; i++) { double a = i / 6.0, w = s * 3.6 * Math.Sin(a * Math.PI * .62); P e = new P(Mix(hand.x, c.x, a) + dy * w, Mix(hand.y, c.y, a) - dx * w, Mix(hand.z, c.z, a)); Limb(q, e, 1.5, 1.5, Dark); Limb(q, e, .8, .8, i % 2 == 0 ? Cord.Mul(1.15) : Cord.Mul(.66)); q = e; } }
+        if (loaded) { P t = new P(c.x - dx * 2, c.y - dy * 2, c.z); Pebble(t, 4.2); }
         if (hand.y - c.y < -1 && L > 14)   // 速く回っている時：石の通り道
         {
             double a = Math.Atan2(c.z - hand.z, c.x - hand.x), R = Math.Sqrt((c.x - hand.x) * (c.x - hand.x) + (c.z - hand.z) * (c.z - hand.z)); P q = c;

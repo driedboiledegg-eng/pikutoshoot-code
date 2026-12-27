@@ -272,14 +272,6 @@ public class MeleeWeapon : WeaponBase
             //   （1回目はExecuteAttackで既に再生されている）
             if (i > 0) PlayFireRelease();
 
-            // 以前の大きな斬撃の絵は、目立ちすぎて見にくいので新しい演出の時は出さない
-            if (!useImpactEffects && slashEffectPrefab != null)
-            {
-                Instantiate(slashEffectPrefab,
-                    transform.position,
-                    transform.rotation);
-            }
-
             Strike(i, totalSlashCount);
             yield return new WaitForSeconds(slashInterval);
         }
@@ -700,7 +692,7 @@ public class MeleeWeapon : WeaponBase
 
             if (useImpactEffects)
             {
-                // ★ 斬った時：細い斬り跡と、斬った向きへ散る火花
+                // ★ 斬った時：斬った向きへ散る、ドットのかけら
                 MeleeImpactEffect.PlaySlash(enemyPos + new Vector3(0f, 0.15f, 0f), dir, element, strikeCritical);
                 if (strikeCritical)
                 {
@@ -717,12 +709,6 @@ public class MeleeWeapon : WeaponBase
                 HitEffectManager.PlayNormalHit(
                     enemy.transform.position);
 
-            // ★ 敵の位置にヒット用エフェクトを出す
-            if (hitSlashEffectPrefab != null)
-                Instantiate(
-                    hitSlashEffectPrefab,
-                    enemy.transform.position,
-                    Quaternion.identity);
         }
 
         // ★ 2026-11-12 刻印：余力斬り（余った分を届く範囲の次の敵へ）・連鎖（近くの敵1体へ5割の斬撃）・斬撃波（前方へ3割）
@@ -1127,11 +1113,6 @@ public class MeleeWeapon : WeaponBase
         // ★ 防いだ時：弾を弾くような光と火花
         if (useImpactEffects)
             MeleeImpactEffect.PlayParry(proj.transform.position, proj.transform.position - transform.position);
-        else if (hitSlashEffectPrefab != null)
-            Instantiate(
-                hitSlashEffectPrefab,
-                proj.transform.position,
-                Quaternion.identity);
 
         // ★ 2026-11-09 月影の魔盾：弾を影に沈めて削る（ここで預かる）
         if (weaponData != null && weaponData.shadowSinkSeconds > 0f && holdSource == null)

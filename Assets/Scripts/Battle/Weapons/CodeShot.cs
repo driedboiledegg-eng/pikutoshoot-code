@@ -7,14 +7,16 @@ using UnityEngine;
 //   （開発者「飛ばす球が悪目立ちしている。目立ちすぎないけど、飛んでいるのは分かるぐらいに」）
 //   ・前の赤い縁・属性の光の粒・大きいドットの絵はやめる。暗い 1 ドットの縁と明るい芯だけで見せ、赤は 1 か所だけ（敵の攻撃の色）
 //   ・向きごとに描いておいた絵を差し替えて回す（絵を斜めに傾けないので、ドットがそろう）
-//   ・見た目だけ。当たりの大きさ・速さ・守りの決まりは変えない
+//   ★ 2026-12-26 描き込みを増やし（絵は FolkArms。持っている武器と同じ）、大きくして、飛ぶ速さを少し落とした
+//     （開発者「球ものっぺりしている。馴染んではいるけど、やはり見にくい」）。石は石畳より明るい骨の色。当たりの大きさ・威力は変えない
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [DefaultExecutionOrder(100)]
 public class CodeShot : MonoBehaviour
 {
     public enum Kind { Arrow, Axe, Stone }
     const float Ppu = 48f;          // CodeFigureView と同じ細かさ
-    const int Size = 33, Mid = 16, Turns = 24;
+    const int Size = 65, Mid = 32, Turns = 32;
+    public static float Zoom = 1f, Pace = 0.65f;   // 絵の大きさ・飛ぶ速さ（武器の速さに掛ける）
 
     Kind kind; float angle, spinDir = 1f, grow; Vector3 last; bool moved;
     WeaponProjectile wp; ArcFlight arc; ProjectileFall fall; Transform look; SpriteRenderer sr, shadow; TrailRenderer trail;
@@ -37,14 +39,13 @@ public class CodeShot : MonoBehaviour
         kind = k; main.enabled = false; wp = GetComponent<WeaponProjectile>(); last = transform.position;
         GameObject o = new GameObject("CodeShotLook"); look = o.transform; look.SetParent(transform, false);
         sr = o.AddComponent<SpriteRenderer>(); sr.sortingLayerID = main.sortingLayerID; sr.sortingOrder = main.sortingOrder;
-        shadow = SkillFx.Make("CodeShotShadow", SkillFx.Glow, transform.position, 0.4f, new Color(0f, 0f, 0f, 0.3f), RenderLayers.GetName(main), main.sortingOrder - 3);
-        if (kind == Kind.Stone) return;
+        shadow = SkillFx.Make("CodeShotShadow", SkillFx.Glow, transform.position, 0.4f, new Color(0f, 0f, 0f, 0.42f), RenderLayers.GetName(main), main.sortingOrder - 3);
         // 通った所に、短くうすい筋（白っぽい風。光らせない）
-        trail = o.AddComponent<TrailRenderer>(); trail.time = kind == Kind.Arrow ? 0.14f : 0.12f; trail.minVertexDistance = 0.03f;
-        float w = kind == Kind.Arrow ? 0.035f : 0.09f; trail.widthCurve = new AnimationCurve(new Keyframe(0f, w), new Keyframe(1f, 0f));
+        trail = o.AddComponent<TrailRenderer>(); trail.time = kind == Kind.Arrow ? 0.2f : 0.15f; trail.minVertexDistance = 0.03f;
+        float w = (kind == Kind.Arrow ? 0.055f : kind == Kind.Axe ? 0.13f : 0.12f) * Zoom; trail.widthCurve = new AnimationCurve(new Keyframe(0f, w), new Keyframe(1f, 0f));
         Shader s = Shader.Find("Sprites/Default"); if (line == null && s != null) line = new Material(s); trail.sharedMaterial = line;
         Gradient g = new Gradient(); Color c = new Color(0.93f, 0.9f, 0.82f);
-        g.SetKeys(new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) }, new[] { new GradientAlphaKey(kind == Kind.Arrow ? 0.42f : 0.26f, 0f), new GradientAlphaKey(0f, 1f) });
+        g.SetKeys(new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) }, new[] { new GradientAlphaKey(kind == Kind.Arrow ? 0.5f : kind == Kind.Axe ? 0.3f : 0.24f, 0f), new GradientAlphaKey(0f, 1f) });
         trail.colorGradient = g; trail.sortingLayerID = sr.sortingLayerID; trail.sortingOrder = sr.sortingOrder - 1;
         LateUpdate();
     }
@@ -68,10 +69,10 @@ public class CodeShot : MonoBehaviour
         if (shadow == null) return;
         bool show = arc == null && fall == null;   // 山なりの石は ArcFlight の影を使う
         shadow.enabled = show; if (!show) return;
-        shadow.transform.position = at + new Vector3(0f, -0.28f, 0f);
-        float w = kind == Kind.Arrow ? 0.12f + 0.2f * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad)) : 0.36f;
+        shadow.transform.position = at + new Vector3(0f, -0.32f, 0f);
+        float w = kind == Kind.Arrow ? (0.14f + 0.36f * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad))) * Zoom : 0.42f * Zoom;
         Vector3 b = shadow.sprite != null ? shadow.sprite.bounds.size : Vector3.one;
-        shadow.transform.localScale = new Vector3(w / Mathf.Max(0.01f, b.x), 0.13f / Mathf.Max(0.01f, b.y), 1f);
+        shadow.transform.localScale = new Vector3(w / Mathf.Max(0.01f, b.x), 0.15f * Zoom / Mathf.Max(0.01f, b.y), 1f);
     }
     void OnDestroy() { if (shadow != null) Destroy(shadow.gameObject); }
 
@@ -81,40 +82,25 @@ public class CodeShot : MonoBehaviour
     {
         int key = (int)k * 1000 + size * 100 + turn;
         if (frames.TryGetValue(key, out Sprite s) && s != null) return s;
-        Color32[] px = new Color32[Size * Size]; double a = Math.PI * 2 * turn / Turns, c = Math.Cos(a), n = Math.Sin(a);
+        FolkArms.Ink[] px = new FolkArms.Ink[Size * Size]; double a = Math.PI * 2 * turn / Turns, c = Math.Cos(a), n = Math.Sin(a);
+        double z = Zoom, ld = -.55 * c + .83 * n, lw = .55 * n + .83 * c, r = (4.6 + size * .9) * z;   // 光は左上から（回っても変わらない）
         for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
         {
-            double dx = x - Mid, dy = y - Mid;
-            px[y * Size + x] = k == Kind.Arrow ? Arrow(dx * c + dy * n, -dx * n + dy * c) : k == Kind.Axe ? Axe(dx * c + dy * n, -dx * n + dy * c) : Stone(dx * c + dy * n, -dx * n + dy * c, dx, dy, 3.4 + size * .8);
+            double dx = x - Mid, dy = y - Mid, u = dx * c + dy * n, w = -dx * n + dy * c;
+            px[y * Size + x] = k == Kind.Arrow ? FolkArms.Arrow(u / z, w / z, ld, lw) : k == Kind.Axe ? FolkArms.Axe(u / z + 8, w / z + 1, ld, lw) : FolkArms.Stone(u / r, w / r, ld, lw);
         }
-        Color32 dark = k == Kind.Arrow ? new Color32(34, 24, 24, 245) : new Color32(26, 20, 24, 235);   // 暗い 1 ドットの縁
-        Color32[] o = (Color32[])px.Clone();
-        for (int y = 1; y < Size - 1; y++) for (int x = 1; x < Size - 1; x++) { int i = y * Size + x; if (px[i].a == 0 && (px[i - 1].a > 0 || px[i + 1].a > 0 || px[i - Size].a > 0 || px[i + Size].a > 0)) o[i] = dark; }
+        // 暗い 1 ドットの縁と、その外にうすい影の縁（地面の模様から切り離す）
+        Color32[] o = new Color32[Size * Size]; bool Solid(int q) => px[q].a != 0;
+        for (int y = 2; y < Size - 2; y++) for (int x = 2; x < Size - 2; x++)
+        {
+            int q = y * Size + x; FolkArms.Ink v = px[q];
+            if (v.a != 0) o[q] = new Color32(v.r, v.g, v.b, 255);
+            else if (Solid(q - 1) || Solid(q + 1) || Solid(q - Size) || Solid(q + Size)) o[q] = new Color32(26, 19, 22, 250);
+            else if (Solid(q - 2) || Solid(q + 2) || Solid(q - 2 * Size) || Solid(q + 2 * Size) || Solid(q - Size - 1) || Solid(q - Size + 1) || Solid(q + Size - 1) || Solid(q + Size + 1)) o[q] = new Color32(26, 19, 22, 96);
+        }
         Texture2D t = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         t.SetPixels32(o); t.Apply(false, true);
         s = Sprite.Create(t, new Rect(0, 0, Size, Size), new Vector2((Mid + .5f) / Size, (Mid + .5f) / Size), Ppu, 0, SpriteMeshType.FullRect); s.hideFlags = HideFlags.HideAndDontSave;
         frames[key] = s; return s;
-    }
-    static readonly Color32 None = new Color32(0, 0, 0, 0), Wood = new Color32(186, 156, 112, 255), Tip = new Color32(214, 214, 202, 255), Red = new Color32(196, 84, 58, 255), RedDark = new Color32(142, 58, 46, 255),
-        Haft = new Color32(150, 116, 78, 255), Steel = new Color32(134, 138, 138, 255), Edge = new Color32(220, 222, 210, 255);
-    // u＝進む向き、w＝横
-    static Color32 Arrow(double u, double w)
-    {
-        double a = Math.Abs(w);
-        if (u >= 5 && u < 9 && a < (9.4 - u) * .5) return Tip;
-        if (u >= -9 && u < -4.5 && a < 1.6) return a < .55 ? RedDark : Red;   // 矢羽根
-        return u >= -9 && u < 6 && a < .62 ? Wood : None;
-    }
-    static Color32 Axe(double u, double w)
-    {
-        if (u > 3.2 - Math.Max(0, w) * .22 && u < 9 + Math.Max(0, w) * .16 && w > -1.8 && w < 7) return w > 5.4 ? Edge : Steel;
-        if (Math.Abs(w) < 1.05 && u > -11 && u < 10) return u < -7.5 ? Red : Haft;   // 柄の端の、すり切れた赤い布
-        return None;
-    }
-    static Color32 Stone(double u, double w, double dx, double dy, double r)
-    {
-        double a = Math.Atan2(w, u), edge = r * (1 + .10 * Math.Cos(a * 3 + .6) + .06 * Math.Cos(a * 5 + 2)); if (dx * dx + dy * dy > edge * edge) return None;
-        double l = (-dx * .55 + dy * .85) / r + .22 * Math.Cos(u * 1.7 + w * .9);   // 光は左上から（回っても変わらない）
-        return l > .5 ? new Color32(212, 206, 190, 255) : l > -.1 ? new Color32(160, 152, 140, 255) : l > -.6 ? new Color32(116, 106, 102, 255) : new Color32(84, 72, 74, 255);
     }
 }
