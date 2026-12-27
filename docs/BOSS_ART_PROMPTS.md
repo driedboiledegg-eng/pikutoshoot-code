@@ -36,6 +36,112 @@
 3. `finish_boss_art.py --flat` を掛ける（元の線と色を残し、影・青緑の色味・筆のかすれだけを足す）。`--flat` を付けないのは、影や光まで描かれた絵の時だけ（線を描き直すので、荒い線の絵に使うと目がつぶれる）
 4. 開発者が 3 か所だけ手で直す：目と眉の線・手の指・いらない飾りを消す
 
+## 1 章の 4 人（2026-12-27。まだ生成していない）
+物語は `CHARACTER_STORIES.md`。弓長と同じ作風（線と平らな色だけ → 仕上げの道具で影を足す）。
+
+**4 人で決めたこと**
+- **頭の覆いだけ外す**：鐘・日の石・蛾の頭・木の皮の面を外して、素顔を見せる。外した物は捨てずに、背中・頭の横に残す（黒塗りの時も、戦いの姿と同じ物の影に見える）
+- **目線の高さで描く**：戦いの姿の「見下ろす視点」は使わない。弓長の絵と同じで、詳細の画面の奥に出すだけなので
+- **色の決め手は 1 人 1 つ**：ホルスト＝緑青の鐘、ガレス＝子どもの赤い襟巻き、ルチア＝灯りの橙、クルト＝白い花（イスカ＝黄土の布）
+- **見本は 2 枚**：1 枚目＝作風（弓長の元の絵）、2 枚目＝戦いの姿（服の素材と外側の形）
+- ★案（開発者の確認前）：ガレスの襟巻き、ルチアのつくろい跡・そばかす・ほくろ、クルトの縦長の瞳、ホルストの焦げたひげ
+
+**届いた絵の見る所**：①角はクルトに 1 本だけ、画面の右 ②ガレスが細身か・剣の柄を握っているか ③ルチアの手が 1 つの灯りを両手で持っているか（指の数）④ホルストの傷は片目だけか ⑤なだらかな影が入っていないか ⑥両手が上半分にあるか
+
+### 門番ホルスト（本当の姿：村の門を任された、歴戦の槍）
+- ねらい：伸びたひげ・目の傷・皆を見渡す目。**右手は鐘の縄**＝自分が目立つより、村へ知らせる人。角の付いた鐘は、被らずに背中へ下げる
+- 届いたら：`python3 Tools/finish_boss_art.py ArtSource/raw/bossart/horst_true.png "村の門番" --flat --face 0.5,0.2`（顔の場所は絵に合わせる）
+
+見本：ArtSource/raw/bossart/iska_true_v3.png, ArtSource/raw/figures/pose/true_ref_gatekeeper.png
+→ `ArtSource/raw/bossart/horst_true.png`
+```
+Character illustration for a dark fantasy game. ONE single character on a perfectly flat magenta (#FF00FF) background. The FIRST attached image shows the line and color style only: do NOT copy its character, pose, feathers or stakes. The SECOND attached image is how this same person looks as a monster in the game: use it only for the costume materials and the outer outline, do NOT copy its pixel art, its monster body or its missing face. Here the person has taken the head covering off and we see a real human face.
+Character: a human man, 48 years old, the veteran gatekeeper of a small poor island village. He is not the strongest warrior; he is the calm one who watches over everyone and decides. A man of few words who cannot explain things well.
+Body: tall, thick neck and wide sloping shoulders, but a real worn body of an old spearman, a little stooped, NOT a bodybuilder. Realistic adult proportions.
+Face, not a generic handsome face: a long untrimmed grey-brown beard down to the chest with one side shorter where it was once burned; an old deep scar running straight down through the brow, the closed eyelid and the cheek of ONE eye, that eye is half shut and pale; heavy eyelids, a wide nose once broken and healed crooked, deep lines across the forehead. Short rough hair, grey at the temples. The other eye is sharp and clear and looks far past the viewer, as if counting all his people at once. Expression: stern, silent, steady. Mouth closed. No smile, no shouting.
+Costume: a huge rough cloak of dry straw bundles over the shoulders, shaggy and wide like in the second image; one very thick twisted straw rope across the chest that holds the cloak; under it a plain dark brown work tunic; strips of cloth wound around both forearms.
+The bell: the old cracked village bell of dull green bronze with two big curved ivory horns hangs on his back from the thick rope. It is seen behind his right shoulder (the right side of the picture), one horn rises behind his head, the other horn points down and outward. He does not wear it. The crack is dark, no light inside.
+Hands: the hand on the left side of the picture holds a tall spear upright with a firm, relaxed, practiced grip: a plain wooden shaft wound with cord, a small iron crossbar, one long leaf-shaped pale stone blade. The other hand, large and scarred, holds the bell rope in front of the chest, ready to pull it and warn the village.
+Asymmetry: the straw is thick and long on the right side of the picture and worn thin on the spear side, where years of throwing have rubbed it away.
+Drawing: hand-inked line art exactly like the first attached image, a Japanese dark fantasy manga artist's color page. Line weight changes a lot: thick and heavy on the lower right side, thin and sometimes broken on the upper left side. Lines are slightly rough, not perfectly smooth. A few solid black shapes in the deepest folds.
+Color: FLAT colors only, one flat color per material. No shading, no gradients, no soft light, no glow, no highlights. Only these colors: dry straw brown, dark earth brown, dull green bronze, ivory for the horns and the blade, weathered skin, grey-brown hair. No purple, no navy.
+Detail: only the face and the hands are drawn in detail. Everything else is big simple shapes with empty areas for the eye to rest. Repeated parts are clearly different in size: a few big ones, some medium ones, a few small, bent or broken ones. Every item has a use; no extra ornaments, belts, armor plates or jewels.
+Camera: eye level, the same as the first attached image. NOT a low angle.
+Composition: tall vertical 2:3. The figure is cropped at the knees, the clothes run off the bottom edge. The head is about 20 percent from the top and near the horizontal center; both hands are in the upper half; the lower half is simple and dark. Thin empty magenta margin at the top and both sides. The magenta is one perfectly flat color, also between the hair strands and in every gap.
+NOT pixel art, NOT photorealistic, NOT a 3D render, NOT cute, no chibi, no big head, no huge round eyes, no sparkles, no magic effects, no text, no frame, no scenery, no pink or magenta tint on the character.
+```
+
+### 村長ガレス（本当の姿：村を背負う細身の剣士で、父親）
+- ねらい：**細い体に、村じゅうの男の上着**＝村長の面。**首に、短すぎる子どもの襟巻き**＝父親の面（色の決め手。弓長の黄土の布と同じ役）。欠けた日の石は背中へ
+- 届いたら：`python3 Tools/finish_boss_art.py ArtSource/raw/bossart/gareth_true.png "村長" --flat --face 0.5,0.2`（顔の場所は絵に合わせる）
+
+見本：ArtSource/raw/bossart/iska_true_v3.png, ArtSource/raw/figures/pose/true_ref_chief.png
+→ `ArtSource/raw/bossart/gareth_true.png`
+```
+Character illustration for a dark fantasy game. ONE single character on a perfectly flat magenta (#FF00FF) background. The FIRST attached image shows the line and color style only: do NOT copy its character, pose, feathers or stakes. The SECOND attached image is how this same person looks as a monster in the game: use it only for the costume materials and the outer outline, do NOT copy its pixel art, its monster body or its missing face. Here the person has taken the head covering off and we see a real human face.
+Character: a human man, about 35 years old, the young chief of a small poor island village, a trained swordsman and a father. He sent the children away and stayed behind.
+Body: SLIM and tall. A lean swordsman's body: long neck, straight back, narrow waist, firm forearms with visible tendons, hard where the sword needs it and nowhere else. NOT bulky, NOT a big muscular man, NOT an old man. Realistic adult proportions.
+Face, not a generic handsome face: narrow long face with high cheekbones, a slightly large straight nose, a small old cut through one eyebrow, faint tired lines under the eyes, thin short stubble along the jaw. Dark brown hair tied loosely at the back, a few strands fallen over the forehead. The eyes are calm and look directly at the viewer: firm like a chief, but the brows are a little sad like a father who has just said goodbye. Mouth closed, a very small tension at one corner. No smile, no anger.
+Costume, the chief: many old coats of the village men are laid over his shoulders like one heavy wide cloak, three or four layers, with flat empty sleeves hanging down at both sides and a few moth holes and stitched patches. The front is OPEN, so we clearly see how slim he is under all that weight: a plain dark fitted tunic with a simple cloth sash.
+Costume, the father: a small child's knitted scarf in faded brick red, much too short for him, tied once around his neck with a clumsy child's knot. It is the only strong color in the picture and close to the face.
+Behind him: a round old stone disc with worn sun rays and one broken edge hangs on his back from a plain cord, partly hidden, its curved top visible behind the shoulder on the right side of the picture. He does not wear it on the head.
+Hands: the hand on the left side of the picture holds an old wooden sword by the grip, blade straight up beside his face in a quiet swordsman's guard: a simple straight one-handed sword carved from pale old wood, with a short wooden crossguard, small dents along the edge. The hand holds only the grip, never the blade. The other hand gently holds the end of the small red scarf against his chest.
+Asymmetry: on the sword side the coats are pushed back to free the arm; on the other side they hang long to the bottom edge.
+Drawing: hand-inked line art exactly like the first attached image, a Japanese dark fantasy manga artist's color page. Line weight changes a lot: thick and heavy on the lower right side, thin and sometimes broken on the upper left side. Lines are slightly rough, not perfectly smooth. A few solid black shapes in the deepest folds.
+Color: FLAT colors only, one flat color per material. No shading, no gradients, no soft light, no glow, no highlights. Only these colors: dark brown, grey-brown, dusty blue-grey for one single coat, pale old wood, grey stone, faded brick red for the scarf only, light skin. No purple, no navy.
+Detail: only the face and the hands are drawn in detail. Everything else is big simple shapes with empty areas for the eye to rest. Repeated parts are clearly different in size: a few big ones, some medium ones, a few small, bent or broken ones. Every item has a use; no extra ornaments, belts, armor plates or jewels.
+Camera: eye level, the same as the first attached image. NOT a low angle.
+Composition: tall vertical 2:3. The figure is cropped at the knees, the clothes run off the bottom edge. The head is about 20 percent from the top and near the horizontal center; both hands are in the upper half; the lower half is simple and dark. Thin empty magenta margin at the top and both sides. The magenta is one perfectly flat color, also between the hair strands and in every gap.
+NOT pixel art, NOT photorealistic, NOT a 3D render, NOT cute, no chibi, no big head, no huge round eyes, no sparkles, no magic effects, no text, no frame, no scenery, no pink or magenta tint on the character.
+```
+
+### 聖職者ルチア（本当の姿：村でいちばん頼られる祈り手で、ガレスの妻）
+- ねらい：優しいほほえみ＋**まっすぐ立ち、目をそらさない**＝覚悟。古い服の穴は 1 つ残らずつくろってある＝丁寧な性格。蛾の胸の火は、両手で持つ礼拝堂の灯り
+- 届いたら：`python3 Tools/finish_boss_art.py ArtSource/raw/bossart/lucia_true.png "聖職者_礼拝堂" --flat --face 0.5,0.2`（顔の場所は絵に合わせる）
+
+見本：ArtSource/raw/bossart/iska_true_v3.png, ArtSource/raw/figures/pose/true_ref_moth.png
+→ `ArtSource/raw/bossart/lucia_true.png`
+```
+Character illustration for a dark fantasy game. ONE single character on a perfectly flat magenta (#FF00FF) background. The FIRST attached image shows the line and color style only: do NOT copy its character, pose, feathers or stakes. The SECOND attached image is how this same person looks as a monster in the game: use it only for the costume materials and the outer outline, do NOT copy its pixel art, its monster body or its missing face. Here the person has taken the head covering off and we see a real human face.
+Character: a human woman, about 28 years old, a priest of a small poor island village and the wife of the village chief. She is not a high-ranking priest; she is the one everybody comes to when they are in trouble. She could have run away, but she chose to stay and stand beside her husband.
+Body: slender, adult, straight and quiet posture, feet firmly placed. She does not lean, hide or shrink. Realistic adult proportions. All clothes are modest and closed to the neck.
+Face, not a generic beautiful face: soft oval face with a slightly wide mouth, a few pale freckles across the nose, thin natural brows, one small mole under one eye, a faint shadow under the eyes from a night without sleep. Long light ash-brown hair in one loose braid over one shoulder, a few loose hairs at the temple. Expression: a small gentle smile with closed lips, warm and calm, while the eyes look straight at the viewer without any fear. The smile is kind, the eyes have already decided. Not sad, not crying, not flirting.
+Costume: a long off-white priest's robe, very old but perfectly cared for: clean, pressed, straight seams, every button closed. Over it a wide pale grey-beige mantle whose shape is like the folded wings of a moth, long and falling to both sides, with one large faded ring pattern in dull grey-brown on each side. All the small moth holes of the mantle are carefully mended with tidy stitches, and one patch is made from the same dusty blue-grey cloth as her husband's coat. A soft fluffy off-white wool collar around the neck. The hood is down, lying on her back. A plain round wooden holy medallion on a cord.
+Hair pins: two long dry feathery grass plumes stand in her hair and curve to both sides like the antennae of a moth, one is a little bent.
+Hands: both hands hold one small simple clay oil lamp in front of the chest, carefully, like something she has carried from the chapel; fingers slightly rough from work, clean short nails. The lamp has one small still flame drawn as a flat pale orange shape, no glow, no light rays.
+Asymmetry: the braid on one side, the blue-grey patch on the other side; the mantle is longer on the right side of the picture.
+Drawing: hand-inked line art exactly like the first attached image, a Japanese dark fantasy manga artist's color page. Line weight changes a lot: thick and heavy on the lower right side, thin and sometimes broken on the upper left side. Lines are slightly rough, not perfectly smooth. A few solid black shapes in the deepest folds.
+Color: FLAT colors only, one flat color per material. No shading, no gradients, no soft light, no glow, no highlights. Only these colors: off-white, pale grey-beige, dull grey-brown, dusty blue-grey for one patch only, ash-brown hair, pale orange for the flame only, light skin. No purple, no navy.
+Detail: only the face and the hands are drawn in detail. Everything else is big simple shapes with empty areas for the eye to rest. Repeated parts are clearly different in size: a few big ones, some medium ones, a few small, bent or broken ones. Every item has a use; no extra ornaments, belts, armor plates or jewels.
+Camera: eye level, the same as the first attached image. NOT a low angle.
+Composition: tall vertical 2:3. The figure is cropped at the knees, the clothes run off the bottom edge. The head is about 20 percent from the top and near the horizontal center; both hands are in the upper half; the lower half is simple and dark. Thin empty magenta margin at the top and both sides. The magenta is one perfectly flat color, also between the hair strands and in every gap.
+NOT pixel art, NOT photorealistic, NOT a 3D render, NOT cute, no chibi, no big head, no huge round eyes, no sparkles, no magic effects, no text, no frame, no scenery, no pink or magenta tint on the character.
+```
+
+### 獣使いクルト（本当の姿：恩を返すために引き返した、半魔の子）
+- ねらい：**面を横へずらして素顔**。笑っていないが、恨みも無い。**片腕を後ろへ広げてかばう**＝子どもたちの逃げた方。村の毛布の継ぎは、大事に育てられた跡
+- 届いたら：`python3 Tools/finish_boss_art.py ArtSource/raw/bossart/kurt_true.png "魔族の動物使い" --flat --face 0.5,0.22`（顔の場所は絵に合わせる）
+
+見本：ArtSource/raw/bossart/iska_true_v3.png, ArtSource/raw/figures/pose/true_ref_tamer.png
+→ `ArtSource/raw/bossart/kurt_true.png`
+```
+Character illustration for a dark fantasy game. ONE single character on a perfectly flat magenta (#FF00FF) background. The FIRST attached image shows the line and color style only: do NOT copy its character, pose, feathers or stakes. The SECOND attached image is how this same person looks as a monster in the game: use it only for the costume materials and the outer outline, do NOT copy its pixel art, its monster body or its missing face. Here the person has taken the head covering off and we see a real human face.
+Character: a boy of 16, half human and half demon. He ran away from a home that hated him, was nearly starved when a travelling merchant found him, and the village chief took him in. He can talk with animals and plays the flute. He was running away with the village children, noticed there was not enough time, and turned back alone to stop the enemy.
+Body: thin, a little too long in the arms and legs, like a boy who grew fast. Natural proportions of a sixteen-year-old, NOT a small child, NOT an adult hero. Fully clothed, only the face, neck and hands are seen.
+Face, not a generic handsome face: thin face with slightly hollow cheeks, a short straight nose, thick natural eyebrows of different height, a small healed scratch on the chin, chapped lips. Messy dark brown hair, cut unevenly by someone at home, with one small green leaf caught in it. Eyes a little narrow, amber brown, with thin vertical pupils: the only strange thing in a gentle face. Expression: kind and shy by nature, but now resolved; brows drawn together, lips pressed, looking straight at the viewer. A little afraid and staying anyway. No hatred, no evil grin, no crying.
+Horn: exactly ONE horn, only on the right side of the picture. It grows from the head above the temple, dark brown with rings, thick at the root, curving up and outward. There is no second horn, no stump and no horn on the other side.
+Mask: a crooked oval monster mask made by small children from tree bark, tied with string, with simple round eye holes and a zigzag mouth, a notch cut for the horn, and a small bunch of white wild flowers on it. He has pushed it to the side of his head on the left side of the picture, so his whole face is visible.
+Costume: a wide old wool blanket of the village worn as a cloak, warm brown, repaired many times by different hands: one dusty blue patch, one lighter brown patch, big and small stitches. A ragged collar of dry leaves of different sizes around the neck. A plain simple shirt under it, cloth strips wound around the wrists.
+Hands: the hand on the left side of the picture holds a plain pale wooden flute with a cord close to his chest, just lowered from the lips. The other arm is stretched out low to the side and slightly backward with an open palm, spreading the blanket like a wall to shield whoever is behind him. The hand is still in the upper half of the picture. A small worn leather notebook hangs at the hip from a strap.
+Asymmetry: the horn and the long leaves are on the right side of the picture, the mask and the white flowers on the left side.
+Drawing: hand-inked line art exactly like the first attached image, a Japanese dark fantasy manga artist's color page. Line weight changes a lot: thick and heavy on the lower right side, thin and sometimes broken on the upper left side. Lines are slightly rough, not perfectly smooth. A few solid black shapes in the deepest folds.
+Color: FLAT colors only, one flat color per material. No shading, no gradients, no soft light, no glow, no highlights. Only these colors: warm wool brown, dark bark brown, dull leaf green, off-white for the flowers and the flute, dusty blue for one patch only, light skin. No purple, no navy.
+Detail: only the face and the hands are drawn in detail. Everything else is big simple shapes with empty areas for the eye to rest. Repeated parts are clearly different in size: a few big ones, some medium ones, a few small, bent or broken ones. Every item has a use; no extra ornaments, belts, armor plates or jewels.
+Camera: eye level, the same as the first attached image. NOT a low angle.
+Composition: tall vertical 2:3. The figure is cropped at the knees, the clothes run off the bottom edge. The head is about 20 percent from the top and near the horizontal center; both hands are in the upper half; the lower half is simple and dark. Thin empty magenta margin at the top and both sides. The magenta is one perfectly flat color, also between the hair strands and in every gap.
+NOT pixel art, NOT photorealistic, NOT a 3D render, NOT cute, no chibi, no big head, no huge round eyes, no sparkles, no magic effects, no text, no frame, no scenery, no pink or magenta tint on the character.
+```
+
 ## ほかのボスの型（`<…>` を書き替える。1 人ずつ、その場で埋めて下に足す）
 見本：Assets/Resources/BossArt/浅瀬の弓長.png
 → `ArtSource/raw/bossart/boss_template.png`

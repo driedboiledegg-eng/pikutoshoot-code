@@ -15,9 +15,9 @@ ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
 TITLES = {
     'SKILL_ICON_PROMPTS.md':
-        '★ 1 章のスキルの絵（いま作る物：いちばん上の半魔の目覚め 1 枚）',
+        '1 章のスキルの絵',
     'BOSS_ART_PROMPTS.md':
-        'ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）',
+        '★ ボスの本当の姿（いま作る物：1 章の 4 人。門番・村長・聖職者・獣使い。黒塗りはゲームが付ける）',
     'SCENERY_ART_PROMPTS.md':
         '背景の置き物（視点をそろえる版：1 章 1 面 舟と網・2・3 面 倒れた大木・水場の岩・12 面 洞窟・骨の山・ねぐら'
         'の物・1 章 11 面 倒木・折れ木・森の奥の物・1 章 10 面 大きな根・獣の骨・森の中の物・1 章 9 面 荷車・'
@@ -54,7 +54,7 @@ def pose_images(refs):
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/SKILL_ICON_PROMPTS.md", "docs/BOSS_ART_PROMPTS.md", "docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/BOSS_ART_PROMPTS.md", "docs/SKILL_ICON_PROMPTS.md", "docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))
