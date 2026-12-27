@@ -299,8 +299,11 @@ public class StageDetailView : MonoBehaviour
         PlaceFooter(StoryProgress.TutorialDone);   // 0 章の案内の間は「装備」を出さない
 
         // 景色
-        heroPic.sprite = stage.stageImage;
-        heroPic.enabled = stage.stageImage != null;
+        // ★ 2026-12-27 横長の絵がある面（1 章）は、窓いっぱいに出す（Tools/scenery/make_stage_cards.py が今の背景から切り出す）
+        Sprite wide = stage.stageImage != null ? Resources.Load<Sprite>("UI/Stages/Wide/" + stage.stageImage.name) : null;
+        heroPic.sprite = wide != null ? wide : stage.stageImage;
+        heroPic.preserveAspect = wide == null;
+        heroPic.enabled = heroPic.sprite != null;
         heroPic.color = Color.white;
         heroBack.sprite = stage.stageImage;
         heroBack.enabled = stage.stageImage != null;
