@@ -11,7 +11,7 @@ using UnityEngine;
 public partial class EnemyController
 {
     public bool IsFolk => moveStyle >= EnemyMoveStyle.File;
-    float FolkStop => moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, _ => 4.5f };
+    float FolkStop => moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, EnemyMoveStyle.Tend => 0.85f, _ => 4.5f };
 
     // 見た目（CodeFigureView が読む）
     public float FolkLow { get; private set; }       // 沈んでいる深さ（0〜1。草刈りの娘）
@@ -81,6 +81,7 @@ public partial class EnemyController
             case EnemyMoveStyle.Hewer: MoveHewer(p, r); break;
             case EnemyMoveStyle.Whirler: MoveWhirler(p, r); break;
             case EnemyMoveStyle.Guard: MoveGuard(p, r); break;
+            case EnemyMoveStyle.Tend: MoveTend(p, r); break;
             case EnemyMoveStyle.Lookout: MoveLookout(p, r); break;
             default: MoveHuddle(p, r); break;
         }
@@ -363,6 +364,42 @@ public partial class EnemyController
         if (folkState == 0) { folkState = 1; folkTimer = 0.4f; }
         Separate();   // 仲間と重ならないように、間をあける
         if (Time.time - bulletSeen < 0.5f) folkTimer = Mathf.Max(folkTimer, 0.3f);   // 弾が来ている間は、撃たずに落とす
+    }
+
+    // ━━━ 支える 1 体（docs/CHAPTER1_REWORK.md §33-7）━━━
+    //   聖職者：いちばん後ろの仲間の陰にいる → 傷ついた仲間（HP 7 割より下）の後ろへ急いで寄って祈る → 祈った後はうつむいて動かない
+    public bool IsTender => moveStyle == EnemyMoveStyle.Tend;
+    float prayUntil = -1f, weakUntil = -1f; const float HurtLine = 0.7f, WeakTime = 2f;
+    public EnemyController FolkWard => folkMate;   // いま寄り添っている仲間（祈りの灯を置く相手）
+    static bool Tendable(EnemyController e, EnemyController me) => e != null && e != me && !e.isDead && !e.isObjective && !e.IsCharmed && !e.healImmune;
+    EnemyController PickWard(Vector2 p)
+    {
+        EnemyController hurt = null, back = null; float low = HurtLine, far = 0f;
+        foreach (EnemyController e in Active)
+        {
+            if (!Tendable(e, this) || Vector2.Distance(e.transform.position, transform.position) > 6f) continue;
+            if (e.HPRatio < low) { low = e.HPRatio; hurt = e; }
+            float q = Vector2.Distance(e.transform.position, p); if (q > far) { far = q; back = e; }
+        }
+        return hurt != null ? hurt : back;
+    }
+    // 祈ってよいか：傷ついた仲間のそばに着いている
+    public bool FolkMayPray() => folkReady && Tendable(folkMate, this) && folkMate.HPRatio < HurtLine && Time.time > weakUntil && Vector2.Distance(folkMate.transform.position, transform.position) < 1.7f;
+    public void FolkPray(float seconds) => prayUntil = Time.time + seconds + 0.1f;
+    public void FolkPrayed() { prayUntil = -1f; weakUntil = Time.time + 0.7f + WeakTime; }
+    void MoveTend(Vector2 p, float r)
+    {
+        FolkStagger = Time.time < weakUntil && Time.time > weakUntil - WeakTime;   // 灯りが弱まって、うつむいている
+        if (Time.time < prayUntil || Time.time < weakUntil) return;
+        mateCheck -= Time.deltaTime;
+        if (mateCheck <= 0f || !Tendable(folkMate, this)) { folkMate = PickWard(p); mateCheck = 0.4f; }
+        Separate();
+        if (folkMate == null) { if (r > FolkStop) RunTo(p, CurrentSpeed * StepPace(0.6f) * 0.9f, 0f); return; }   // ひとりになった：とぼとぼ寄る
+        Vector2 v = (Vector2)folkMate.transform.position - p; float m = v.magnitude; if (m < 0.01f) return;
+        bool hurt = folkMate.HPRatio < HurtLine;
+        Vector2 post = p + v / m * Mathf.Min(m + (hurt ? 1f : 1.1f), 4.2f);
+        float gap = Vector2.Distance(post, transform.position); if (gap < 0.12f) return;
+        RunTo(post, CurrentSpeed * StepPace(0.5f) * (hurt ? 2.3f : 1.2f), 0f);
     }
 
     // 当てられた（TakeDamage）

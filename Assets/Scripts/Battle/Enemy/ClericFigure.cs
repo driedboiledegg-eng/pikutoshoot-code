@@ -18,6 +18,7 @@ public class ClericFigure : LanternFigure
         Shot o = new Shot { yaw = .5, pose = Calm };
         if (i.pray > 0) { double q = Ease(i.pray * 1.2); o.pose.hy = 17.5 + 3 * q; o.pose.lean = .22 - .18 * q; o.pose.head = .4 - .42 * q; o.pose.open = q; o.pose.light = .35 + .55 * q; o.sway = 1.4 * Math.Sin(i.time * 17) * q; o.speed = Normal; return o; }
         if (i.sincePray < .9) { o.pose.hy = 21; o.pose.lean = .02; o.pose.head = -.04; o.pose.open = 1; o.pose.light = 1; o.sway = i.sincePray < .15 ? 5 : 0; o.speed = Quick; return o; }
+        if (i.stagger) { o.pose.hy = 16.5 + .3 * Math.Sin(i.time * 2.2); o.pose.lean = .3; o.pose.head = .62; o.pose.open = 0; o.pose.light = .12; o.speed = Slow; return o; }   // 祈った後：灯りが弱まり、深くうつむく
         if (i.bite >= 0) { if (i.bite < .5) { o.pose.lean = -.02; o.pose.hx = -3; } else if (i.bite < .72) { o.pose.lean = .5; o.pose.hx = 6; o.sway = -5; o.speed = Snap; } return o; }
         if (i.walking) { Pose legs = Calm; double u = Feet(i.distance, 3.5, 2, ref legs), side = Math.Cos(i.distance / Stride * Math.PI); o.pose = legs; o.pose.hy = 19.4 + .9 * Math.Sin(u * Math.PI); o.pose.lean = .2; o.yaw = .5 + .1 * side; o.sway = 2.6 * side; return o; }   // 小さな歩幅で、よちよちと揺れる
         o.speed = Slow; double t = (i.idle + Kind * 1.4) % 5.5; o.pose.hy = 20 + .4 * Math.Sin(i.idle * 1.7 + Kind); o.pose.light = .35 + .08 * Math.Sin(i.idle * 4.3 + Kind); if (t > 2.4 && t < 4) { o.pose.head = .46; o.pose.hy = 18.8; }   // こくり、とうつむく

@@ -59,9 +59,10 @@ public class PrayerLightSkill : AutoSkillBase
     public override float PreviewRadius => IsEnemyCast ? radius : 0f;
 
     // ★ 2026-11-18 自動：HP が 40% 以下・効き目が切れている・MP が足りる（敵は EnemySkillController が決める）
+    EnemyController Tender => caster is EnemySkillCaster t && t.Enemy != null && t.Enemy.IsTender ? t.Enemy : null;   // ★ 2026-12-26 1 章の雑魚の聖職者
     protected override bool CheckCondition()
     {
-        if (IsEnemyCast) return true;
+        if (IsEnemyCast) return Tender == null || Tender.FolkMayPray();
         return caster != null && caster.HPRatio <= AutoHp(autoHpRatio) && EffectLeft <= 0f && PlayerHasMP;
     }
 
@@ -76,12 +77,13 @@ public class PrayerLightSkill : AutoSkillBase
         if (IsEnemyCast)
         {
             enemyTarget = PickPlace();
+            if (Tender != null) Tender.FolkPray(duration);
             if (enemyTarget != null)
             {
                 enemyMark = SkillFx.WarnRing(enemyTarget.position, radius, SkillFx.A(color, 0.9f), duration, enemyTarget);
                 // ★ 2026-12-14 置く相手の足元に、祈りの魔法陣がための間に描かれていく（そのまま輪になる）
                 if (enemyCircle != null) enemyCircle.Close();
-                enemyCircle = MagicCircleFx.Spawn(enemyTarget.position, radius * 2f, color, MagicCircleTextures.Style.Holy, duration + this.duration + 0.5f, null, buildTime: duration * 0.9f);
+                enemyCircle = MagicCircleFx.Spawn(enemyTarget.position, radius * 2f, color, MagicCircleTextures.Style.Holy, duration + this.duration + 0.5f, Tender != null ? enemyTarget : null, buildTime: duration * 0.9f);
                 beamRoutine = StartCoroutine(EnemyBeams(duration));
             }
             return c;
@@ -360,12 +362,13 @@ public class PrayerLightSkill : AutoSkillBase
         Vector3 pos = at != null ? at.position : CasterPosition;
         float healPerSecond = lv != null ? CalculateHeal(lv) : 4f;
         EnemyController target = at != null ? at.GetComponent<EnemyController>() : null;
-        if (target != null) healPerSecond = Mathf.Max(healPerSecond, target.maxHP * enemyHealRatioPerSecond);
+        if (target != null) healPerSecond = Mathf.Max(healPerSecond, target.maxHP * (Tender != null ? 0.04f : enemyHealRatioPerSecond));
         if (at != null && at != CasterTransform) SkillFx.Beam(CasterPosition + Vector3.up * 0.4f, pos, color, 0.35f);
         GameObject obj = new GameObject("PrayerLight_Auto");
         obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
-        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: enemyDamageTaken, follow: null, color: color, drawn: enemyCircle);
+        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: Tender != null ? 0.75f : enemyDamageTaken, follow: Tender != null ? at : null, color: color, drawn: enemyCircle);
+        if (Tender != null) { zone.keeper = Tender; Tender.FolkPrayed(); }   // 輪は治す仲間について行き、聖職者が倒れると消える
         enemyCircle = null;   // ためで描いた魔法陣がそのまま輪になる（時間で消える）
     }
 
@@ -373,6 +376,7 @@ public class PrayerLightSkill : AutoSkillBase
     Transform PickPlace()
     {
         if (!IsEnemyCast || !(caster is EnemySkillCaster ec) || ec.Enemy == null) return CasterTransform;
+        if (Tender != null && Tender.FolkWard != null) return Tender.FolkWard.transform;
         EnemyController best = null;
         float bestScore = float.MaxValue;
         foreach (Collider2D hit in Physics2D.OverlapCircleAll(ec.Enemy.transform.position, allySearchRadius))

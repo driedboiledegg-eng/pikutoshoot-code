@@ -78,6 +78,7 @@ public static class EnemyTuning
             case "羊飼い": return EnemyMoveStyle.Whirler;
             case "見張り番": return EnemyMoveStyle.Lookout;
             case "盾兵": return EnemyMoveStyle.Guard;
+            case "聖職者": return EnemyMoveStyle.Tend;   // ルチア（聖職者_礼拝堂）は別
             case "見回り兵_槍": return EnemyMoveStyle.File;
             case "農民": return EnemyMoveStyle.Row;
             case "草刈りの娘": return EnemyMoveStyle.Stalk;

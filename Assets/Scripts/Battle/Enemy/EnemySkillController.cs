@@ -179,7 +179,7 @@ public class EnemySkillController : MonoBehaviour
                         slot.readyToCast = false;
                         RaiseCast(slot);
                     }
-                    else if ((slot.waitTimer += Time.deltaTime) > 8f)
+                    else if (!enemyController.IsTender && (slot.waitTimer += Time.deltaTime) > 8f)   // 聖職者は、仲間が傷つくまで待つ
                     {
                         slot.cooldownTimer = 0f;
                         slot.readyToCast = false;

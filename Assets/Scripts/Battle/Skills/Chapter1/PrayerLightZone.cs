@@ -8,6 +8,8 @@ public class PrayerLightZone : MonoBehaviour
     Transform follow;
     Color color;
     ParticleSystem motes;
+    [System.NonSerialized] public EnemyController keeper;   // ★ 2026-12-26 祈った聖職者。倒れると輪も消える（無ければ時間まで残る）
+    bool kept;
     MagicCircleFx circle;   // ★ 2026-12-14 残り時間で外の輪が減っていく
 
     public void Setup(ISkillCaster c, float r, float d, float tickInterval, float heal,
@@ -28,6 +30,9 @@ public class PrayerLightZone : MonoBehaviour
     {
         if (follow != null) transform.position = follow.position;
         timer += Time.deltaTime;
+        if (keeper != null) kept = true;
+        if (kept && timer < duration && (keeper == null || keeper.IsDeadNow)) { timer = duration; if (circle != null) circle.Close(); }
+        if (timer >= duration) { if (timer >= duration + 1f) Destroy(gameObject); if (motes != null) { var m = motes.emission; m.enabled = false; } return; }
         if (circle != null) circle.SetRemain(1f - timer / duration);
 
         tickTimer += Time.deltaTime;
