@@ -54,14 +54,15 @@ public class AutoSkillBadge : MonoBehaviour
         b.icon = BattleSkin.Picture(root, data != null ? data.iconSprite : null, "Icon");
         b.icon.preserveAspect = true;
         b.icon.enabled = b.icon.sprite != null;
-        UITheme.Stretch(b.icon.rectTransform, 9f, 9f, 9f, 9f);
+        float rim = size * 3f / 23f;   // 板のふち（23 ドットのうち 3 ドット）。絵がふちに重ならないように
+        UITheme.Stretch(b.icon.rectTransform, rim, rim, rim, rim);
 
         b.shade = BattleSkin.Picture(root, BattleSkin.White, "Shade");
         b.shade.color = new Color(0f, 0f, 0f, 0.6f);
         b.shade.type = Image.Type.Filled;
         b.shade.fillMethod = Image.FillMethod.Radial360;
         b.shade.fillOrigin = (int)Image.Origin360.Top;
-        UITheme.Stretch(b.shade.rectTransform, 8f, 8f, 8f, 8f);
+        UITheme.Stretch(b.shade.rectTransform, rim, rim, rim, rim);
 
         if (b.icon.sprite == null)
         {

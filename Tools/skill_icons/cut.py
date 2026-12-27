@@ -16,6 +16,9 @@ def key(a,dome):
 for i,name in enumerate(NAMES):
     x0,y0=i%4*384,int(i//4*341.33); a=im[y0:y0+341,x0:x0+384].copy()
     if name=='CrowFlock': a=a[34:304,46:352]                              # 小さい印でも読めるように、大きい 1 羽に寄せる
+    if name=='HalfDemon':                                                  # 獣使いの姿で作り直した 1 枚（無ければ元の表のまま）
+        p=os.path.join(os.path.dirname(src),'skill_icon_half_demon.png')
+        if os.path.exists(p): a=np.asarray(Image.open(p).convert('RGB').crop((130,0,1254,1100))).astype(float)   # 顔と角を大きく（外套の裾は切る）
     c,al=key(a,name=='PrayerLight')
     ys,xs=np.where(al>.5); l,r,t,b=xs.min(),xs.max()+1,ys.min(),ys.max()+1
     side=max(r-l,b-t); q=np.zeros((side,side,4)); oy=(side-(b-t))//2; ox=(side-(r-l))//2
@@ -24,12 +27,12 @@ for i,name in enumerate(NAMES):
     A=ch[3]/255; rgb=np.stack([ch[k]/np.maximum(A,.01) for k in range(3)],-1)
     r_,g_,b_=rgb[...,0],rgb[...,1],rgb[...,2]                              # 残った桃色・紫のにごりを消す（青い絵は青へ、ほかは暖かい色へ）
     if name in ('BoarCharge','Howl'): r_=np.minimum(r_,g_)
-    elif name in ('CrowFlock','HalfDemon','StarFire'):
+    elif name in ('CrowFlock','StarFire','HalfDemon'):
         cool=b_>r_; r_=np.where(cool,np.minimum(r_,g_+(b_-g_)*.45),r_); b_=np.where(~cool,np.minimum(b_,g_),b_)
     else: b_=np.where(r_>g_,np.minimum(b_,g_*(.86 if name=='FoxTrick' else .97)),b_)
     rgb=np.stack([r_,g_,b_],-1)
-    if name in ('CrowFlock','HalfDemon'):                                  # 暗いボタンの上で沈まないように、暗い紫だけ持ち上げる
+    if name=='CrowFlock':                                  # 暗いボタンの上で沈まないように、暗い紫だけ持ち上げる
         L=rgb.max(-1,keepdims=True); up=np.clip((130-L)/130,0,1)*(rgb[...,2:3]>rgb[...,0:1]*1.08)
-        rgb=rgb+up*np.array([34,26,62])*(1 if name=='CrowFlock' else .6)*(L>26)
+        rgb=rgb+up*np.array([34,26,62])*(L>26)
     o=np.dstack([np.clip(rgb,0,255),np.where(A>.5,255,0)]).astype('uint8')
     Image.fromarray(o).save(f'{out}/{name}.png'); print(name,r-l,b-t)

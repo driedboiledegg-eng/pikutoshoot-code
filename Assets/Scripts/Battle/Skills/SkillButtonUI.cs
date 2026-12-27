@@ -71,7 +71,7 @@ public class SkillButtonUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
         Image img = BattleSkin.Picture(window.transform, data != null ? data.iconSprite : null, "Icon");
         img.preserveAspect = true;
         img.enabled = img.sprite != null;
-        UITheme.Stretch(img.rectTransform, 2f, 6f, 2f, 0f);
+        UITheme.Stretch(img.rectTransform);   // 絵 74 ドット＝窓 37 ドットのちょうど 2 倍
         return img;
     }
 

@@ -79,7 +79,8 @@ public class SkillBarPreview : MonoBehaviour
             r.anchoredPosition = new Vector2(left ? -Pad : Pad, Pad + i * (size + 6f));
             Image icon = BattleSkin.Picture(r, autos[i].iconSprite, "Icon");
             icon.preserveAspect = true; icon.enabled = icon.sprite != null;
-            UITheme.Stretch(icon.rectTransform, size * 0.1f, size * 0.1f, size * 0.1f, size * 0.1f);
+            float rim = size * 3f / 23f;   // 戦闘の印（AutoSkillBadge）と同じ
+            UITheme.Stretch(icon.rectTransform, rim, rim, rim, rim);
         }
     }
 }
