@@ -55,11 +55,11 @@
 - 置き場所：`Assets/Resources/BossArt/<敵の名前>_影.png`（無ければ絵のままの形で黒塗り。弓長は無し）
 - 作り方：`Tools/make_boss_shade.py` の `SHAPES` に、消す所と足す所を書く → `python3 Tools/make_boss_shade.py <敵の名前>`。.meta は弓長の物を写して番号だけ替える
 - 村長＝頭を欠けた石の板に、背中の板は消す。これから：門番＝角の付いた鐘（背中の鐘は消す）、聖職者＝蛾の頭と触角、獣使い＝角と木の皮の面
-- **門番・聖職者（2026-12-27 絵が届いた。複製のゲームで見本まで。本体にはまだ）**：仕上げは 門番 `--face 0.45,0.15 --earth 0.4`、聖職者 `--face 0.51,0.16 --earth 0.3`（どちらも `--flat`）。影は `make_boss_shade.py` に入れた（門番＝角の付いた鐘、聖職者＝毛に埋もれた蛾の頭。触角は絵の草の穂がそのまま残る）
+- **聖職者（2026-12-27 決定・ゲームに入れた）・門番（絵は届いた。複製のゲームで見本まで。本体にはまだ）**：仕上げは 門番 `--face 0.45,0.15 --earth 0.4`、聖職者 `--face 0.51,0.16 --earth 0.3`（どちらも `--flat`）。影は `make_boss_shade.py` に入れた（門番＝角の付いた鐘、聖職者＝毛に埋もれた蛾の頭。触角は絵の草の穂がそのまま残る）
 - **獣使い**：`kurt_true_v0.png`＝初めの 1 枚（素顔。画面右の左腕の先が右手になっている）、`kurt_true.png`＝その手を隠し、面を被せた物。どちらも使わず、顔を描き直す（下）。`kurt_true.png` を使う時は `--face 0.38,0.15 --earth 1`、影は要らない（もう頭が面と角）
 - 7〜8 章の一瞬だけ透ける時（Unstable）は、透けた所だけ本当の絵が見える
 
-### 顔の描き直し（2026-12-27 開発者「聖職者と獣使いの顔がかなり AI 感が強い」。**2 枚とも、まだ生成していない**）
+### 顔の描き直し（2026-12-27 開発者「聖職者と獣使いの顔がかなり AI 感が強い」。聖職者は初めの絵に決定。獣使いはこれから）
 | AI らしく見える所（5 人の顔を並べて見た） | 直し方 |
 |---|---|
 | 真正面・左右対称。弓長は横顔、門番はあごを上げている | 斜め向きにする |
@@ -68,46 +68,30 @@
 | そばかす・傷・しわが、意味の無い所に均等に散る（**プロンプトに特徴を並べすぎたせい**） | 若い 2 人の印は 1 つまで |
 | 服には黒いベタがあるのに、顔には影が無い | 顔にも大きな黒い影を 1 つ |
 
-- 今の顔を見本に渡すと、また似る → **頭を灰色の丸に消した見本**を渡す。顔の描き方は門番の絵を見本にする
+- 今の顔を見本に渡すと、また似る → **頭を灰色の丸に消した見本**を渡す
 - 絵の具合をコードで描き足すのはしない（生成の絵と合わない。開発者の決定）
 - 獣使い：面は横へずらすのが苦手 → **首から胸に下げる**。左腕の先は右手になりやすい → **手は外套の中に隠す**
 - 選ぶ時：縮めて（高さ 300 くらい）見て、誰の顔か見分けられるか。4 枚くらい作り、いちばん「整っていない」顔を選ぶ
 
-#### 聖職者ルチアの顔
-見本：ArtSource/raw/figures/pose/true_ref_lucia_nohead.png, ArtSource/raw/bossart/horst_true.png
-→ `ArtSource/raw/bossart/lucia_true_v2.png`
-```
-Edit the FIRST attached illustration: its head is missing and only a grey oval marks the place. Draw the missing head and hair there. Keep everything else exactly as it is: the two grass plumes, the braid on the left side of the picture, the wool collar, the robe, the mantle, the lamp and both hands, the line art, the colors, the camera and the crop. The SECOND attached image shows how a face is drawn in this series (bones, few heavy lines, small eyes, flat color): copy its way of drawing only, NOT its person, age, beard or scar.
-Her head: a woman of 28, wife of the village chief, the one everybody comes to when they are in trouble. She chose to stay beside her husband. The head is in three-quarter view, turned toward the left side of the picture, chin level; the eyes look at the viewer from the side.
-A plain, memorable face, not a beautiful one: a long face with a strong straight nose with a small bump, broad cheekbones, a wide mouth, heavy upper lids, thick straight brows. Expression: a small closed smile, higher on one side, that lifts one cheek; the eyes do not smile, they are calm and have already decided. One single mole under one eye. No freckles.
-Hair: light ash brown, parted at the side and pulled back behind the ear in big clumps into the braid, forehead and ear visible. The plumes are stuck into this hair.
-Drawing rule for the face: a human artist's face, NOT an AI face.
-- The head is turned, never a front view. The two halves of the face are clearly different in width; the far eye is narrower and partly cut by the bridge of the nose.
-- Build the face from bones first: brow ridge, cheekbone, a real nose with a bridge and a side plane, a jaw with a corner. The nose is clearly drawn, not a tiny dot. The chin is not pointed.
-- Eyes are SMALL and simple: one thick upper lid line, the iris is one flat color partly hidden by the lid, one dark pupil. No white highlight, no detailed iris, no eyelashes, no lines around the eyes.
-- One large solid BLACK shadow shape on the far side of the face and under the jaw, with a hard edge, like the black shapes in the clothes.
-- Hair is 5 to 7 big clumps of different size with solid black between them. NO thin single hairs, NO strands crossing the face, NO lock between the eyes.
-- Few lines: only lines that explain the form. No scratches, no small cracks, no random wrinkles, no evenly scattered dots on the skin.
-FLAT colors only: no shading, no gradients, no glow, no highlights. Tall vertical 2:3, perfectly flat magenta (#FF00FF) background, also in every gap. NOT cute, NOT a pretty idol face, no huge eyes, no blush, no sparkles, no text, no frame, no scenery, no pink or magenta tint on the character.
-```
+#### 聖職者ルチアの顔 → 描き直さず、初めの絵に決めた（2026-12-27 開発者）
+- 頭を消した見本で描き直したら、**男らしくなりすぎた**。「鼻を強く・眉を太く・ほお骨を広く・あごの角」と、門番の絵を顔の見本にしたのが重なったせい
+- 分かったこと：AI 感を減らす言葉（骨・太い線・大きな影）は、**若い人・女の人では強く効きすぎる**。使うのは「斜め向き・髪を顔に掛けない・印は 1 つまで」くらいにし、顔の見本に年上の男の絵を渡さない
 
 #### 獣使いクルトの顔
-見本：ArtSource/raw/figures/pose/true_ref_kurt_nohead.png, ArtSource/raw/bossart/horst_true.png
+見本：ArtSource/raw/figures/pose/true_ref_kurt_nohead.png, ArtSource/raw/bossart/kurt_true_v0.png
 → `ArtSource/raw/bossart/kurt_true_v2.png`
 ```
-Edit the FIRST attached illustration: its head is missing and only a grey oval marks the place. Draw the missing head and hair there. Keep everything else exactly as it is: the ONE brown ringed horn on the right side of the picture, the collar of green leaves, the patched blanket cloak, the flute in the hand on the left side of the picture, the notebook, the line art, the camera and the crop. The SECOND attached image shows how a face is drawn in this series (bones, few heavy lines, small eyes, flat color): copy its way of drawing only, NOT its person, age, beard or scar.
+Edit the FIRST attached illustration: its head is missing and only a grey oval marks the place. Draw the missing head and hair there. Keep everything else exactly as it is: the ONE brown ringed horn on the right side of the picture, the collar of green leaves, the patched blanket cloak, the flute in the hand on the left side of the picture, the notebook, the line art, the camera and the crop. The SECOND attached image is an earlier drawing of the same boy: keep his age, his gentle boyish look, his messy dark brown hair and his amber eyes. Do NOT copy its front view, its many thin face lines, the hair hanging between the eyes, its mask position or its second hand.
 His head: a boy of 16, half human and half demon, kind and shy. He was running away with the village children and turned back alone to stop the enemy. The head is in three-quarter view, turned toward the left side of the picture, chin slightly down, looking ahead past the viewer. The horn grows from the side of the head nearest to us, above the ear, and its root is covered by hair.
-A plain, memorable boy's face, not a handsome one: thin, a long nose a little too big for the face, hollow cheeks, ears that stick out, thick uneven brows, a wide mouth. Eyes narrow, dull amber, thin vertical pupils. Expression: afraid and staying anyway: the inner ends of the brows are pulled up AND together, the lips are pressed so hard that the lower lip disappears, the jaw is tight. NOT angry, no glare, no smile, no crying. No scars.
+A young, gentle, slightly thin boy's face with soft cheeks and a small straight nose. He must look like a boy of 16, NOT a grown man, NOT rugged. Amber eyes with thin vertical pupils. Expression: afraid and staying anyway: the inner ends of the brows are pulled up AND together, the lips are pressed together. NOT angry, no glare, no smile, no crying. No scars.
 Hair: dark brown, cut unevenly at home, short, in big blunt clumps, forehead half open. One small green leaf.
 Mask: he has taken it off. The crooked wooden mask with two round eye holes, a zigzag mouth and a bunch of white flowers hangs from a string around his neck and rests on the leaf collar at the right side of his chest, front side to the viewer, about as big as his face. It covers no part of the face and does not cover the flute.
 Other arm: it stays completely UNDER the cloak and lifts the blanket out to the right side of the picture like a wall, as if to shield someone behind him. No second hand is visible: exactly one hand in the whole picture.
-Drawing rule for the face: a human artist's face, NOT an AI face.
-- The head is turned, never a front view. The two halves of the face are clearly different in width; the far eye is narrower and partly cut by the bridge of the nose.
-- Build the face from bones first: brow ridge, cheekbone, a real nose with a bridge and a side plane, a jaw with a corner. The nose is clearly drawn, not a tiny dot. The chin is not pointed.
-- Eyes are SMALL and simple: one thick upper lid line, the iris is one flat color partly hidden by the lid, one dark pupil. No white highlight, no detailed iris, no eyelashes, no lines around the eyes.
-- One large solid BLACK shadow shape on the far side of the face and under the jaw, with a hard edge, like the black shapes in the clothes.
-- Hair is 5 to 7 big clumps of different size with solid black between them. NO thin single hairs, NO strands crossing the face, NO lock between the eyes.
-- Few lines: only lines that explain the form. No scratches, no small cracks, no random wrinkles, no evenly scattered dots on the skin.
+Drawing rule for the face:
+- Three-quarter view, never a front view. The far eye is a little narrower.
+- Clean and simple: few lines, no scratches, no wrinkles, no small cracks on the skin. Simple eyes: a thick upper lid line, one flat iris color, one dark pupil, no highlight, no eyelashes.
+- Hair in a few clumps of different size, not many thin single hairs. No strand crosses the eyes.
+- One simple hard-edged black shadow under the chin and under the hair, not on the middle of the face.
 The blanket is a warm EARTH brown, not reddish. Exactly one horn.
 FLAT colors only: no shading, no gradients, no glow, no highlights. Tall vertical 2:3, perfectly flat magenta (#FF00FF) background, also in every gap. NOT cute, NOT a pretty idol face, no huge eyes, no blush, no sparkles, no text, no frame, no scenery, no pink or magenta tint on the character.
 ```
