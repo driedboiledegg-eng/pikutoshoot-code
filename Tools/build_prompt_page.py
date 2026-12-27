@@ -14,6 +14,8 @@ spec = importlib.util.spec_from_file_location("ga", os.path.join(ROOT, "Tools", 
 ga = importlib.util.module_from_spec(spec); spec.loader.exec_module(ga)
 
 TITLES = {
+    'SKILL_ICON_PROMPTS.md':
+        '★ 1 章のスキルの絵（いま作る物。1 枚で 12 個。A と B を 1 枚ずつ）',
     'BOSS_ART_PROMPTS.md':
         'ボスの本当の姿（敵の詳細の奥に出す 1 枚。黒塗りはゲームが付ける）',
     'SCENERY_ART_PROMPTS.md':
@@ -22,7 +24,7 @@ TITLES = {
         '裏の門・道ばたの物・1 章 8 面 村長の家・庭の物・1 章 7 面 家・礼拝堂・庭の物・1 章 6 面 市の屋台・井戸'
         '・小物・1 章 4 面 村の大門・1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）',
     'FIGURE_ART_PROMPTS.md':
-        '★ 1 章 12 面 獣使いの仕上げ（いま作る物）・村長とルチア・敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩'
+        '1 章 12 面 獣使いの仕上げ・村長とルチア・敵の衣装の元絵（まず弓長：基準 → 弓を引く → 歩'
         'く）',
     'CHAPTER1_ART_FIX.md':
         '1章の絵の直し',
@@ -52,7 +54,7 @@ def pose_images(refs):
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/BOSS_ART_PROMPTS.md", "docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/SKILL_ICON_PROMPTS.md", "docs/BOSS_ART_PROMPTS.md", "docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))

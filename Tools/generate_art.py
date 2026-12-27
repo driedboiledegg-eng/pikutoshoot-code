@@ -144,6 +144,8 @@ def size_for(path):
                 return "1024x1536"
             return "1024x1024"
     p = path.lower()
+    if "skill_icons_" in p:   # ★ 2026-12-26 スキルの絵（4×3 を 1 枚で）
+        return "1536x1024"
     if "raw/forest/scene_" in p:   # ★ 2026-12-26 地面ごと 1 枚の背景（縦長）
         return "1024x1536"
     if "raw/forest/" in p:   # ★ 2026-12-26 1 章の森（下絵と同じ形）
