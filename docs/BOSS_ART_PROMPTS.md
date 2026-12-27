@@ -55,7 +55,27 @@
 - 置き場所：`Assets/Resources/BossArt/<敵の名前>_影.png`（無ければ絵のままの形で黒塗り。弓長は無し）
 - 作り方：`Tools/make_boss_shade.py` の `SHAPES` に、消す所と足す所を書く → `python3 Tools/make_boss_shade.py <敵の名前>`。.meta は弓長の物を写して番号だけ替える
 - 村長＝頭を欠けた石の板に、背中の板は消す。これから：門番＝角の付いた鐘（背中の鐘は消す）、聖職者＝蛾の頭と触角、獣使い＝角と木の皮の面
+- **門番・聖職者（2026-12-27 絵が届いた。複製のゲームで見本まで。本体にはまだ）**：仕上げは 門番 `--face 0.45,0.15 --earth 0.4`、聖職者 `--face 0.51,0.16 --earth 0.3`（どちらも `--flat`）。影は `make_boss_shade.py` に入れた（門番＝角の付いた鐘、聖職者＝毛に埋もれた蛾の頭。触角は絵の草の穂がそのまま残る）
+- **獣使い**：1 枚目は面を着けたまま。直しのプロンプトは下。1 枚目を使う時は `--face 0.38,0.15 --earth 1`、影は要らない（もう頭が面と角）
 - 7〜8 章の一瞬だけ透ける時（Unstable）は、透けた所だけ本当の絵が見える
+
+### 獣使いクルトの直し：面を横へずらして、素顔を見せる（2026-12-27。**届いた 1 枚目を元にする**）
+- 1 枚目（`kurt_true.png`）は、姿・色・角・面・笛・手帳はとても良い。面を着けたままなので、**優しさと覚悟の出る顔**が見えない
+- 画面では、左下が戦いの姿で、胸から下が情報で隠れる → 面は額の高さ、広げる手は肩の高さに
+- 変えるのは 2 つだけ：①面を頭の横へ ②外套の右側（画面）を、片腕で広げて後ろをかばう形に。茶色の赤みは仕上げで直す
+
+見本：ArtSource/raw/bossart/kurt_true.png
+→ `ArtSource/raw/bossart/kurt_true_v2.png`
+```
+Edit the attached illustration. Keep the same character, the same hand-inked line art, the same FLAT colors, the same camera, the same tall 2:3 composition and the same perfectly flat magenta (#FF00FF) background. Keep exactly as they are: the messy dark grey hair, the ONE brown ringed horn on the right side of the picture, the collar of green leaves, the patched brown blanket cloak with the blue patch, the pale wooden flute in the hand on the left side of the picture, the cloth-wrapped forearm, the leather notebook on its strap.
+
+CHANGE 1 (most important): he has pushed the wooden mask off his face. The whole mask now sits on the side of his head, on the left side of the picture, high up at the height of the forehead, tilted outward and seen at an angle, held by a string across his hair, partly over his hair and ear. It is still the same crooked mask with the round eye hole, the zigzag mouth and the bunch of white flowers. The mask covers NO part of his face. We see his complete bare human face: both eyes, both eyebrows, nose, mouth and chin.
+The face: a boy of 16, thin with slightly hollow cheeks, a short straight nose, thick natural eyebrows of different height, a small healed scratch on the chin, chapped lips. Both eyes are the same amber orange with thin vertical pupils, like the one eye in the attached picture. Expression: kind and shy by nature, but now resolved: brows drawn together, lips pressed, looking straight at the viewer. A little afraid and staying anyway. No hatred, no evil grin, no smile, no crying, no scar over the eye.
+
+CHANGE 2: on the right side of the picture his other arm comes out from under the cloak at SHOULDER height, stretched out to the side and slightly backward, with an open empty palm, five fingers, forearm wrapped in cloth. It spreads the blanket like a wall to shield someone behind him. The hand is in the upper half of the picture and fully inside the frame.
+
+Natural proportions of a sixteen-year-old: NOT a small child, NOT an adult hero. Exactly one horn. FLAT colors only: no shading, no gradients, no glow. The blanket is a warm EARTH brown, not reddish. NOT cute, no huge round eyes, no blush, no sparkles, no text, no frame, no scenery, no pink or magenta tint on the character.
+```
 
 ### 門番ホルスト（本当の姿：村の門を任された、歴戦の槍）
 - ねらい：伸びたひげ・目の傷・皆を見渡す目。**右手は鐘の縄**＝自分が目立つより、村へ知らせる人。角の付いた鐘は、被らずに背中へ下げる
