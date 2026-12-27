@@ -56,6 +56,7 @@ public class EnemyWeapon : MonoBehaviour
     // 離れて撃つ村人は、溜まりの上限を 2 倍に抑える（3 倍だと 1 発で HP の 2 割を超えた）
     float ChargeMax => folkGun ? Mathf.Min(weaponData.idleChargeMax, 2f) : weaponData.idleChargeMax;
     bool folkGun;
+    int thrown; bool greatNow;   // 何本目か・今投げているのが大槍か
     public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
     private Transform player;
     private SpriteRenderer weaponSprite;
@@ -185,6 +186,8 @@ public class EnemyWeapon : MonoBehaviour
         attackTimer = 0f;
         // ★ 浮かべている武器で、型に合わせて構えてから撃つ（弓は引き絞る、投げる武器は振りかぶる…）。
         //   弾は放った瞬間の武器の位置から出る。動きが無い時はその場で撃つ
+        // ★ 2026-12-27 門番：自機の潮見の槍と同じく、N 本に 1 本が大槍（絵と動きだけ大きい。威力は bigShotPower）
+        thrown++; greatNow = weaponData != null && weaponData.bigShotEvery > 0 && CodeFigureView.ReadyGreat(folk, thrown % weaponData.bigShotEvery == 0);
         EnemyVisualController ev = GetComponentInParent<EnemyVisualController>();
         if (ev != null && ev.PlayHeldRangedMotion(weaponData, () => AimPos,
                                                   from => FireAtPlayer(from)))
@@ -393,7 +396,8 @@ public class EnemyWeapon : MonoBehaviour
             from,
             Quaternion.identity);
         ApplyBulletLook(proj);
-        CodeShot drawn = CodeShot.Attach(proj, weaponData, GetComponentInParent<EnemyController>()) ? proj.GetComponent<CodeShot>() : null;   // ★ 2026-12-26 敵と同じドットで描く矢・手斧・石
+        if (greatNow) proj.transform.localScale *= weaponData.bigShotScale;
+        CodeShot drawn = CodeShot.Attach(proj, weaponData, GetComponentInParent<EnemyController>(), greatNow) ? proj.GetComponent<CodeShot>() : null;   // ★ 2026-12-26 敵と同じドットで描く矢・手斧・石
         if (drawn == null) ApplyBulletRim(proj);
 
         WeaponProjectile wp =
@@ -424,6 +428,7 @@ public class EnemyWeapon : MonoBehaviour
             // ★ スキルの強化（BasePower には既に入っているので、武器の攻撃力にだけ掛ける）
             float damage = (attackPower * SkillStatus.Power(this) +
                 (basePower * attackReferenceRate)) * damageScale;
+            if (greatNow) damage *= weaponData.bigShotPower;
             // ★ 2026-11-11 投石紐：待った時間で威力が上がる（プレイヤーと同じ。8秒で idleChargeMax 倍）
             if (weaponData != null && weaponData.idleChargeMax > 1f)
             {

@@ -36,6 +36,19 @@ public static class BellToll
         Sound.Play(Sound.BellChoke, chip ? 0.9f : 0.6f, null, 0.1f, 0.03f);
         WildDots.Kick(at, new Vector2(who.FacingX * 0.5f, 0.5f), chip ? 26 : 12, chip ? 2.6f : 1.9f, 0.8f);
     }
+    // 3 本目の大槍：藁の奥から引き抜く（tug）・体ごと投げて踏み込む（Heave）・自機か盾に当たる（GreatHit）
+    public static void Tug(CodeFigureView who, bool second)
+    {
+        WildDots.Burst(WildDots.Kind.Straw, who.Feet + Shoulder + new Vector3(-0.45f * who.FacingX, 0.1f, 0f), second ? 26 : 16, second ? 2.8f : 2.2f, 0.9f, 0.3f);
+        WildDots.Kick(who.Feet, Vector2.up * 0.4f, second ? 12 : 8, 1.4f, 0.9f);
+    }
+    public static void Heave(CodeFigureView who)
+    {
+        Sound.Play(Sound.GateSlam, 0.45f, null, 0.1f, 0.03f); CameraShake.Shake(0.12f, 0.18f);
+        WildDots.Kick(who.Feet, Vector2.up * 0.6f, 20, 2.2f, 1.1f); WildDots.Wave(who.Feet, 36, 1.6f);
+        WildDots.Burst(WildDots.Kind.Straw, who.Feet + Shoulder, 18, 2.6f, 0.9f, 0.5f);
+    }
+    public static void GreatHit(Vector3 at, Vector2 way) { CameraShake.Shake(0.16f, 0.2f); WildDots.Kick(at, -way.normalized * 0.7f, 22, 2.6f, 1f); }
     // 倒れる時：小さく 1 回鳴る・藁がほどけて散る・鐘が地面に着く
     public static void Last(CodeFigureView who)
     {

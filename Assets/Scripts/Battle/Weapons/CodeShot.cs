@@ -18,19 +18,20 @@ public class CodeShot : MonoBehaviour
     const int Size = 65, Mid = 32, Turns = 32;
     public static float Zoom = 1f, Pace = 0.65f;   // 絵の大きさ・飛ぶ速さ（武器の速さに掛ける）
 
+    bool great;   // 門番の 3 本目の大槍（太く長い。通った所の筋も太い）
     Kind kind; float angle, spinDir = 1f, grow; Vector3 last; bool moved;
     WeaponProjectile wp; ArcFlight arc; ProjectileFall fall; Transform look; SpriteRenderer sr, shadow; TrailRenderer trail;
     float fallFrom;
 
     // 描ける物なら付けて true（ほかの弾は前の見た目のまま）
-    public static bool Attach(GameObject proj, WeaponData data, EnemyController owner)
+    public static bool Attach(GameObject proj, WeaponData data, EnemyController owner, bool great = false)
     {
         if (proj == null || data == null || owner == null) return false;
         string n = data.weaponName ?? ""; bool gate = CodeFigureView.IsGate(owner) && n.Contains("槍");   // 門番の投げる槍：持っている槍と同じ絵
         if (!gate && !CodeFigureView.DrawsFolk(owner)) return false;
         Kind k; if (gate) k = Kind.Spear; else if (n.Contains("手斧")) k = Kind.Axe; else if (n.Contains("投石")) k = Kind.Stone; else if (n.Contains("弓")) k = Kind.Arrow; else return false;
         SpriteRenderer main = proj.GetComponentInChildren<SpriteRenderer>(); if (main == null) return false;
-        proj.AddComponent<CodeShot>().Setup(k, main); return true;
+        CodeShot shot = proj.AddComponent<CodeShot>(); shot.great = great && gate; shot.Setup(k, main); return true;
     }
     // 投石紐：溜まった石ほど、少し大きい（0〜1）
     public bool Slows => kind != Kind.Spear;   // 門番の槍は大きくて目で追えるので、武器の速さのまま
@@ -43,8 +44,8 @@ public class CodeShot : MonoBehaviour
         sr = o.AddComponent<SpriteRenderer>(); sr.sortingLayerID = main.sortingLayerID; sr.sortingOrder = main.sortingOrder;
         shadow = SkillFx.Make("CodeShotShadow", SkillFx.Glow, transform.position, 0.4f, new Color(0f, 0f, 0f, 0.42f), RenderLayers.GetName(main), main.sortingOrder - 3);
         // 通った所に、短くうすい筋（白っぽい風。光らせない）
-        trail = o.AddComponent<TrailRenderer>(); trail.time = kind == Kind.Arrow ? 0.2f : 0.15f; trail.minVertexDistance = 0.03f;
-        float w = (kind == Kind.Spear ? 0.1f : kind == Kind.Arrow ? 0.055f : kind == Kind.Axe ? 0.13f : 0.12f) * Zoom; trail.widthCurve = new AnimationCurve(new Keyframe(0f, w), new Keyframe(1f, 0f));
+        trail = o.AddComponent<TrailRenderer>(); trail.time = great ? 0.24f : kind == Kind.Arrow ? 0.2f : 0.15f; trail.minVertexDistance = 0.03f;
+        float w = (kind == Kind.Spear ? (great ? 0.2f : 0.1f) : kind == Kind.Arrow ? 0.055f : kind == Kind.Axe ? 0.13f : 0.12f) * Zoom; trail.widthCurve = new AnimationCurve(new Keyframe(0f, w), new Keyframe(1f, 0f));
         Shader s = Shader.Find("Sprites/Default"); if (line == null && s != null) line = new Material(s); trail.sharedMaterial = line;
         Gradient g = new Gradient(); Color c = new Color(0.93f, 0.9f, 0.82f);
         g.SetKeys(new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) }, new[] { new GradientAlphaKey(kind == Kind.Spear ? 0.32f : kind == Kind.Arrow ? 0.5f : kind == Kind.Axe ? 0.3f : 0.24f, 0f), new GradientAlphaKey(0f, 1f) });
@@ -64,7 +65,7 @@ public class CodeShot : MonoBehaviour
         else if (kind == Kind.Arrow || kind == Kind.Spear) { Vector2 v = wp != null && !moved ? wp.Heading : (Vector2)d; if (v.sqrMagnitude > 1e-6f) angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg; if (d.sqrMagnitude > 1e-6f) moved = true; }
         else { if (Mathf.Abs(d.x) > 0.001f) spinDir = d.x > 0f ? -1f : 1f; angle += spinDir * (kind == Kind.Axe ? 780f : 260f) * Time.deltaTime; }
         if (kind == Kind.Stone) size = grow + (arc != null ? arc.Lift01 * 0.9f : 0f);
-        sr.sprite = kind == Kind.Spear ? SpearFrame(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * SpearTurns) % SpearTurns) : Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, kind == Kind.Stone ? Mathf.Clamp(Mathf.RoundToInt(size * 2f), 0, 4) : 0);
+        sr.sprite = kind == Kind.Spear ? SpearFrame(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * SpearTurns) % SpearTurns, great) : Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, kind == Kind.Stone ? Mathf.Clamp(Mathf.RoundToInt(size * 2f), 0, 4) : 0);
         look.rotation = Quaternion.identity;
         Vector3 p = transform.lossyScale; look.localScale = new Vector3(1f / Mathf.Max(0.01f, Mathf.Abs(p.x)), 1f / Mathf.Max(0.01f, Mathf.Abs(p.y)), 1f);
         look.position = new Vector3(Mathf.Round(at.x * Ppu) / Ppu, Mathf.Round(at.y * Ppu) / Ppu, at.z);
@@ -72,11 +73,16 @@ public class CodeShot : MonoBehaviour
         bool show = arc == null && fall == null;   // 山なりの石は ArcFlight の影を使う
         shadow.enabled = show; if (!show) return;
         shadow.transform.position = at + new Vector3(0f, -0.32f, 0f);
-        float w = kind == Kind.Spear ? 0.3f + 2f * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad)) : kind == Kind.Arrow ? (0.14f + 0.36f * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad))) * Zoom : 0.42f * Zoom;
+        float w = kind == Kind.Spear ? 0.3f + (great ? 2.7f : 2f) * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad)) : kind == Kind.Arrow ? (0.14f + 0.36f * Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad))) * Zoom : 0.42f * Zoom;
         Vector3 b = shadow.sprite != null ? shadow.sprite.bounds.size : Vector3.one;
-        shadow.transform.localScale = new Vector3(w / Mathf.Max(0.01f, b.x), 0.15f * Zoom / Mathf.Max(0.01f, b.y), 1f);
+        shadow.transform.localScale = new Vector3(w / Mathf.Max(0.01f, b.x), (great ? 0.22f : 0.15f) * Zoom / Mathf.Max(0.01f, b.y), 1f);
     }
-    void OnDestroy() { if (shadow != null) Destroy(shadow.gameObject); }
+    void OnDestroy()
+    {
+        if (shadow != null) Destroy(shadow.gameObject);
+        PlayerController p = great && fall == null && gameObject.scene.isLoaded ? PlayerController.Current : null;   // 大槍：当たった・防がれた所で、重い手ごたえ
+        if (p != null && Vector2.Distance(p.transform.position, transform.position) < 2.6f) BellToll.GreatHit(last, wp != null ? wp.Heading : Vector2.down);
+    }
 
     // ─── 門番の槍（絵は GatekeeperFigure の槍そのもの）───
     const int SpearTurns = 96;
@@ -90,15 +96,15 @@ public class CodeShot : MonoBehaviour
         helds[k] = Sprite.Create(SpearFrame(upright ? SpearTurns / 4 : 0).texture, new Rect((CodeFigure.W - w) / 2, (CodeFigure.H - h) / 2, w, h), new Vector2(0.5f, 0.5f), Ppu, 0, SpriteMeshType.FullRect); helds[k].hideFlags = HideFlags.HideAndDontSave;
         return helds[k];
     }
-    static Sprite SpearFrame(int turn)
+    static Sprite SpearFrame(int turn, bool great = false)
     {
-        if (spears.TryGetValue(turn, out Sprite s) && s != null) return s;
+        int key = turn + (great ? 1000 : 0); if (spears.TryGetValue(key, out Sprite s) && s != null) return s;
         if (smith == null) smith = new GatekeeperFigure();
-        smith.DrawSpear(System.Math.PI * 2 * turn / SpearTurns);
+        smith.DrawSpear(System.Math.PI * 2 * turn / SpearTurns, great);
         Texture2D t = new Texture2D(CodeFigure.W, CodeFigure.H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
         t.LoadRawTextureData(smith.Pixels); t.Apply(false, true);
         s = Sprite.Create(t, new Rect(0, 0, CodeFigure.W, CodeFigure.H), new Vector2(0.5f, 0.5f), Ppu, 0, SpriteMeshType.FullRect); s.hideFlags = HideFlags.HideAndDontSave;
-        spears[turn] = s; return s;
+        spears[key] = s; return s;
     }
 
     // ─── 絵 ───

@@ -16,7 +16,7 @@ public class GatekeeperFigure : BrushFigure
     public override bool OwnSize => true;
     protected override double Stride => 14;
     protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
-    const double Front = .61, Empty = .6, Long = 144, Up = -Math.PI / 2;
+    const double Front = .61, Empty = .6, GreatEmpty = .95, Long = 144, GreatLong = 186, Up = -Math.PI / 2;
     static readonly Rgb[] Void = Ramp(0x0f0b0b, 0x1a1412, 0x241b18, 0x30241e, 0x3d2e26), Straw = Ramp(0x1a1311, 0x33251e, 0x523a2b, 0x7b5941, 0xa57d59, 0xcca679),
         Wood = Ramp(0x1f1511, 0x3a291f, 0x573e2d, 0x775640, 0x967052), Iron = Ramp(0x151416, 0x2b2a2c, 0x474648, 0x6a6967, 0x959290), Bone = Ramp(0x4a3728, 0x86674b, 0xbd9a72, 0xe0c69d, 0xf6e7c6),
         Cord = Ramp(0x2a1d15, 0x573f2b, 0x866246, 0xb48b62, 0xdab88a), Bell = Ramp(0x1d1712, 0x40342a, 0x685643, 0x917757, 0xbd9e70, 0xdfc294), Rust = Ramp(0x1e2722, 0x37463b, 0x51655a, 0x6e8577, 0x8fa694), Shaft = Ramp(0x21140d, 0x43291b, 0x68432c, 0x8d6142, 0xb0835b);
@@ -43,6 +43,33 @@ public class GatekeeperFigure : BrushFigure
             p.nx = Mix(20, -44, u); p.ny = Mix(74, 84, u); p.fx = 1; o.speed = 45; o.sway = u > .9 ? 1.6 * Math.Sin(s * 60) : 6 * u; return p;
         }
         double w = Clamp((s - Whip) / (ThrowTime - Whip - .02)); w *= w; p.hy = 20 - 1.5 * w; p.lean = -.23 + .5 * w; p.head = .05 + .2 * w; Swing(ref p, Mix(2.16, .7, w), Mix(66, 54, w)); p.dy = Mix(.24, Math.Max(aim, .3), w); p.fy = 100; p.hx = Mix(-5, 5, w); p.nx = Mix(-44, 44, w); p.ny = Mix(84, 64, w); p.fx = 1; o.sway = -6 * w; o.speed = 110; return p;
+    }
+    // ─── 3 本目の大槍（2026-12-27）───　鐘は鳴らさない（鐘＝突いて来る合図と分ける）
+    //   0〜 手の槍を背へしまう → 両手を肩ごしに藁の奥へ → ぐっ、ぐっと 2 回で長い槍を引き抜く → 頭の上の後ろまで振りかぶり、反って止まる → 体ごと倒れ込むように投げる
+    public const double GreatTime = 1.72, Tug1 = .36, Tug2 = .8; const double Drawn = 1.04, GreatCocked = 1.32, GreatWhip = 1.55;
+    static Pose GreatThrow(double s, double aim, ref Shot o)
+    {
+        Pose p = Calm; p.open = .15 + .85 * Clamp(s / GreatWhip); p.light = .5 + .5 * Clamp(s / GreatWhip); p.fx = .5; o.speed = 45;
+        if (s < .18) { p.bx = 4; p.by = 99; p.dy = -1.95; p.fy = 62; p.lean = .16; p.head = .3; p.draw = s < .13 ? 1 : 0; return p; }
+        if (s < Drawn)
+        {
+            double a = Ease((s - Tug1) / .2), re = Ease((s - .6) / .16), b = Ease((s - Tug2) / .2); p.great = 2; p.draw = s < .3 ? 0 : 1; p.ba = 1; p.dx = -27; p.dy = Up + .36 - .1 * b; p.bx = 45;
+            p.by = 102 + 32 * a - 28 * re + 30 * b; p.fy = 24 + 4 * a + 28 * re + 2 * b; p.hy = 15.5 + 3 * a - 2.5 * re + 5.5 * b; p.lean = .24 - .2 * a + .15 * re - .27 * b; p.head = .34 - .2 * a + .16 * re - .4 * b; p.hx = 3 - 4 * a + 3 * re - 5 * b;
+            bool tug = (s > Tug1 && s < Tug1 + .12) || (s > Tug2 && s < Tug2 + .12); o.sway = tug ? -9 : 4 + 1.5 * Math.Sin(s * 50); return p;
+        }
+        p.great = 1;
+        if (s < GreatWhip)
+        {
+            double u = Ease((s - Drawn) / (GreatCocked - Drawn)), hold = Clamp((s - GreatCocked) / (GreatWhip - GreatCocked)); p.hy = 21 - 2 * u - .8 * hold; p.lean = -.1 - .18 * u - .06 * hold; p.head = -.1 + .1 * u; Swing(ref p, Mix(1.0, 2.1, u) + .08 * hold, Mix(48, 64, u)); p.dy = Mix(Up + .26, .22, u); p.fy = Mix(58, 128, u); p.hx = -2 - 3 * u - hold;
+            p.nx = Mix(-14, -48, u); p.ny = Mix(104, 80, u); p.fx = 1; o.sway = u > .9 ? 2 * Math.Sin(s * 62) : 8 * u; return p;
+        }
+        double w = Clamp((s - GreatWhip) / (GreatTime - GreatWhip - .02)); w *= w; p.hy = 18.2 - 3 * w; p.lean = -.34 + .8 * w; p.head = .28 * w; Swing(ref p, Mix(2.18, .66, w), Mix(64, 42, w)); p.dy = Mix(.22, Math.Max(aim, .3), w); p.fy = 128; p.hx = Mix(-6, 7, w); p.nx = Mix(-48, 52, w); p.ny = Mix(80, 70, w); p.fx = 1; o.sway = -12 * w; o.speed = 110; return p;
+    }
+    // 大槍を放った後：勢いで前へのめり、手が地面をこする → ゆっくり起き上がる（ふつうの槍より隙が長い）
+    static Pose GreatThrown(double r, ref Shot o)
+    {
+        Pose p = Calm; p.draw = 0; p.fx = 1; double u = Ease(r / .18), back = Ease((r - .5) / .42); p.lean = Mix(.46 + .08 * u, .12, back); p.hy = Mix(15.2 - 4.2 * u, 19.5, back); p.head = Mix(.28 + .3 * u, .2, back); Swing(ref p, Mix(Mix(.5, -1.05, u), -1.15, back), Mix(42, 44, back)); p.hx = Mix(7 + 2 * u, 0, back);
+        p.nx = Mix(52, 40, back); p.ny = Mix(70 - 40 * u, 48, back); p.open = Mix(1, .3, back); p.light = Mix(1, .6, back); p.dy = .8; o.sway = r < .2 ? -14 : 3 * (1 - back); o.speed = r < .18 ? 80 : 16; return p;
     }
     // 放った後：振り抜いた腕が、そのまま下まで回ってから戻る
     static Pose Thrown(double r, ref Shot o)
@@ -92,12 +119,13 @@ public class GatekeeperFigure : BrushFigure
             return o;
         }
         bool wind = i.pull > .01;
-        if (i.aiming || r < Empty)   // 槍を投げる：ひびが開く → 引いて止まる → 放つ → 手だけが残る
+        double empty = i.great ? GreatEmpty : Empty;
+        if (i.aiming || r < empty)   // 槍を投げる：ひびが開く → 引いて止まる → 放つ → 手だけが残る
         {
-            o.pose = !wind && r < Empty ? Thrown(r, ref o) : Throwing(i.sinceAim, aim, ref o);
+            o.pose = !wind && r < empty ? (i.great ? GreatThrown(r, ref o) : Thrown(r, ref o)) : i.great ? GreatThrow(i.sinceAim, aim, ref o) : Throwing(i.sinceAim, aim, ref o);
             return o;
         }
-        if (r < Empty + .22) { o.pose.bx = 4; o.pose.by = 99; o.pose.dy = -1.95; o.pose.fy = 62; o.pose.head = .3; o.pose.lean = .14; o.pose.draw = r < Empty + .08 ? 0 : 1; o.speed = Quick; return o; }   // 肩ごしに、背の藁の中から次の槍を引き抜く
+        if (r < empty + .22) { o.pose.bx = 4; o.pose.by = 99; o.pose.dy = -1.95; o.pose.fy = 62; o.pose.head = .3; o.pose.lean = .14; o.pose.draw = r < empty + .08 ? 0 : 1; o.speed = Quick; return o; }   // 肩ごしに、背の藁の中から次の槍を引き抜く
         if (i.walking)   // 足音の無い歩き：体はほとんど上下せず、鐘だけが遅れて揺れる
         {
             double u = i.distance / Stride * Math.PI, side = Math.Sin(u); o.pose.lean += .08; o.pose.hy -= .5; o.pose.hx = 1.5 * side; o.pose.head += .07 * side; o.pose.ny += 2 * side; o.pose.nx += 3; o.pose.by += 1.5 * Math.Max(0, side); o.sway = 3 + 2 * side; o.speed = Normal; return o;
@@ -289,26 +317,27 @@ public class GatekeeperFigure : BrushFigure
     public P SpearMiddle { get; private set; }
     void Spear(P hand, double angle, double head)
     {
-        double dx = -Math.Cos(angle), dy = Math.Sin(angle), back = Long - head; if (!free) {
+        double dx = -Math.Cos(angle), dy = Math.Sin(angle), back = (great ? GreatLong : Long) - head, z = great ? 1.45 : 1; if (!free) {
         if (dy > .05) back = Math.Min(back, (hand.y - 4) / dy); if (Math.Abs(dx) > .05) { double room = dx < 0 ? W - 4 - hand.x : hand.x - 4, ahead = dx < 0 ? hand.x - 3 : W - 3 - hand.x; back = Math.Min(back, room / Math.Abs(dx)); head = Math.Min(head, ahead / Math.Abs(dx)); }
         if (dy < -.05) head = Math.Min(head, (hand.y - 3) / -dy); if (dy > .05) head = Math.Min(head, (H - 4 - hand.y) / dy);
         if (dy < -.05) back = Math.Min(back, (GroundY + 2 - hand.y) / -dy);   // 石突きは地面より下へ出ない
         }
         Butt = new P(hand.x - dx * back, hand.y - dy * back); SpearMiddle = new P(hand.x + dx * (head - back) / 2, hand.y + dy * (head - back) / 2);
-        P S(double d, double w = 0) => new P(hand.x + dx * d - dy * w, hand.y + dy * d + dx * w); const double b = 29; keep = true;
-        if (dy > .05 && !free) { Strand(S(-back), S(head - b), 0, 3.3, 3.2, Void, .6); Strand(S(head - b - 1, -8.8), S(head - b - 1, 8.8), 0, 2.6, 2.6, Void, .6); Strand(S(head - b), S(head), 0, 6.6, .9, Void, .6); }   // 前へ向けた槍：体の藁に埋もれないように、暗い縁を敷く
-        Strand(S(-back), S(head - b + 2), 0, 2.6, 2.4, Shaft, 2.3); for (double d = -back + 8; d < head - b - 4; d += 16) for (int k = 0; k < 2; k++) Strand(S(d + k * 2.4, -3.2), S(d + k * 2.4, 3.2), 0, 1.1, 1.1, Cord, 2.9 - k * .5);
+        P S(double d, double w = 0) => new P(hand.x + dx * d - dy * w, hand.y + dy * d + dx * w); double b = great ? 44 : 29; keep = true;
+        if (dy > .05 && !free) { Strand(S(-back), S(head - b), 0, 3.3 * z, 3.2 * z, Void, .6); Strand(S(head - b - 1, -8.8 * z), S(head - b - 1, 8.8 * z), 0, 2.6, 2.6, Void, .6); Strand(S(head - b), S(head), 0, 6.6 * z, .9, Void, .6); }   // 前へ向けた槍：体の藁に埋もれないように、暗い縁を敷く
+        Strand(S(-back), S(head - b + 2), 0, 2.6 * z, 2.4 * z, Shaft, 2.3); for (double d = -back + 8; d < head - b - 4; d += great ? 22 : 16) for (int k = 0; k < (great ? 4 : 2); k++) Strand(S(d + k * 2.4, -3.2 * z), S(d + k * 2.4, 3.2 * z), 0, 1.1, 1.1, Cord, 2.9 - (k & 1) * .5);
+        if (great) for (int k = 0; k < 7; k++) { double w0 = (k - 3) * 1.6, len = 17 + 7 * Hash(k, 511); Strand(S(head - b - 9, w0), S(head - b - 9 - len, w0 * 2.3), 0, 1.5, .5, Straw, 3.6 - Math.Abs(k - 3) * .5 + (k & 1) * .7); }   // 大槍だけ：つばの下に藁の束
         double lit = dy * .6 + dx * .8 > 0 ? -1 : 1;
-        Area(Bone, (x, y) => { double s = ((x + .5 - hand.x) * -dy + (y + .5 - hand.y) * dx) * lit, t = (x + .5 - hand.x) * dx + (y + .5 - hand.y) * dy; return (Math.Abs(s) < .6 ? 4 : s < 0 ? 3.2 : 1.9) - (Hash(Math.Floor(t / 3), Math.Floor(s / 2)) > .8 ? .9 : 0); }, S(head), S(head - b * .3, 3.6), S(head - b * .62, 6.2), S(head - b * .8, 5.4), S(head - b * .86, 3), S(head - b, 2.8), S(head - b, -2.8), S(head - b * .86, -3), S(head - b * .8, -5.4), S(head - b * .55, -6), S(head - b * .3, -3.6));
-        Strand(S(head - b - 1, -8), S(head - b - 1, 8), 0, 1.9, 1.9, Iron, 2.6); for (int k = -1; k <= 1; k += 2) Strand(S(head - b - 3, k * 8.4), S(head - b + 1.5, k * 8.4), 0, 1.6, 1.6, Iron, 3); for (int k = 0; k < 3; k++) Strand(S(head - b - 5 - k * 2.3, -3.2), S(head - b - 5 - k * 2.3, 3.2), 0, 1.2, 1.2, Cord, 3 - (k & 1) * .6); keep = false;
+        Area(Bone, (x, y) => { double s = ((x + .5 - hand.x) * -dy + (y + .5 - hand.y) * dx) * lit, t = (x + .5 - hand.x) * dx + (y + .5 - hand.y) * dy; return (Math.Abs(s) < .6 ? 4 : s < 0 ? 3.2 : 1.9) - (Hash(Math.Floor(t / 3), Math.Floor(s / 2)) > .8 ? .9 : 0); }, S(head), S(head - b * .3, 3.6 * z), S(head - b * .62, 6.2 * z), S(head - b * .8, 5.4 * z), S(head - b * .86, 3 * z), S(head - b, 2.8 * z), S(head - b, -2.8 * z), S(head - b * .86, -3 * z), S(head - b * .8, -5.4 * z), S(head - b * .55, -6 * z), S(head - b * .3, -3.6 * z));
+        Strand(S(head - b - 1, -8 * z), S(head - b - 1, 8 * z), 0, 1.9 * z, 1.9 * z, Iron, 2.6); for (int k = -1; k <= 1; k += 2) Strand(S(head - b - 3, k * 8.4 * z), S(head - b + (great ? 6 : 1.5), k * 8.4 * z), 0, 1.6, 1.6, Iron, 3); for (int k = 0; k < 3; k++) Strand(S(head - b - 5 - k * 2.3, -3.2 * z), S(head - b - 5 - k * 2.3, 3.2 * z), 0, 1.2, 1.2, Cord, 3 - (k & 1) * .6); keep = false;
     }
 
     // 飛んでいる槍：紙の真ん中に、槍だけを描く。a＝向き（ふつうの角度。0＝右、π/2＝上）
-    public void DrawSpear(double a)
+    public void DrawSpear(double a, bool big = false)
     {
-        Array.Clear(Pixels, 0, Pixels.Length); double dx = Math.Cos(a), dy = -Math.Sin(a); free = true; Spear(new P(W / 2, H / 2), Math.Atan2(dy, -dx), Long / 2); free = false; Outline();
+        Array.Clear(Pixels, 0, Pixels.Length); double dx = Math.Cos(a), dy = -Math.Sin(a); free = true; great = big; Spear(new P(W / 2, H / 2), Math.Atan2(dy, -dx), (big ? GreatLong : Long) / 2); free = great = false; Outline();
     }
-    bool free;
+    bool free, great;   // great：今描いているのは大槍
 
     // 頭から被った村の鐘。上から見下ろした回転体：上の輪から順に「その点を最初に覆う輪」を探して塗る（口の中は見えない）
     static readonly double[,] Shape = { { 5, 147.5, 1 }, { 7.4, 146.6, 1 }, { 7.6, 145, -1.4 }, { 10, 144.2, .8 }, { 10.6, 142.6, -1.4 }, { 12.8, 141.8, 1.2 }, { 14.2, 139.8, 1 }, { 14, 138, -1.5 }, { 14.6, 134, 0 }, { 15.2, 129, 0 }, { 16, 124, 0 }, { 17, 119.4, 0 }, { 18.2, 118, 1.3 }, { 18.4, 116.4, -1.3 }, { 19.6, 113.6, 0 }, { 21.4, 111, 0 }, { 22.4, 109.6, 1.6 }, { 22.4, 107.8, 1 }, { 21.6, 106.4, -1.6 } };
@@ -384,18 +413,18 @@ public class GatekeeperFigure : BrushFigure
     {
         Pose p = Begin(shot, out swing); shed = Clamp(shot.release); tall = Math.Max(.1, .3 + .7 * p.hy / 20) * .95; lean = p.lean; shift = p.hx; side = Clamp(Math.Cos(Yaw) / Math.Cos(Front), -1, 1.1);
         neck = T(0, 104); if (neck.y > GroundY - 4) neck.y = GroundY - 4; neck.y = Mix(neck.y, GroundY - 3, shed); double tilt = -(p.head + p.lean * .4); hc = Math.Cos(tilt); hs = Math.Sin(tilt);
-        bool spear = p.draw > .5 && p.drop < .5, raised = p.by > 112, front = p.bx > 14 || p.ba > .3 || p.by > 100; double ca = -Math.Cos(p.dy), sa = Math.Sin(p.dy), reach = Clamp(-p.nx / 25);
+        bool spear = p.draw > .5 && p.drop < .5, raised = p.by > 112, pulling = p.great > 1.5, front = !pulling && (p.bx > 14 || p.ba > .3 || p.by > 100); great = p.great > .5; double ca = -Math.Cos(p.dy), sa = Math.Sin(p.dy), reach = Clamp(-p.nx / 25);
         P hand = new P(CenterX - (p.hx + p.bx) * side, GroundY - p.by * (.4 + .6 * tall / .95)), far = new P(CenterX + (p.nx - p.hx * .5) * side, GroundY - p.ny * (.4 + .6 * tall / .95)), sh = T(-18, 97), sf = T(Mix(18, -13, reach), 95);
         double hold = spear ? Clamp(p.ba) : 0; far = Lerp(far, new P(hand.x + ca * p.dx, hand.y + sa * p.dx), hold);   // 奥の手も柄を握る
-        double mid = hold > .5 ? p.fy - 4 : p.fy - Long / 2; Muzzle = new P(hand.x + ca * mid, hand.y + sa * mid);   // 投げる時は槍の真ん中（飛ぶ槍の絵の真ん中）、両手の突きは穂先
+        double mid = hold > .5 ? p.fy - 4 : p.fy - (great ? GreatLong : Long) / 2; Muzzle = new P(hand.x + ca * mid, hand.y + sa * mid);   // 投げる時は槍の真ん中（飛ぶ槍の絵の真ん中）、両手の突きは穂先
         if (spear && !front) Spear(hand, p.dy, p.fy);
         Robe();
         if (shed < .3) for (int i = 0; i < 3; i++) for (int k = 0; k < 2; k++) Lock(T(-8 + i * 7, 69), (i - 1) * .32 - swing * .02, (20 - i % 2 * 4 + (k == 0 ? 2 : 0)) * Math.Min(1, tall + .1), k == 0 ? 4.6 : 3.4, 0, k == 0 ? -4 : 4.4 - i * .4, 300 + i);   // 縄の房
         if (shed < .5) Rope(-15, 75.5, 14, 70, 4, 3.2, 2.9); if (shed < .7) Rope(-17, 85, 16, 82, 5, 4.3, 3.8);
         if (shed < .3) Strand(T(-23, 56), T(27, 44), -4, 1.3, 1.3, Cord, 2, true);
         P fe = Elbow(sf, far, 3); if (shed < .5) Arm(sf, far, 2.2, 3); if (hold < .5 && shed < .5) Claw(far, fe, p.fx, 2.5);
-        bool pike = spear && hold > .5 && p.dy > .8, reachBack = !front && p.by > 80;   // pike：両手で前へ構えた槍は、鐘と肩の藁の下を通る　reachBack：背へ回した手は鐘に隠れる
-        if (!raised && shed < .5) Arm(sh, hand, 2.7, 5);
+        bool pike = spear && hold > .5 && p.dy > .8, reachBack = !front && !pulling && p.by > 80;   // pike：両手で前へ構えた槍は、鐘と肩の藁の下を通る　reachBack：背へ回した手は鐘に隠れる
+        raised |= pulling; if (!raised && shed < .5) Arm(sh, hand, 2.7, 5);
         if (pike) { Spear(hand, p.dy, p.fy); Fist(far, ca, sa, 2.6); Fist(hand, ca, sa, 3.2); }
         if (reachBack) { if (spear) Fist(hand, ca, sa, 2.6); else Claw(hand, Elbow(sh, hand, 5), .6, 2.4); }
         Mantle(); BellHead(p);

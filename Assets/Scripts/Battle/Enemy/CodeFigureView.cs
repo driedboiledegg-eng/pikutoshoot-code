@@ -421,6 +421,7 @@ public class CodeFigureView : MonoBehaviour
         input.time = clock; input.idle = clock - idleAt;
         input.aiming = aiming; input.pull = pull; input.want = want;
         input.sinceAim = clock - (melee ? meleeAt : aimAt); input.sinceRelease = enemy.IsLookout ? Mathf.Min(clock - releasedAt, Time.time - enemy.FolkThrewAt) : clock - releasedAt; input.sinceLower = clock - loweredAt; input.sinceVolley = clock - volleyAt;
+        GreatFx();
     }
 
     // 村長：妻（聖職者ルチア）が祈ると、板の溝がともる。先に倒れると、二度とともらない
@@ -547,7 +548,18 @@ public class CodeFigureView : MonoBehaviour
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
     public bool IsGateFigure => figure is GatekeeperFigure;
     public static bool IsGate(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is GatekeeperFigure; }
-    public static float ThrowSeconds(EnemyController e, float usual) => IsGate(e) ? (float)GatekeeperFigure.ThrowTime : usual;   // 門番：持ち替えて振りかぶる分、構えが長い（攻撃の間隔は変えない）
+    public static float ThrowSeconds(EnemyController e, float usual) => IsGate(e) ? (float)(For(e).input.great ? GatekeeperFigure.GreatTime : GatekeeperFigure.ThrowTime) : usual;   // 門番：持ち替えて振りかぶる分、構えが長い（攻撃の間隔は変えない）
+    // 次に投げるのは 3 本目の大槍か（EnemyWeapon が投げ始める前に呼ぶ）
+    int greatStep;
+    public static bool ReadyGreat(EnemyController e, bool great) { if (!IsGate(e)) return false; CodeFigureView v = For(e); v.input.great = great; v.greatStep = 0; return great; }
+    public static float GreatPause(EnemyController e) => IsGate(e) && For(e).input.great ? 0.35f : 0f;   // 大槍を投げた後は、起き上がるまで動かない
+    void GreatFx()
+    {
+        if (!input.great) return; bool wind = input.aiming && input.pull > 0.01;
+        if (greatStep == 0 && wind && input.sinceAim >= GatekeeperFigure.Tug1) { greatStep = 1; BellToll.Tug(this, false); }
+        else if (greatStep == 1 && wind && input.sinceAim >= GatekeeperFigure.Tug2) { greatStep = 2; BellToll.Tug(this, true); }
+        else if (greatStep == 2 && !wind && input.sinceRelease < 0.2) { greatStep = 3; BellToll.Heave(this); }
+    }
     public Vector3 Butt => figure is GatekeeperFigure g ? At(g.Butt) : Feet;   // 門番：槍の石突き
     public static Vector3 MuzzleOf(EnemyController e, Vector3 fallback)
     {
