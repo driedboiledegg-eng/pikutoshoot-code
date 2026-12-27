@@ -159,7 +159,7 @@ public static class Chapter1StagesMenu
         //   倍率（HP・攻撃）：MASTER_PLAN「敵の強さの伸び方」。2026-11-14 攻撃を +0.1
         List<StageData> stages = new List<StageData>
         {
-            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.13f, 0.17f), 1.4f, 1.3f, st =>
+            Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.177f, 0.215f), 1.4f, 1.3f, st =>
             {
                 Plan(st, "波打ち際", 3.9f, 0.45f, "民3 漁1 +民2");
                 Plan(st, "見回り", 3.2f, 0.45f, "民3 槍2| 弓1");
@@ -170,19 +170,19 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{beach}/beach_pier_00.png", -1.95f, 2.6f, false, 1f, true);   // ★ 2026-12-08 板を渡した桟橋 1 つ（前は杭の絵を 2 つ）
                 Piece(st, $"{beach}/beach_net_00.png", -2.6f, -1.6f, true);
             }),
-            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.24f, 0.30f), 1.6f, 1.38f, st =>
+            Stage(2, "荒れた森", "人の手が入っていない森。獣の気配がする。", gWild, oWild, new Vector2(0.325f, 0.324f), 1.6f, 1.38f, st =>
             {
                 Plan(st, "下草の中", 4.2f, 0.45f, "兎3 狐1 兎3 +狐1");
                 Plan(st, "獣道", 3.4f, 0.5f, "猪1 鴉2 +狐1 鴉2 +猪1 狐1");
                 Plan(st, "巣穴", 3.9f, 0.5f, "兎3 +兎1 猪1 +鴉2 狩1 猪1 +鴉2");
             }),
-            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.36f, 0.42f), 1.85f, 1.46f, st =>
+            Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.431f, 0.382f), 1.85f, 1.46f, st =>
             {
                 Plan(st, "いばら", 4.5f, 0.45f, "鴉3 +狐1 兎3 +兎1 鴉3 +狐1");
                 Plan(st, "倒木", 2.6f, 0.5f, "木1 狐1 猪1 狐1 +猪1 猪1");
                 Plan(st, "群れ", 4.2f, 0.5f, "兎3 +兎1 狼1 +鴉2 狩1 +猪1 猪1 +鴉2");
             }),
-            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.50f, 0.63f), 2.1f, 1.55f, st =>
+            Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.478f, 0.44f), 2.1f, 1.55f, st =>
             {
                 Plan(st, "森の外れ", 4.5f, 0.45f, "猪1 +狐1 鴉4 猪1 +狐1");
                 Plan(st, "柵の前", 2.3f, 0.45f, "民3 槍3| 盾1f 弓1b 見1b 見1");
@@ -199,7 +199,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/brazier_00.png", -1.9f, 8.2f);
                 Piece(st, $"{village}/brazier_00.png", 1.9f, 8.2f, true);
             }),
-            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.48f, 0.57f), 2.4f, 1.65f, st =>
+            Stage(5, "村の畑", "門の内側に広がる畑。", gFarm, oFarm, new Vector2(0.482f, 0.553f), 2.4f, 1.65f, st =>
             {
                 Plan(st, "畝の間", 3.3f, 0.45f, "民3 農3| 鴉4");
                 Plan(st, "あぜ道", 3.8f, 0.5f, "娘2 羊1 +民3 農1");
@@ -213,7 +213,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/haystack_00.png", -2.6f, 5.4f);
                 Piece(st, $"{village}/scarecrow_00.png", -1.9f, 9.6f, true);
             }),
-            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.42f, 0.74f), 2.75f, 1.75f, st =>
+            Stage(6, "市の立つ広場", "屋台が並ぶ、村の広場。", gVillage, oPlaza, new Vector2(0.47f, 0.627f), 2.75f, 1.75f, st =>
             {
                 Plan(st, "屋台", 3.2f, 0.45f, "民3 農3| 民4");
                 Plan(st, "井戸端", 3.4f, 0.5f, "盾2f 槍3| 民3 娘1");
@@ -228,7 +228,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/barrels_group_00.png", -2.4f, 9.5f);
                 Piece(st, $"{village}/house_cottage_00.png", 2.9f, 11.0f, true, 0.85f);
             }),
-            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.50f, 0.78f), 3.1f, 1.85f, st =>
+            Stage(7, "村の中心", "大きな家が並ぶ、村の中心。", gVillage, oCenter, new Vector2(0.502f, 0.754f), 3.1f, 1.85f, st =>
             {
                 Plan(st, "薪の山", 4.5f, 0.45f, "民3 木2 鴉4");
                 Plan(st, "物干し", 3.3f, 0.5f, "民3 盾1f 見1b 弓1b");
@@ -243,7 +243,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/clothesline_00.png", 2.2f, 8.0f, true);
                 Piece(st, $"{village}/house_shingle_00.png", 2.9f, 10.5f, true, 0.8f);
             }),
-            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.55f, 0.88f), 3.5f, 1.95f, st =>
+            Stage(8, "村長の家の前", "教会と村長の家。村長と聖職者が待っている。", gVillage, oCenter, new Vector2(0.459f, 0.863f), 3.5f, 1.95f, st =>
             {
                 Plan(st, "教会の前", 3.2f, 0.45f, "民3 盾1f 聖1b 民4");
                 Plan(st, "村の衆", 3.7f, 0.5f, "農3| +弓1 民3 木1");
@@ -257,7 +257,7 @@ public static class Chapter1StagesMenu
                 Piece(st, $"{village}/chief_house_00.png", 2.7f, 8.0f, false, 0.8f);
                 Piece(st, $"{village}/well2_00.png", 1.6f, 2.2f);
             }),
-            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.70f, 0.66f), 3.9f, 2.05f, st =>
+            Stage(9, "森へ続く道", "村の裏から、深い森へ続く土の道。", gRoad, oRoad, new Vector2(0.729f, 0.683f), 3.9f, 2.05f, st =>
             {
                 Plan(st, "村の外れ", 2.5f, 0.45f, "盾1f 見1b 民3 羊1 +見1");
                 Plan(st, "荷車", 4.5f, 0.5f, "農3| +木1 民3 鴉4");
@@ -266,19 +266,19 @@ public static class Chapter1StagesMenu
             {
                 Piece(st, $"{road}/road_signpost_00.png", 1.7f, 2.0f);
             }),
-            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.78f, 0.50f), 4.3f, 2.15f, st =>
+            Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.8f, 0.544f), 4.3f, 2.15f, st =>
             {
                 Plan(st, "苔の道", 4.5f, 0.45f, "鴉2 +狐1 猪2 鴉2 +狐1 狼1");
                 Plan(st, "大きな根", 3.4f, 0.5f, "兎2 狩1 兎2 狼3");
                 Plan(st, "獣の骨", 4.5f, 0.5f, "熊1 +鴉2 猪2 +狼1 熊1 +鴉2");
             }),
-            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.76f, 0.34f), 4.7f, 2.25f, st =>
+            Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.75f, 0.341f), 4.7f, 2.25f, st =>
             {
                 Plan(st, "毒キノコ", 4.5f, 0.45f, "鴉3 +狐1 狼2 鴉3 +狐1 狼1");
                 Plan(st, "爪痕", 4.5f, 0.5f, "兎3 +兎1 熊1 猪3 狼2");
                 Plan(st, "群れ", 4.5f, 0.5f, "狼3 +鴉2 熊1 熊1 +鴉2");
             }),
-            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.84f, 0.18f), 5.0f, 2.0f, st =>
+            Stage(12, "獣のねぐら", "骨が積み上がった洞窟の前。獣使いが待っている。", gDeep, oLair, new Vector2(0.847f, 0.175f), 5.0f, 2.0f, st =>
             {
                 Plan(st, "ねぐらの前", 4.2f, 0.45f, "鴉2 狼2 +猪1 鴉2 狼1 +猪1");
                 Plan(st, "骨の山", 4.5f, 0.5f, "狐2 猪2 狼2 +熊1");   // ★ 2026-12-08 戻した（開発者の判断）

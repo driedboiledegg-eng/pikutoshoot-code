@@ -218,14 +218,25 @@ public class StageRouteView : MonoBehaviour
     // ── 地図の点線：印から次の印へまっすぐ。通った所は金 ──
     void DrawTrail(Paper a, Paper b)
     {
-        Vector2 pa = a.stage.mapPosition, pb = b.stage.mapPosition;
+        // 曲がり角があれば、角ごとに分けて描く（最初の点が道の始まり）
+        Vector2[] via = b.stage.mapVia;
+        if (via == null || via.Length == 0) { DrawLeg(a.stage.mapPosition, b.stage.mapPosition, b, 40f, 40f); return; }
+        for (int i = 0; i < via.Length; i++)
+        {
+            bool end = i == via.Length - 1;
+            DrawLeg(via[i], end ? b.stage.mapPosition : via[i + 1], b, i == 0 ? 40f : 0f, end ? 40f : 8f);
+        }
+    }
+
+    void DrawLeg(Vector2 pa, Vector2 pb, Paper b, float skipA, float skipB)
+    {
         float len = Vector2.Distance(pa, pb) * 1000f;   // 地図を 1000 の大きさと見た長さ
         int count = Mathf.FloorToInt(len / 30f);
         Color col = b.unlocked ? UITheme.Gold : TrailCol;
-        for (int k = 1; k < count; k++)
+        for (int k = skipA > 0f ? 1 : 0; k < count; k++)
         {
             float t = k / (float)count;
-            if (t * len < 40f || (1f - t) * len < 40f) continue;   // 印の下は空ける
+            if (t * len < skipA || (1f - t) * len < skipB) continue;   // 印の下は空ける
             Vector2 q = Vector2.Lerp(pa, pb, t);
             MapDot(trail, q, 16f, TrailShade);
             MapDot(trail, q, 9f, col);

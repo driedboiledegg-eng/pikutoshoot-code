@@ -55,6 +55,8 @@ public class StageData : ScriptableObject
     [Tooltip("大陸マップ画像上でのこのステージの位置\n" +
              "0〜1の正規化座標（0,0=左下、1,1=右上）")]
     public Vector2 mapPosition = new Vector2(0.5f, 0.5f);
+    // ★ 2026-12-27 この面へ来る道の、始まりと曲がり角（空なら、前の面からまっすぐ）。家などを突き抜ける時だけ入れる
+    public Vector2[] mapVia;
 
     [Header("=== Sceneの名前 ===")]
     public string sceneName = "main";

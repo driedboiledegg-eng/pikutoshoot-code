@@ -655,3 +655,5 @@ Colors: muted and earthy. Old wood brown, straw, dull olive green, dark blue-gre
 Clear light and shadow in 5 or 6 flat tones for each material, crisp square pixels of one single size, readable when shown small.
 NO text, NO letters, NO numbers, NO icons, NO map pins, NO circles, NO dotted line, NO compass, NO fountain, NO shipwreck, NO windmill, NO tall church tower, NO castle walls, NO stone towers, NO red roofs, NO blue roofs, NO palm trees, NO purple, NO people, NO animals, NO monsters, NO dragon, NO glow effects, NO sparkles. NOT cute, not a toy.
 ```
+- **結果（2026-12-27 採用）**：1 回目は、ねぐらの前の頭の骨が人に見えたので、絵を渡して「そこだけ獣の頭の骨に」と描き直した。ほかの所はほぼ変わらなかった。小さい直しは、作り直すより「1 つだけ変える」で頼むのがよい
+- 2 章の地図は明るく鮮やかなまま。2 章の背景を作り直す時に、同じやり方（下絵＋面の景色 12 枚＋前の地図の切り抜き）で描き直す

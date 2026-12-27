@@ -4,7 +4,8 @@
   ArtSource/raw/ch1/pose/map_places.png … 12 面の景色（面の札の横長の絵を 3×4 に並べた物）
   ArtSource/raw/ch1/pose/map_ref.png … 前の地図から、合っている所（海岸・森・紙のふち）だけを切り抜いた、地図の描き方の見本
   ArtSource/work/map_c1_番号入り.png … 開発者が見る用（面の番号と道）
-SPOTS は、出来た絵をゲームに入れる時の印の位置（StageData.mapPosition。左下が 0,0）の元"""
+SPOTS は、出来た絵をゲームに入れる時の印の位置（StageData.mapPosition。左下が 0,0）の元。
+絵が届いた後の本当の位置は、C1_Stage*_Data.asset の mapPosition（出来た絵の道に合わせて直した）"""
 import math, os, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 N = 1254
