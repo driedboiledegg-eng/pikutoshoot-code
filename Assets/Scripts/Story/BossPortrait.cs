@@ -45,6 +45,8 @@ public class BossPortrait : MonoBehaviour
         foreach (Chip c in chips) { c.life = 0f; c.image.enabled = false; }
         if (texture == null) return;
         picture.texture = texture;
+        Texture2D shade = Find(enemyId + "_影");   // ★ 2026-12-27 黒塗りの間の形（人の頭だと分からないように。Tools/make_boss_shade.py）
+        material.SetTexture("_ShadeTex", shade != null ? shade : texture);
         Rect.sizeDelta = size;
         material.SetVector("_Cells", new Vector4(Mathf.Round(size.x / BattleSkin.Dot), Mathf.Round(size.y / BattleSkin.Dot), 0f, 0f));
 
