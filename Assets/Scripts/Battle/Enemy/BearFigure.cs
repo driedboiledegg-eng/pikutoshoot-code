@@ -1,10 +1,10 @@
 using System;
 
-// ★ 2026-12-26 熊（1 章・9 章）。狐・猪・狼と同じ四本足の、ざっくりした動物。1 章の森でいちばん大きい
-//   ・黒茶の重い体、盛り上がった肩のこぶ、太い足と薄い色の爪、幅の広い頭、短い鼻づら、小さく丸い耳。尾はほとんど見えない。毛並みは描かない
-//   ・動き：足を対角に出してのっそり歩く・攻撃の時だけ後ろ足で立ち、前足を振り下ろす
+// ★ 2026-12-26 熊（1 章・9 章）。四本足の動物。1 章の森でいちばん大きい
+//   ・山のように盛り上がった肩、地面近くまで束になって垂れた黒茶の毛、黒く沈んだ顔に小さな白い点の目、長い爪
+//   ・動き：1 本ずつ足を運び、着くたびに肩が沈む。頭は低く、左右へゆれる。攻撃の時だけ後ろ足で立ち、前足を振り下ろす
 //     荒熊の怒り：頭を下げて左右の前足で地面を 1 回ずつかき（爪あとの出る時と合わせる）、立ち上がって吠え、両手を叩きつける
-//   Pose の使い方：hx・hy＝胴の真ん中、lean＝胴の傾き、open＝立ち上がり（0〜1。後ろ足を軸に起きる）、head＝頭の上げ下げ、nx・ny／fx・fy＝対角の足の組、
+//   Pose の使い方：hx・hy＝胴の真ん中、lean＝胴の傾き、open＝立ち上がり（0〜1。後ろ足を軸に起きる）、head＝頭の上げ下げ、nx・fx・fy＝足の運び（BallFigure.Foot）、
 //     ba＝立った時の前足（1＝振り上げ、-1＝振り下ろし）、bx・by＝手前の前足のかき、dx・dy＝奥の前足のかき、draw＝口の開き、light＝まぶた
 public class BearFigure : BallFigure
 {
@@ -13,19 +13,19 @@ public class BearFigure : BallFigure
     protected override double Size => 1.5;
     const double Front = .84, SlamTime = .7;
     public override double TurnYaw => Front;
+    public override double Cycle(double pace) => 34;
 
-    static readonly Rgb[] Fur = Ramp(0x30251f, 0x554236, 0x7d6551);
+    static readonly Rgb[] Fur = Ramp(0x241d1a, 0x493b32, 0x6a5849);
     static readonly Rgb[] Dark = Ramp(0x1c1614, 0x31261f, 0x47382d);
-    static readonly Rgb[] Snout = Ramp(0x5d4836, 0x8e7254, 0xb09370);
     static readonly Rgb[] Claw = Ramp(0x8f8570, 0xcfc4a6, 0xe8dfc4);
-    static readonly Rgb Black = new Rgb(17, 14, 13), Glint = new Rgb(230, 214, 176), Mouth = new Rgb(98, 54, 52);
+    static readonly Rgb Black = new Rgb(17, 14, 13), Mouth = new Rgb(98, 54, 52);
     static Rgb Flat(Rgb[] ramp, double tone) => ramp[tone < 1.5 ? 0 : tone < 3.7 ? 1 : 2];
 
-    static readonly Pose Stand = new Pose { hy = 17 };
+    static readonly Pose Stand = new Pose { hy = 17, head = -.22 };
 
     public override Shot Motion(in Input i)
     {
-        Shot o = new Shot { pose = Stand, yaw = Front, speed = Slow + 2 };
+        Shot o = new Shot { pose = Stand, yaw = Front, speed = Slow + 2, phase = i.phase };
         if (i.dead >= 0) { o.pose.hy = 8; o.pose.head = -.5; o.pose.light = 1; o.pose.drop = 1; o.speed = Normal; return o; }
         if (i.rear > 0)   // 荒熊の怒り
         {
@@ -45,16 +45,19 @@ public class BearFigure : BallFigure
             else o.speed = Slow;
             return o;
         }
-        if (i.walking) { double u = Feet(i.distance, 6.5, 3.4, ref o.pose), side = Math.Cos(i.distance / Stride * Math.PI); o.pose.hy += 1.1 * Math.Sin(u * Math.PI); o.pose.head = -.16 + .07 * side; o.yaw = Front + .05 * side; o.speed = Normal; }
+        if (i.walking)   // 1 歩ごとに、体の重さが乗る
+        {
+            double w = i.phase * 4 * Math.PI, q = i.phase * 2 * Math.PI;
+            Stepping(ref o.pose, 0, .68, Cycle(i.pace), Size); o.pose.hy += 1.3 * Math.Sin(w); o.pose.lean = -.04 + .04 * Math.Sin(w + .6); o.pose.head = -.4 + .1 * Math.Sin(w - 1.2); o.yaw = Front + .09 * Math.Sin(q); o.speed = Normal;
+        }
         else if (i.idle % 3.4 > 1.7) { o.pose.hy += .5; o.pose.head = -.1; }
         if (i.time % 5.4 < .12) o.pose.light = 1;
         return o;
     }
 
     static Rgb FurSkin(double a, double b, double c, double t) => Flat(Fur, t);
-    static Rgb LegSkin(double a, double b, double c, double t) => Dark[t < 1.3 ? 0 : t < 4 ? 1 : 2];
+    static Rgb LegSkin(double a, double b, double c, double t) => NightSkin(a, b, c, t);
     static Rgb BodySkin(double a, double b, double c, double t) => b < -.55 ? Flat(Dark, t) : Flat(Fur, t);
-    static Rgb SnoutSkin(double a, double b, double c, double t) => Flat(Snout, t + .3);
     static Rgb ClawSkin(double a, double b, double c, double t) => Flat(Claw, t + .6);
     static Rgb NoseSkin(double a, double b, double c, double t) => Black;
     static Rgb MouthSkin(double a, double b, double c, double t) => Mouth;
@@ -70,16 +73,16 @@ public class BearFigure : BallFigure
         // 後ろ足：太いもも、短いすね、かかとまで着く足
         for (int s = -1; s <= 1; s += 2)
         {
-            double mx = s < 0 ? p.nx : p.fx, my = s < 0 ? p.ny : p.fy; P hip = C(-9, -2, s * 4.8), foot = down ? new P(hip.x - 5, 2, s * 8) : new P(-9 + mx * .8 + r * 2, 1.9 + my, s * 5.6);
+            Foot(shot.phase + WalkAt(false, s > 0), Clamp(p.fy, .3, .8), p.fx, 4, out double mx, out double my); mx *= p.nx; my *= p.nx; P hip = C(-9, -2, s * 4.8), foot = down ? new P(hip.x - 5, 2, s * 8) : new P(-9 + mx + r * 2, 1.9 + my, s * 5.6);
             P knee = new P(Mix(hip.x, foot.x, .5) + 1.5, Mix(hip.y, foot.y, .5), Mix(hip.z, foot.z, .5));
             Thick(hip, knee, 5.6, 4, FurSkin); Thick(knee, foot, 3.8, 3, LegSkin); Paw(new P(foot.x + 1.6, foot.y, foot.z), 0);
         }
         // 前足：四つ足の時は対角に歩き、立つと振り上げ・振り下ろす
         for (int s = -1; s <= 1; s += 2)
         {
-            double mx = s > 0 ? p.nx : p.fx, my = s > 0 ? p.ny : p.fy; P sh = C(8, -1.5, s * 5.6);
+            Foot(shot.phase + WalkAt(true, s > 0), Clamp(p.fy, .3, .8), p.fx, 4.4, out double mx, out double my); mx *= p.nx; my *= p.nx; P sh = C(8, -1.5, s * 5.6);
             double kx = s > 0 ? p.bx : p.dx, ky = s > 0 ? p.by : p.dy, up = Math.Max(0, p.ba), hit = Math.Max(0, -p.ba);
-            P four = down ? new P(sh.x + 8, 2, s * 9) : new P(9.5 + mx * .8 + kx + hit * 3 + p.hx * .5, 1.9 + my + ky, s * 5.8);
+            P four = down ? new P(sh.x + 8, 2, s * 9) : new P(9.5 + mx + kx + hit * 3 + p.hx * .5, 1.9 + my + ky, s * 5.8);
             P high = new P(sh.x + Mix(6, 1.5, up), sh.y + Mix(-5, 11, up), s * Mix(8, 14, up)), low = new P(sh.x + 11, Math.Max(2.4, sh.y - 7), s * 4.5);
             double air = Clamp(r * 1.8, 0, 1); P free = new P(Mix(high.x, low.x, hit), Mix(high.y, low.y, hit), Mix(high.z, low.z, hit)), foot = new P(Mix(four.x, free.x, air), Mix(four.y, free.y, air), Mix(four.z, free.z, air));
             P el = new P(Mix(sh.x, foot.x, .5) + Mix(-1, 2.5, air * up), Mix(sh.y, foot.y, .5) - 1.5 * air * up, Mix(sh.z, foot.z, .5) + s * 1.5 * air);
@@ -89,7 +92,12 @@ public class BearFigure : BallFigure
         Ball(C(-8.5, -.4), 9, 8, 7.8, th, 0, BodySkin);
         Ball(C(-.5, -.2), 11, 8.6, 8, th, 0, BodySkin);
         Ball(C(7, .8), 8.6, 8.8, 7.8, th, 0, BodySkin);
-        Ball(C(5.5, 6.8), 6.8, 5.2, 5.4, th, 0, FurSkin);
+        Ball(C(5.5, 7.6), 7.4, 6, 5.6, th, 0, FurSkin);
+        for (int s = -1; s <= 1; s += 2)   // 垂れた毛の束と、こぶの上の逆立った毛
+        {
+            for (int k = 0; k < 7; k++) { double f = 11.5 - k * 4.1, l = Mix(14, 10, k / 6.0) * (k % 2 == 0 ? 1 : .8); P a = C(f, 5 - k * .3, s * 6.8), b = C(f - 2.4, 5 - l, s * 8.6); b.y = Math.Max(b.y, 2.2); Lock(a, b, 3, Fur, k); }
+            for (int k = 0; k < 5; k++) Lock(C(11 - k * 3.6, 11 - k * .9, s * 2), C(6.5 - k * 4, 14.6 - k * 1.7 - k % 2, s * 3.8), 2.4, Fur, k + 1);
+        }
         Dot(C(-17.4, 2.5), 1.7, LegSkin);
 
         // 頭：四つ足では肩より低く前へ。立つと肩の上
@@ -97,12 +105,14 @@ public class BearFigure : BallFigure
         Thick(new P(nk.x - 1.5, nk.y, 0), hd, 7, 6, FurSkin);
         double ca = Math.Cos(ha), sa = Math.Sin(ha); P H(double f, double h, double z) => new P(hd.x + f * ca - h * sa, hd.y + f * sa + h * ca, z);
         for (int s = -1; s <= 1; s += 2) { Ball(H(-1.6, 5, s * 5), 1.4, 2.3, 2.3, ha, 0, (a, b, c, t) => a > .2 && b < .45 && Math.Abs(c) < .6 ? Dark[0] : Flat(Fur, t)); }
-        Ball(hd, 6.2, 5.8, 6.7, ha, 0, FurSkin);
+        Ball(hd, 6.2, 5.6, 6.1, ha, 0, (a, b, c, t) => a < -.05 ? Flat(Fur, t) : NightSkin(a, b, c, t));
+        for (int k = 0; k < 9; k++) { double q = k * 2 * Math.PI / 9, u = Math.Cos(q), z = Math.Sin(q); Lock(H(-1.5, u * 4.4, z * 5.2), H(-6.5, u * 7.4 - 2.6, z * 8.6), 2.6, Fur, k); }   // 首のまわり
         double gape = Clamp(p.draw, 0, 1);
-        Ball(H(6, -1.2 + gape * .7, 0), 4.6, 2.7, 3.2, ha + gape * .12, 0, SnoutSkin);
-        if (gape > .2) { Ball(H(4.6, -3 - gape * 2.2, 0), 3.8, 1.3, 2.5, ha - gape * .4, 0, SnoutSkin); Ball(H(5.4, -2.4 - gape * .9, 0), 3.2, .6 + gape * 1.2, 2.3, ha - gape * .2, 0, MouthSkin); for (int s = -1; s <= 1; s += 2) Dot(H(8.3, -2.6 + gape * .3, s * 1.8), .75, ClawSkin); }
+        Ball(H(6, -1.2 + gape * .7, 0), 4.8, 2.5, 2.9, ha + gape * .12, 0, NightSkin);
+        if (gape > .2) { Ball(H(4.6, -3 - gape * 2.2, 0), 3.8, 1.3, 2.4, ha - gape * .4, 0, NightSkin); Ball(H(5.4, -2.4 - gape * .9, 0), 3.2, .6 + gape * 1.2, 2.3, ha - gape * .2, 0, MouthSkin); for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) Dot(H(8.6 - k * 2, -2.7 + gape * .3, s * 1.9), .8, (a, b, c, t) => Stare); }
         Ball(H(10, -.1 + gape, 0), 1.4, 1.4, 1.9, ha, 0, NoseSkin);
-        for (int s = -1; s <= 1; s += 2) Ball(H(4.6, 1.7, s * 3.7), 1.1, 1.15, 1.1, 0, 0, (a, b, c, t) => p.light > .5 ? Dark[1] : b > .35 && a > 0 ? Glint : Black);
+        if (p.light < .5) for (int s = -1; s <= 1; s += 2) Dot(H(4.9, 1.7, s * 3.1), .95, (a, b, c, t) => Stare);
+        Ink();
         P e1 = H(5, 1.7, 4), e2 = H(5, 1.7, -4), m = H(11, -1.6, 0);
         Eye = At(e1.x * Size, e1.y * Size, e1.z * Size); Eye2 = At(e2.x * Size, e2.y * Size, e2.z * Size); Muzzle = At(m.x * Size, m.y * Size, 0);
     }
@@ -117,6 +127,6 @@ public class BearFigure : BallFigure
     void Paw(P at, double raised)   // raised：1＝爪を前上へ向ける
     {
         Ball(at, 3.6, 2.2, 3.2, raised * .9, 0, LegSkin);
-        for (int k = -1; k <= 1; k++) Ball(new P(at.x + 3.4 * Math.Cos(raised * .9), Math.Max(.6, at.y - .7 + 3 * Math.Sin(raised * .9)), at.z + k * 1.8), 1.3, .75, .7, raised * .9, 0, ClawSkin);
+        for (int k = -1; k <= 1; k++) Ball(new P(at.x + 4 * Math.Cos(raised * .9), Math.Max(.6, at.y - .7 + 3 * Math.Sin(raised * .9)), at.z + k * 1.8), 2, .8, .75, raised * .9, 0, ClawSkin);
     }
 }

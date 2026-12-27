@@ -50,6 +50,7 @@ public abstract class CodeFigure
     {
         public double time, idle;                       // 時計、何もせず立っている秒
         public bool walking; public double distance;    // 歩いた長さ（ドット。前が正）
+        public double pace, phase, climb; public bool away;    // 四本足の動物：速さ（1 秒のユニット）・足の運び（1 で 1 周り。Cycle）・上へ進む割合（-1〜1）・噛んで跳びのいている間
         public bool aiming; public double pull, want;   // 弓を構えているか・引き（0〜1）・狙う向き（下が正。ラジアン）
         public double sinceAim, sinceRelease, sinceLower;   // 構え始め・放った・弓を下ろした時からの秒
         public bool leap, kneel;                        // 跳んでいる・片膝
@@ -77,7 +78,7 @@ public abstract class CodeFigure
     // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）
     public struct Shot
     {
-        public Pose pose; public double yaw, sway, release, speed;
+        public Pose pose; public double yaw, sway, release, speed, phase;   // phase：足の運び（1 で 1 周り。つながずにそのまま使う）
         // 絵が同じになる姿勢は同じ番号（目に見えない差はまとめる）
         public long Key()
         {
@@ -85,7 +86,7 @@ public abstract class CodeFigure
             void A(double v, double unit) { unchecked { k = (k ^ (ulong)(long)Math.Round(v / unit)) * 1099511628211UL; k ^= k >> 29; } }
             A(pose.hx, .5); A(pose.hy, .5); A(pose.lean, .02); A(pose.head, .02); A(pose.jump, 1);
             A(pose.nx, .5); A(pose.ny, .5); A(pose.fx, .5); A(pose.fy, .5); A(pose.bx, .5); A(pose.by, .5); A(pose.dx, .5); A(pose.dy, .5);
-            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(yaw, .03); A(sway, .5); A(release, .1);
+            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(yaw, .03); A(sway, .5); A(release, .1); A(phase - Math.Floor(phase), .03);
             return unchecked((long)k);
         }
     }
@@ -108,7 +109,7 @@ public abstract class CodeFigure
             S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light);
             S(ref now.yaw, ref v.yaw, goal.yaw); S(ref now.release, ref v.release, goal.release);
             if (o.draw < p.draw - .3) { p.draw = o.draw; q.draw = 0; } else S(ref p.draw, ref q.draw, o.draw);   // 弦は放った瞬間に戻る
-            p.drop = o.drop;
+            p.drop = o.drop; now.phase = goal.phase;
             for (double left = Math.Min(dt, .1); left > 1e-6; left -= .01) { double h = Math.Min(left, .01); v.sway += ((goal.sway - now.sway) * 260 - v.sway * 13) * h; now.sway += v.sway * h; }
             return now;
         }
@@ -134,6 +135,8 @@ public abstract class CodeFigure
     public virtual float ThrownSize => 1f;    // 投げた武器の絵の大きさ（当たりは変えない）
     public virtual bool Symmetric => false;   // 左右が同じ体（武器を持たない動物）
     protected abstract double Stride { get; } // 1 歩の長さ（ドット）
+    public virtual double Cycle(double pace) => 40;   // 四本足の動物：足が 1 周りする間に進む長さ（ドット）
+    public virtual bool FacesTravel => false;         // 走っている間は、自機ではなく進む方を向く
 
     // 絵のある所（下の行から。まわりに 2 ドットの余白）
     public void Bounds(out int x0, out int y0, out int w, out int h)

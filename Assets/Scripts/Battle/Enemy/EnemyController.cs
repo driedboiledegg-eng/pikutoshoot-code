@@ -351,7 +351,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
 
     // ★ 近接攻撃の踏み込み中は、自分では動かない（踏み込み・戻りは EnemyVisualController が動かす）
     float movementPauseTimer;
-    public bool ChargingNow => isCharging;
+    public bool ChargingNow => isCharging && BraceK <= 0f;
     public bool MovementPaused => movementPauseTimer > 0f;
     public void PauseMovement(float duration)
     {
@@ -417,6 +417,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         // ★ 2026-12-16 動きの個性（回り込み・飛び込みは、している間ふつうの動きをしない）
         if (UpdateEncircle()) return;
         if (UpdateLeap()) return;
+        if (UpdateSkitter() || UpdateProwl()) return;   // ★ 2026-12-26 狐・狼（EnemyAnimalMoves.cs）
         if (UpdateBurrow()) return;   // ★ 2026-12-21 潜って現れる（3 章 土竜）
         Cohere();
 
@@ -634,6 +635,12 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
     {
         isCharging = true;
         chargeOnCooldown = true;
+        if (Braces)   // ★ 2026-12-26 猪：頭を下げて、構えてから走る
+        {
+            braceAt = Time.time;
+            yield return new WaitForSeconds(BraceTime);
+            if (isDead || (Status != null && Status.Stunned)) { isCharging = false; yield return new WaitForSeconds(chargeCooldown); chargeOnCooldown = false; yield break; }
+        }
 
         // 突進開始時点の方向に向かって直進する
         Vector2 chargeDir = (

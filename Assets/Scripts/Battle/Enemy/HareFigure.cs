@@ -1,7 +1,7 @@
 using System;
 
 // ★ 2026-12-26 野うさぎ（0 章・1 章・2 章）。蛙と同じ、ざっくりした動物
-//   ・丸い背、大きな後ろ足、長い耳（先は黒い）、クリーム色の腹としっぽ。毛並みは描かない
+//   ・やせた背、大きな後ろ足、長すぎる耳、ばらけた毛。顔と足先は黒く沈み、白い点の目だけが見える（狐・狼と同じ決まり）
 //   ・動き：ぴょんと跳んで進む・体ごとぶつかる。「よけ」を持つ間は耳がぴんと立ち、使った後は寝る（今の決まりのまま）
 //   Pose の使い方：hx・hy＝胴の真ん中、lean＝胴の傾き、head＝耳（1＝ぴんと立つ、0＝ふつう、-1＝寝る）、
 //     ba＝体の伸び（0〜1。跳ぶ時）、open＝丸まる、light＝まぶた
@@ -12,10 +12,8 @@ public class HareFigure : BallFigure
     const double Front = .9;
     public override double TurnYaw => Front;
 
-    static readonly Rgb[] Fur = Ramp(0x35281f, 0x5e4836, 0x8b6f55);
-    static readonly Rgb[] Cream = Ramp(0x9a8d77, 0xd2c7ae, 0xe9e0c9);
-    static readonly Rgb[] Dark = Ramp(0x241d19, 0x382e28, 0x4e4239);
-    static readonly Rgb Black = new Rgb(24, 19, 15), Glint = new Rgb(238, 226, 190);
+    static readonly Rgb[] Fur = Ramp(0x2f2620, 0x5b4a3b, 0x857159);
+    static readonly Rgb[] Cream = Ramp(0x71675a, 0xa59a84, 0xc4b99f);
     static Rgb Flat(Rgb[] ramp, double tone) => ramp[tone < 1.5 ? 0 : tone < 3.7 ? 1 : 2];
 
     static readonly Pose Sit = new Pose { hy = 9, lean = .22 };
@@ -66,16 +64,17 @@ public class HareFigure : BallFigure
             Ball(C(-5 - ext * 2, -1.6, s * 4.6), 5.6, 5.2 * low, 3.1, p.lean, 0, FurSkin);
             P f0 = new P(p.hx - 5 - ext * 9 + curl * 4, 1.5 + J * (1 - ext * .1), s * 5.4);
             if (ext > .15) Bone(C(-7, -3, s * 4.8), f0, 2.4, 1.6, FurSkin);
-            Ball(new P(f0.x + 1, f0.y, f0.z), 4.4, 1.5, 1.8, ext * .7, 0, FurSkin);
+            Ball(new P(f0.x + 1, f0.y, f0.z), 4.4, 1.5, 1.8, ext * .7, 0, NightSkin);
         }
         Ball(C(-2.5, .4), 9.4 + ext * 2 - curl, (7.6 - ext) * low, 6.2, p.lean, 0, BodySkin);
         Ball(C(4.6 + ext * 1.4, -.4), 5.4, 5.6 * low, 4.8, p.lean, 0, BodySkin);
         for (int s = -1; s <= 1; s += 2)   // 前足：細い 1 本
         {
             P f1 = new P(p.hx + 6.5 + ext * 7 - curl * 3, 1.3 + J * (1 + ext * .1), s * 2.6);
-            Bone(C(6, -2.5, s * 2.8), f1, 1.9, 1.4, FurSkin); Ball(new P(f1.x + .8, f1.y, f1.z), 2, 1.3, 1.4, 0, 0, FurSkin);
+            Bone(C(6, -2.5, s * 2.8), f1, 1.7, 1.2, NightSkin); Ball(new P(f1.x + .8, f1.y, f1.z), 2, 1.3, 1.4, 0, 0, NightSkin);
         }
 
+        for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 5; k++) Lock(C(6 - k * 3.4, 5.4 - k * .5, s * 2.4), C(2.4 - k * 3.6 - ext * 2, 5.6 - k * .9 - (k % 2) * 2, s * 5.4), 2, Fur, k);   // ばらけた毛
         P hd = C(9.6 + ext * 2 - curl * 2, 5.4 - ext * 2 - curl * 2); if (down) hd = new P(hd.x, 5, 0);
         // 耳：立つ（1）→ 少し後ろ（0）→ 背に寝る（-1）
         double an = p.head > 0 ? Mix(1.05 + .75, 1.5, p.head) : Mix(1.8, 3.3, -p.head), ex = Math.Cos(an), eh = Math.Sin(an);
@@ -83,13 +82,12 @@ public class HareFigure : BallFigure
             for (int k = 0; k <= 8; k++)
             {
                 double u = k / 8.0, w = 1.2 + 1.35 * Math.Sin(Math.PI * Math.Min(1, u * .9 + .12));
-                Ball(new P(hd.x - 1.5 + ex * 13.5 * u, hd.y + 3 + eh * 13.5 * u, s * (2.2 + u * 1.8)), 1.1, 1.5, w, 0, 0, (a, b, c, t) => u > .8 ? Flat(Dark, t) : a > .3 && u > .15 && Math.Abs(c) < .55 ? Flat(Cream, 2) : Flat(Fur, t));
+                Ball(new P(hd.x - 1.5 + ex * 16 * u, hd.y + 3 + eh * 16 * u, s * (2.2 + u * 1.8)), 1.1, 1.5, w, 0, 0, (a, b, c, t) => u > .7 || a > .3 && u > .15 && Math.Abs(c) < .6 ? NightSkin(a, b, c, t) : Flat(Fur, t));
             }
-        Ball(hd, 5.6, 4.7, 4.5, -.12, 0, (a, b, c, t) => b < -.2 ? Flat(Cream, t + 1) : Flat(Fur, t));
-        Ball(new P(hd.x + 3.9, hd.y - 1.4, 0), 2.8, 2.3, 2.7, 0, 0, (a, b, c, t) => Flat(Cream, t + .2));
-        Dot(new P(hd.x + 6.6, hd.y - .6, 0), .95, (a, b, c, t) => Black);
-        for (int s = -1; s <= 1; s += 2)
-            Ball(new P(hd.x + 1.7, hd.y + .9, s * 3.3), 1.6, 1.7, 1.4, 0, 0, (a, b, c, t) => p.light > .5 ? Flat(Fur, 1) : b > .35 && a > .1 ? Glint : Black);
+        Ball(hd, 5.6, 4.7, 4.5, -.12, 0, (a, b, c, t) => a < -.3 ? Flat(Fur, t) : NightSkin(a, b, c, t));
+        Ball(new P(hd.x + 3.9, hd.y - 1.4, 0), 2.8, 2.3, 2.7, 0, 0, NightSkin);
+        if (p.light < .5) for (int s = -1; s <= 1; s += 2) Dot(new P(hd.x + 2.4, hd.y + .9, s * 3.1), 1.15, (a, b, c, t) => Stare);
+        Ink();
         Eye = At(hd.x + 2.6, hd.y + .9, 3.6); Eye2 = At(hd.x + 2.6, hd.y + .9, -3.6);
         Muzzle = At(hd.x + 7, hd.y - 1, 0);
     }

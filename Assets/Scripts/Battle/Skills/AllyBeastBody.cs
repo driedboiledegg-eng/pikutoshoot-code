@@ -49,7 +49,7 @@ public class AllyBeastBody : MonoBehaviour
         b.shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
         b.shadow.color = Color.clear;
         b.input.dead = b.input.bite = b.input.grip = b.input.enter = -1;
-        b.input.sinceTrick = b.input.sinceHop = b.input.sinceRush = b.input.sinceCaw = b.input.sinceHowl = 10;
+        b.input.sinceTrick = b.input.sinceHop = b.input.sinceRush = b.input.sinceCaw = b.input.sinceHowl = b.input.sinceRear = 10;
         b.last = parent.position; b.clock = Random.value * 3f; b.timer = -Random.value * DrawEvery;
         b.Draw(0f);
         b.body.enabled = false;   // 現れる演出が始まるまで見せない（Show・Join）
@@ -115,6 +115,7 @@ public class AllyBeastBody : MonoBehaviour
         input.walking = walking; input.idle += dt; input.time = clock;
         input.rush = clock < rushUntil;
         input.distance += (input.walking || input.rush) ? moved * DotsPerUnit : 0f;
+        input.pace = speed; input.climb = 0; if (input.walking || input.rush) input.phase += moved * DotsPerUnit / figure.Cycle(speed);
         input.sinceHowl = clock - howledAt;
         float c = clock - chargeAt; input.charge = c < chargeFor && !input.rush ? Mathf.Clamp01(c / chargeFor) + 0.01f : 0f;
         float a = clock - biteAt;

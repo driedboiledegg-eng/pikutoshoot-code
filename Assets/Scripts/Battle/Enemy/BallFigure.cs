@@ -53,6 +53,53 @@ public abstract class BallFigure : CodeFigure
         int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2)) / 2.4));
         for (int i = 0; i <= n; i++) { double u = i / (double)n; Dot(new P(Mix(a.x, b.x, u), Mix(a.y, b.y, u), Mix(a.z, b.z, u)), Mix(r0, r1, u), skin); }
     }
+    // ─── ★ 2026-12-26 野の獣（狐・狼・熊・猪・野うさぎ）を、民や門番と同じ見え方にする ───
+    //   黒い顔に白い点の目だけ・ぼさぼさに垂れた毛の束・体の境目の濃い線。笛の仲間（Friend > 0）は前の明るい姿のまま
+    protected static readonly Rgb[] Night = Ramp(0x100f12, 0x1e1c20, 0x34313a);   // 顔・足先
+    protected static readonly Rgb Stare = new Rgb(236, 238, 232), Void = new Rgb(9, 8, 10);
+    protected static Rgb NightSkin(double a, double b, double c, double t) => Night[t < 1.7 ? 0 : t < 3.9 ? 1 : 2];
+    // 毛の束：根元から先へ細くなる。後ろ側に影を入れて、隣の束と分ける
+    protected void Lock(P a, P b, double r, Rgb[] ramp, int k)   // 1 本の中は 2 色だけ（細かい陰を付けると、砂目に見える）
+    {
+        double len = Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2)); int n = Math.Max(2, (int)Math.Ceiling(len / Math.Max(1.4, r * .7))), tone = k % 3 == 0 ? 2 : 1;
+        for (int i = 0; i <= n; i++) { double u = i / (double)n; int at = u > .7 ? tone - 1 : tone; Dot(new P(Mix(a.x, b.x, u), Mix(a.y, b.y, u), Mix(a.z, b.z, u)), Mix(r, .55, u), (x, y, z, t) => ramp[x < -.5 ? 0 : at]); }
+    }
+    // 境目の線：外側と、手前の物のすぐ後ろを濃くする
+    protected void Ink(double edge = .42, double fold = .58)
+    {
+        for (int y = Math.Max(1, top); y <= Math.Min(H - 2, bottom); y++) for (int x = 1; x < W - 1; x++)
+        {
+            int i = y * W + x; double n = near[i]; if (n < -1e8) continue;
+            double l = near[i - 1], r = near[i + 1], u = near[i - W], d = near[i + W];
+            double k = l < -1e8 || r < -1e8 || u < -1e8 || d < -1e8 ? edge : Math.Max(Math.Max(l, r), Math.Max(u, d)) - n > 4 ? fold : 1;
+            if (k == 1) continue;
+            int p = ((H - 1 - y) * W + x) * 4; if (Pixels[p] > 225 && Pixels[p + 2] > 215) continue;   // 目は残す
+            Pixels[p] = B(Pixels[p] * k); Pixels[p + 1] = B(Pixels[p + 1] * k); Pixels[p + 2] = B(Pixels[p + 2] * k);
+        }
+    }
+    // ─── 四本足の足の運び。u は足 1 本の進み（0〜1）。duty の間は地面に着いたまま後ろへ下がり、残りで前へ振り出す（すべらない）───
+    protected static void Foot(double u, double duty, double reach, double lift, out double x, out double y)
+    {
+        u -= Math.Floor(u);
+        if (u < duty) { x = reach * (.5 - u / duty); y = 0; }
+        else { double v = (u - duty) / (1 - duty); x = reach * (Ease(v) - .5); y = lift * Math.Sin(Math.PI * Math.Pow(v, .8)); }
+    }
+    // 足の順番：front・near（手前）。歩き＝1 本ずつ、速足＝対角の 2 本ずつ、駆け足＝後ろ 2 本 → 前 2 本
+    protected static double WalkAt(bool front, bool near) => front ? near ? .75 : .25 : near ? 0 : .5;
+    protected static double TrotAt(bool front, bool near) => front == near ? .5 : 0;
+    protected static double RunAt(bool front, bool near) => front ? near ? .5 : .38 : near ? 0 : .88;
+    // 速足と駆け足の間をつなぐ。Pose：nx＝足を動かす量、ny＝駆け足の量、fx＝着いている間に下がる長さ、fy＝着いている割合
+    protected void Gait(in Pose p, double phase, bool front, bool near, double lift, out double x, out double y)
+    {
+        double u = phase + Mix(TrotAt(front, near), RunAt(front, near), p.ny);
+        Foot(u, Clamp(p.fy, .2, .8), p.fx, lift, out x, out y); u -= Math.Floor(u);
+        x += p.ny * (front ? 5 : -4) * Math.Max(0, Math.Sin(2 * Math.PI * (front ? u - .62 : u - .22)));   // 駆ける時は、前へ・後ろへ大きく伸びる
+        x *= p.nx; y *= p.nx;
+    }
+    // 走っている間の体の向き：手前へ（-1）→ 真横 → 奥へ（1。後ろ姿）
+    protected static double Heading(double front, double climb, double run) => Mix(front, climb < 0 ? Mix(.3, .95, -climb) : Mix(.3, -.95, climb), run);
+    protected static void Stepping(ref Pose p, double run, double duty, double cycle, double size) { p.nx = 1; p.ny = run; p.fy = duty; p.fx = duty * cycle / size; }
+
     // ★ 2026-12-26 笛の仲間（獣使いの笛で自分が呼んだ獣。AllyBeastBody）：明るい毛、クルトの面と同じ葉の首輪と白い花。2＝群れの長
     //   敵の獣は暗い毛のまま。形は同じなので、明るさと首輪で敵・味方が分かる
     public int Friend;

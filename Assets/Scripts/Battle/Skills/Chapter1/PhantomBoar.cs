@@ -42,6 +42,7 @@ public class PhantomBoar : MonoBehaviour
             sr = SkillFx.Make("Body", sprite != null ? sprite : SkillFx.Glow, transform.position, size, color, layer, order, transform);
             if (dir.x < 0f) sr.flipX = true; // 走る向きを向く（絵は右向き前提）
         }
+        if (PhantomBoarArt.On) sr.transform.localScale = Vector3.one;
         sr.color = color;
         RenderLayers.Set(sr, layer);
         sr.sortingOrder = order;
@@ -65,8 +66,9 @@ public class PhantomBoar : MonoBehaviour
         transform.position += (Vector3)(dir * step);
         moved += step;
 
-        // 小さく上下に跳ねる
-        sr.transform.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(t * BouncePerSec * Mathf.PI)) * BounceHeight, 0f);
+        // 小さく上下に跳ねる（コードで描いた猪は、駆ける絵の中で跳ねる）
+        if (PhantomBoarArt.On) sr.sprite = PhantomBoarArt.Run(moved, dir);
+        else sr.transform.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(t * BouncePerSec * Mathf.PI)) * BounceHeight, 0f);
 
         // 残像：猪の絵の写し
         trailTick += Time.deltaTime;
@@ -98,7 +100,7 @@ public class PhantomBoar : MonoBehaviour
             EnemyVisualController v = c.GetComponent<EnemyVisualController>();
             if (v != null) v.Flash(0.15f);
             SkillFx.Burst(p + Vector3.up * 0.2f, 0.2f, 1.1f, SkillFx.A(Color.white, 0.85f), 0.22f, SkillFx.Ring);
-            SkillParticles.Burst(p, color, 8, 2.5f, 0.35f, 0.13f);
+            SkillParticles.Burst(p, PhantomBoarArt.On ? PhantomBoarArt.Tone : color, 8, 2.5f, 0.35f, 0.13f);
             if (!run.shaken) { run.shaken = true; CameraShake.Shake(0.08f, 0.12f); }
         }
 

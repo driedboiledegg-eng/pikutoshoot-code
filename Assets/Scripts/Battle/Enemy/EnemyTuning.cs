@@ -37,7 +37,7 @@ public static class EnemyTuning
                 break;
         }
         // ★ 2026-12-15 敵のタイプ（docs/WEAPON_ENEMY_TYPES_PLAN.md §7）。0 章（チュートリアル）には掛けない
-        if (Chapter0.IsPlaying) return;
+        if (Chapter0.IsPlaying) { e.moveStyle = StyleOf(n); return; }
         switch (n)
         {
             // 装甲の大物：1 発ごとに引く。小さな弾・連射は効きにくく、重い一撃が効く
@@ -69,6 +69,7 @@ public static class EnemyTuning
     // 名前 → 動きの個性（1〜2 章）。出す側（EnemySpawner）も、塊で出すかを見るのに使う
     public static EnemyMoveStyle StyleOf(string name)
     {
+        if (name == "狐") return EnemyMoveStyle.Skitter;   // 0 章でも同じ走り方
         if (Chapter0.IsPlaying) return EnemyMoveStyle.None;
         switch (name)
         {
@@ -77,7 +78,7 @@ public static class EnemyTuning
             case "盾兵": case "エルフの盾持ち": case "エルフの障壁番":
                 return EnemyMoveStyle.March;
             case "狼":
-                return EnemyMoveStyle.Encircle;
+                return EnemyMoveStyle.Prowl;
             case "鴉": case "蛙":
                 return EnemyMoveStyle.Pack;
             case "エルフの剣士": case "鹿": case "エルフの槍衛士":

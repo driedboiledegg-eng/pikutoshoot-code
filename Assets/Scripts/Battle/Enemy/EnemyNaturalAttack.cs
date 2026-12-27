@@ -18,6 +18,8 @@ public class EnemyNaturalAttack : MonoBehaviour
     Transform player;
     float cooldown;
     bool attacking;
+    public bool Ready => !attacking && cooldown <= 0f;   // ★ 2026-12-26 狼が、跳び込む時を決めるため
+    public int Done { get; private set; }                 // 攻撃を終えた回数
 
     void Start()
     {
@@ -79,6 +81,7 @@ public class EnemyNaturalAttack : MonoBehaviour
         if (this != null) transform.position -= hop * 0.8f;   // 少し下がる（重ならないように）
 
         cooldown = Random.Range(CooldownRange.x, CooldownRange.y);
-        attacking = false;
+        attacking = false; Done++;
+        if (enemy != null && enemy.moveStyle == EnemyMoveStyle.Prowl) enemy.PauseMovement(0f);   // すぐ跳びのく
     }
 }

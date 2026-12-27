@@ -134,7 +134,7 @@ public class CodeFigureView : MonoBehaviour
     bool aiming, hopping, howling;
     Vector3 lastPosition, shown;   // shown：絵を出している足元
     bool placed; float restFoot;
-    float speed;
+    float speed; Vector2 drift;
     float deadAt = -1f;
     bool dead, weaponShown, arrowGone, clothGone;
     float aside = 1f;
@@ -296,6 +296,7 @@ public class CodeFigureView : MonoBehaviour
         if (dt <= 0f) return;
         Vector3 at = enemy.transform.position;
         speed = Mathf.Lerp(speed, (at - lastPosition).magnitude / dt, 1f - Mathf.Exp(-12f * dt));
+        drift = Vector2.Lerp(drift, (at - lastPosition) / dt, 1f - Mathf.Exp(-9f * dt));
         lastPosition = at;
 
         PlayerController player = PlayerController.Current;
@@ -329,7 +330,10 @@ public class CodeFigureView : MonoBehaviour
         if (figure is ShepherdFigure) { input.whirl = visual.GetHeldCharge(0); input.spin += Time.deltaTime * (pull > 0.01f ? 15f : Mathf.Lerp(5f, 12f, (float)input.whirl)); }   // ★ 投石紐：待つほど速く回る
 
         // 向き：構えている間は、自機が大きく反対へ回った時だけ変える
-        if (!input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) Face(to.x < 0f ? 1f : -1f);
+        input.pace = speed; input.away = enemy.Withdrawing; input.climb = drift.y / Mathf.Max(0.3f, drift.magnitude);
+        bool runs = figure.FacesTravel && speed > 1.3f && !input.away && parts.AttackProgress < 0f && parts.PoseNow == EnemyPartsVisual.SkillPose.None;   // ★ 2026-12-26 走っている狐・狼は、進む方を向く
+        if (runs) { if (Mathf.Abs(drift.x) > 0.6f) Face(drift.x < 0f ? 1f : -1f); }
+        else if (!input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) Face(to.x < 0f ? 1f : -1f);
         float goal = Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(0.1f, Mathf.Abs(to.x))), -1.1f, 1.15f);
         if ((!aiming || pull > 0.01f) && Mathf.Abs(goal - want) > 0.1f) want = goal;   // 少しのずれでは弓を動かさない
 
@@ -338,7 +342,7 @@ public class CodeFigureView : MonoBehaviour
         // 幻猪の突進はスキルが体を動かすので、速さで見分ける（当たって跳ね返る時は駆けない）
         bool rush = enemy.ChargingNow || (figure is BoarFigure && speed > (input.rush ? 4f : 5f));
         if (rush != input.rush) { input.rush = rush; rushAt = clock; }
-        input.charge = parts.PoseNow == EnemyPartsVisual.SkillPose.Charge && !rush ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.charge = parts.PoseNow == EnemyPartsVisual.SkillPose.Charge && !rush ? Mathf.Max(0.01f, parts.PoseWind) : enemy.BraceK;
         bool caw = parts.PoseNow == EnemyPartsVisual.SkillPose.Caw, cawed = caw && parts.PoseReleased;   // 鴉：黒羽の群れ
         if (cawed && input.caw > 0) cawedAt = clock;
         input.caw = caw && !cawed ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
@@ -410,6 +414,13 @@ public class CodeFigureView : MonoBehaviour
         if (figure.Symmetric) mover.Mirror(); else mover.Turned(figure.TurnYaw);   // 正面を通って振り向く
     }
 
+    // ★ 2026-12-26 四本足の動物の足の運び。熊は、前足が着くたびに土が舞う
+    void Step(float dots)
+    {
+        double before = input.phase; input.phase += dots / figure.Cycle(speed) / grow;
+        if (figure is BearFigure && System.Math.Floor(before * 2) != System.Math.Floor(input.phase * 2))
+            SkillParticles.Burst(shown + new Vector3(-side * 0.3f, 0.02f, 0f), new Color(0.6f, 0.52f, 0.4f, 0.55f), 3, 0.7f, 0.35f, 0.09f, -0.1f);
+    }
     void Place(float dt)
     {
         // 足元：部品の絵の下のはし。浮く・沈むは登場の芝居の分だけ写す
@@ -421,7 +432,7 @@ public class CodeFigureView : MonoBehaviour
         else if (input.trick > 0 || input.sinceTrick < 0.6 || hopping) foot = enemy.transform.position.y + restFoot; else restFoot = foot - enemy.transform.position.y;
         Vector3 at = new Vector3(enemy.transform.position.x + off.x, foot + off.y, enemy.transform.position.z);
         // 進んだ長さの分だけ足を動かす（足がすべらない）
-        if (placed && (input.walking || input.rush)) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
+        if (placed && (input.walking || input.rush)) { Vector3 d = at - shown; input.distance += (d.x * side > Mathf.Abs(d.y) ? -1 : 1) * d.magnitude * ppu; Step(((d.x * side > Mathf.Abs(d.y) && !figure.FacesTravel) || input.away ? -1f : 1f) * d.magnitude * ppu); }   // side が +1 の時は左が前。後ろへ下がる時は逆に歩く
         shown = at; placed = true;
         transform.position = shown + Vector3.up * jump;
         grow = lantern != null && !figure.OwnSize ? Mathf.Abs(enemy.transform.lossyScale.y) : 1f;

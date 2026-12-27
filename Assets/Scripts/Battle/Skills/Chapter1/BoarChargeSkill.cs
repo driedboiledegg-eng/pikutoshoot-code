@@ -98,7 +98,10 @@ public class BoarChargeSkill : DragSkillBase
     readonly List<SkillCastFx.Emerging> emergings = new List<SkillCastFx.Emerging>();
     readonly List<MagicCircleFx> circles = new List<MagicCircleFx>();
     Coroutine windup;
-    static readonly Color Red = new Color(1f, 0.25f, 0.2f, 0.9f);
+    // ★ 2026-12-26 自分が使う時は、淡い青の光の猪と青い魔法陣（赤は敵の攻撃の色）。絵はコードで描く（PhantomBoarArt）
+    static Color Red => PhantomBoarArt.On ? PhantomBoarArt.Tone : new Color(1f, 0.25f, 0.2f, 0.9f);
+    Color BodyColor => PhantomBoarArt.On ? PhantomBoarArt.Body : phantomColor;
+    Sprite BodySprite(Vector2 dir) => PhantomBoarArt.On ? PhantomBoarArt.Brace(dir) : phantomSprite;
 
     static Vector2[] LanesOf(Vector2 d, int level) => level >= 3 ? new[] { Rotate(d, 12f), Rotate(d, -12f) } : new[] { d };
     Vector2[] Lanes(Vector2 d) => LanesOf(d, currentLevel);
@@ -176,13 +179,15 @@ public class BoarChargeSkill : DragSkillBase
             spots[i] = CasterPosition + offs[i];
             circles.Add(MagicCircleFx.Spawn(spots[i], phantomSize * 1.7f, Red, MagicCircleTextures.Style.Beast, duration + 1f, null, "Shadow", 3, buildTime: build));
             Vector2 toward = (Vector2)(target - spots[i]);
-            SpriteRenderer body = SkillFx.Make("PhantomBoarBody", phantomSprite != null ? phantomSprite : SkillFx.Glow, spots[i], phantomSize, SkillFx.A(phantomColor, 0f), layer, order);
+            Sprite art = BodySprite(toward);
+            SpriteRenderer body = SkillFx.Make("PhantomBoarBody", art != null ? art : SkillFx.Glow, spots[i], phantomSize, SkillFx.A(BodyColor, 0f), layer, order);
+            if (PhantomBoarArt.On) body.transform.localScale = Vector3.one;   // 1 ドットの大きさを敵とそろえる
             body.flipX = toward.x < 0f;
             bodies.Add(body);
             // 絵を 3×2 のかけらに分けて、魔法陣の縁から飛ばす
-            if (phantomSprite != null)
+            if (art != null)
             {
-                Rect r = phantomSprite.textureRect;
+                Rect r = art.textureRect;
                 float wPx = r.width / 3f, hPx = r.height / 2f;
                 float scale = body.transform.localScale.x;   // 絵の 1 単位 → 世界
                 int k = 0;
@@ -190,8 +195,8 @@ public class BoarChargeSkill : DragSkillBase
                     for (int gx = 0; gx < 3; gx++, k++)
                     {
                         Rect sub = new Rect(r.x + gx * wPx, r.y + gy * hPx, wPx, hPx);
-                        Sprite sp = Sprite.Create(phantomSprite.texture, sub, new Vector2(0.5f, 0.5f), phantomSprite.pixelsPerUnit);
-                        Vector3 local = new Vector3((sub.center.x - r.center.x) / phantomSprite.pixelsPerUnit, (sub.center.y - r.center.y) / phantomSprite.pixelsPerUnit, 0f) * scale;
+                        Sprite sp = Sprite.Create(art.texture, sub, new Vector2(0.5f, 0.5f), art.pixelsPerUnit);
+                        Vector3 local = new Vector3((sub.center.x - r.center.x) / art.pixelsPerUnit, (sub.center.y - r.center.y) / art.pixelsPerUnit, 0f) * scale;
                         if (body.flipX) local.x = -local.x;
                         SpriteRenderer sr = SkillFx.Make("BoarShard", sp, spots[i], 1f, SkillFx.A(Red, 0f), layer, order);
                         sr.transform.localScale = Vector3.one * scale;
@@ -217,7 +222,7 @@ public class BoarChargeSkill : DragSkillBase
                 float q = Mathf.Clamp01((t - f.at) / Fly);
                 float e = q * q * q;   // 磁石に引かれるように、最後に速く
                 f.sr.transform.position = Vector3.LerpUnclamped(f.from, f.to, e);
-                f.sr.color = SkillFx.A(Color.Lerp(Color.white, Red, q), q > 0f ? Mathf.Lerp(0.6f, 0.95f, q) : 0f);
+                f.sr.color = SkillFx.A(Color.Lerp(Color.white, PhantomBoarArt.On ? BodyColor : Red, q), q > 0f ? Mathf.Lerp(0.6f, 0.95f, q) : 0f);
                 if (q >= 1f && !stuck[j]) { stuck[j] = true; SkillParticles.Burst(f.to, Red, 2, 0.8f, 0.2f, 0.05f); }
             }
             yield return null;
@@ -228,7 +233,7 @@ public class BoarChargeSkill : DragSkillBase
         {
             SpriteRenderer body = bodies[i];
             if (body == null) continue;
-            body.color = phantomColor;
+            body.color = BodyColor;
             if (i < circles.Count && circles[i] != null) circles[i].Flash();
             SkillFx.Burst(spots[i], 0.3f, phantomSize * 1.8f, SkillFx.A(Color.white, 0.6f), 0.15f, SkillFx.Glow, "Effect", 10);
             Bounds b = body.bounds;
@@ -314,7 +319,7 @@ public class BoarChargeSkill : DragSkillBase
             if (i < circles.Count && circles[i] != null) circles[i].Close();
             // 実体になった猪をそのまま、魔法陣から指の所へ走らせる（まだなら体を作る）
             SpriteRenderer body = i < bodies.Count && bodies[i] != null ? bodies[i] : null;
-            if (body != null) { body.color = phantomColor; body.transform.localRotation = Quaternion.identity; }
+            if (body != null) { body.color = BodyColor; body.transform.localRotation = Quaternion.identity; }
             Vector2 dir = ((Vector2)(target - spot)).sqrMagnitude > 0.0001f ? ((Vector2)(target - spot)).normalized : d;
             Launch(dir, damage, len, body, run, layer, order, spot);
         }
@@ -332,7 +337,7 @@ public class BoarChargeSkill : DragSkillBase
         GameObject obj = new GameObject("PhantomBoar_Auto");
         obj.transform.position = body != null ? body.transform.position : spot + Vector3.up * (phantomSize * 0.3f);
         PhantomBoar boar = obj.AddComponent<PhantomBoar>();
-        boar.Setup(caster, dir, speed, len, hitRadius, damage, body, phantomSprite, phantomSize, phantomColor,
+        boar.Setup(caster, dir, speed, len, hitRadius, damage, body, BodySprite(dir), phantomSize, BodyColor,
             StunFor(currentLevel), run, layer, order, PushFor(currentLevel));
     }
 
