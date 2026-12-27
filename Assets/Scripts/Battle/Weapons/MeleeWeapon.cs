@@ -95,7 +95,7 @@ public class MeleeWeapon : WeaponBase
     protected override bool SuppressTargeting => weaponData != null && weaponData.ventMinBullets > 0 && holdSource == null;
 
     // ━━━ 2026-11-02 4章：鎖鋸の重ね（当て続けるほど速く強い）━━━
-    int rampStacks;
+    int rampStacks, gatherFrame = -1;
     float lastRampHit = -99f;
     const int RampMax = 6;
     float RampDamage => weaponData != null && weaponData.rampPerHit > 0f ? 1f + weaponData.rampPerHit * rampStacks : 1f;
@@ -117,6 +117,12 @@ public class MeleeWeapon : WeaponBase
         // ★ 2026-11-08 鍬：当てた敵を土ごと自分の方へかき寄せる（近接でも pullDistance を使う）
         if (weaponData.pullDistance > 0f && !enemy.isObjective)
             Chapter4Hits.Pull(enemy, weaponData.pullDistance);
+        // ★ 2026-12-27 鍬：打った場所へ、周りの敵を土ごとかき集める（1 振りに 1 回）
+        if (weaponData.gatherRadius > 0f && gatherFrame != Time.frameCount)
+        {
+            gatherFrame = Time.frameCount;
+            GatherSoil.Rake(enemy.transform.position, weaponData.gatherRadius, player != null ? player.position : center);
+        }
         // ★ 2026-11-08 回転ドリル：当てた敵に食い込み、削り続ける。食い込んでいる間はその敵の守りを無視
         if (weaponData.grindSeconds > 0f && !enemy.isObjective)
             GearGrind.Attach(enemy, weaponData.grindSeconds, dealt * weaponData.grindDamageRate, element, GetComponent<SpriteRenderer>(), 1f);

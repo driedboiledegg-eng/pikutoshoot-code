@@ -265,6 +265,7 @@ public static class HomeKinds
     {
         if (d == null) return "";
         if (d.moveType == WeaponMoveType.Melee) return d.slashCount > 1 ? $"×{d.slashCount}回" : "";
+        if (d.burstGrow > 0) return $"×{Mathf.Max(1, d.burstCount)}〜{Mathf.Max(1, d.burstCount) + d.burstGrow}発";   // ★ 2026-12-27 手引書
         return d.burstCount > 1 ? $"×{d.burstCount}発" : "";
     }
 

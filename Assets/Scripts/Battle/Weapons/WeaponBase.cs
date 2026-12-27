@@ -388,7 +388,7 @@ public abstract class WeaponBase : MonoBehaviour
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
         if (weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
-            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData), BowString.EndsFor(weaponData)).arrow = () => chargePose > 0f && weaponData != null ? weaponData.projectileSprite : null;   // ★ 2026-12-08 弦をコードで描く
+            BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData), BowString.EndsFor(weaponData)).arrow = () => weaponData != null && (chargePose > 0f || (weaponData.motionStyle == WeaponMotionStyle.HunterBow && RangedWind > 0.15f)) ? weaponData.projectileSprite : null;   // ★ 2026-12-08 弦をコードで描く
 
         // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
         if (holdSource == null && player != null && player.GetComponent<ReleaseRangePreview>() == null && player.CompareTag("Player"))
@@ -592,6 +592,7 @@ public abstract class WeaponBase : MonoBehaviour
         }
     }
 
+    float? steadyAngle;
     void ApplyRangedPose()
     {
         if (!UsesRangedMotion || player == null) return;
@@ -634,6 +635,13 @@ public abstract class WeaponBase : MonoBehaviour
         if (faceOutwardWhenIdle && facingInitialized)
         {
             float baseAngle = alongK > 0f ? Mathf.LerpAngle(facingAngle, MotionAngle(aim), alongK) : facingAngle;
+            float still = SteadyAim;   // ★ 2026-12-27 狩猟弓：弓の背を狙いへ向ける（弦の側が手前）
+            if (still > 0f)
+            {
+                if (firing || steadyAngle == null) steadyAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 180f;
+                baseAngle = Mathf.LerpAngle(facingAngle, steadyAngle.Value, still);
+            }
+            else steadyAngle = null;
             transform.rotation = Quaternion.Euler(0f, 0f, baseAngle + pose.angle + spin);
         }
         if (!enableFireSquash)
@@ -1642,6 +1650,17 @@ public abstract class WeaponBase : MonoBehaviour
         radiusAcceleration = (move * e7 + v0 * e1 + a0 * e2) / (T * T);
     }
 
+    // ★ 2026-12-27 狩猟弓：狙いを定める度合い（0〜1）。引き始めに滑らかに止まり、放つまで保つ。撃った後は 0.3 秒で戻る
+    float SteadyAim
+    {
+        get
+        {
+            if (weaponData == null || weaponData.motionStyle != WeaponMotionStyle.HunterBow || holdSource != null || chargePose > 0f) return 0f;
+            if (currentState == WeaponState.Firing) return currentTarget != null ? Mathf.SmoothStep(0f, 1f, stateTimer / 0.35f) : 0f;
+            return 1f - Mathf.SmoothStep(0f, 1f, (Time.time - lastReleaseTime) / RangedPose.RecoverTime);
+        }
+    }
+
     // 軌道上の「本来の角度」を進める（見た目の反映はしない）
     void AdvanceOrbitAngle()
     {
@@ -1666,6 +1685,9 @@ public abstract class WeaponBase : MonoBehaviour
             // 薙ぎ払いで崩れた間隔を、ゆっくり戻す
             if (orbitOwed >= 360f) orbitOwed %= 360f;
             float pay = Mathf.Min(orbitOwed, Mathf.Min(orbitOwed * 2f + 5f, 140f) * Time.deltaTime);
+            // ★ 2026-12-27 狩猟弓：引き絞る間は軌道の上でぴたりと止まる（遅れた分は、撃った後にゆっくり追いつく）
+            float still = SteadyAim;
+            if (still > 0f) { orbitOwed += normalStep * still; normalStep *= 1f - still; pay *= 1f - still; }
             orbitOwed -= pay;
             currentAngle += (normalStep + pay) * orbitDirection;
         }

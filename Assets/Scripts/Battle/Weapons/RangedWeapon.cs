@@ -48,6 +48,19 @@ public class RangedWeapon : WeaponBase
         if (data != null && holdSource == null) { FloatingOrbGuard.Attach(this, data); CrystalGrowth.Attach(this, data); RingOrbitGuard.Attach(this, data); TwinOrbitGuard.Attach(this, data); MoonPhase.Attach(this, data); }   // ★ 2026-11-09 衛星の魔珠・月輪の魔盾
     }
 
+    // ★ 2026-11-08 狩猟弓：遠い敵ほど強い。2026-12-27 手斧：近い敵ほど重い（狩猟弓の逆）
+    //   狙った敵ではなく「当たった敵」の、自分からの距離で決める（WeaponProjectile から。奥を狙った矢が手前の盾に当たれば、近い威力）
+    const float FarStart = 1.5f, FarFull = 5.5f, NearFull = 1.3f, NearEnd = 3.6f;
+    public static float DistanceMul(WeaponData d, Vector3 enemy)
+    {
+        if (d == null || PlayerController.Current == null || (d.distancePowerMax <= 1f && d.nearPowerMax <= 1f)) return 1f;
+        float far = Vector2.Distance(PlayerController.Current.transform.position, enemy), m = 1f;
+        if (d.distancePowerMax > 1f) m *= Mathf.Lerp(1f, d.distancePowerMax, Mathf.InverseLerp(FarStart, FarFull, far));
+        if (d.nearPowerMax > 1f) m *= Mathf.Lerp(d.nearPowerMax, 1f, Mathf.InverseLerp(NearFull, NearEnd, far));
+        return m;
+    }
+    GameObject burstTarget; int burstStreak;
+
     protected override void OnAttack(
     GameObject target,
     float damage,
@@ -65,12 +78,6 @@ public class RangedWeapon : WeaponBase
         lastShotTime = Time.time;
     }
 
-    // ★ 2026-11-08 狩猟弓：遠い敵ほど威力が上がる（射程いっぱいで distancePowerMax 倍）
-    if (weaponData != null && weaponData.distancePowerMax > 1f && target != null && holdSource == null)
-    {
-        float t = attackRange > 0.01f ? Mathf.Clamp01(Vector2.Distance(transform.position, target.transform.position) / attackRange) : 0f;
-        damage *= Mathf.Lerp(1f, weaponData.distancePowerMax, t);
-    }
 
     // ★ 2026-11-09 魂火の魔導書：そのステージで倒れた敵の数で威力が育つ
     if (weaponData != null && weaponData.killGrowthPer > 0 && holdSource == null)
@@ -161,6 +168,12 @@ public class RangedWeapon : WeaponBase
                 defenseBreakRate, bulletScale, 0f, isCritical);
         // ★ 続けて放つ（魔導書の葉の球など。WeaponData.burstCount）
         int burst = weaponData != null ? weaponData.burstCount : 1;
+        // ★ 2026-12-27 獣使いの手引書：同じ敵を狙い続けるほど弾が増える（狙いが変わると元の数に戻る）
+        if (weaponData != null && weaponData.burstGrow > 0 && target != null && holdSource == null)
+        {
+            burstStreak = target == burstTarget ? Mathf.Min(burstStreak + 1, weaponData.burstGrow) : 0;
+            burstTarget = target; burst += burstStreak;
+        }
         if (burst > 1)
             StartCoroutine(FireBurst(target, burst - 1, weaponData.burstInterval,
                 damage, defenseBreakRate, bulletScale, isCritical));

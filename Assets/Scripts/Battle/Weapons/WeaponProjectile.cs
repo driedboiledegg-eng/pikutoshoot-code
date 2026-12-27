@@ -680,7 +680,7 @@ public class WeaponProjectile : MonoBehaviour
                 // ★ 2026-11-12 刻印：初撃・止め・対弾はこの敵にだけ掛ける。貫通の持ち越しのために当てる前のHPを覚える
                 float hpBefore = enemy.GetCurrentHP();
                 float keepHit = perHitDamage;
-                if (!isEnemyProjectile) perHitDamage *= EngraveRuntime.HitMul(uniqueEffects, enemy);
+                if (!isEnemyProjectile) perHitDamage *= EngraveRuntime.HitMul(uniqueEffects, enemy) * (LauncherWeapon != null ? RangedWeapon.DistanceMul(source, enemy.transform.position) : 1f);
                 HitContext.Saved hc = HitContext.Push(HitContext.Kind.Projectile, isEnemyProjectile ? (Component)ownerEnemy : PlayerController.Current, isEnemyProjectile ? null : LauncherWeapon);   // ★ 2026-11-16 3章 §0
                 enemy.TakeDamage(
                     perHitDamage, defenseBreakRate, isCritical, element);

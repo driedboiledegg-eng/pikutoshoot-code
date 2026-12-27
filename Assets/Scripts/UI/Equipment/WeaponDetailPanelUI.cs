@@ -224,7 +224,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
         // 攻撃の回数（近接＝斬撃の数（刻印込み）、遠距離＝連射の数）
         List<UniqueEffect> eng = Engravings.Effective(currentItem);
         int hitsNow = melee ? MeleeWeapon.SlashCountFor(data, eng) : Mathf.Max(1, data.burstCount);
-        string hits = hitsNow > 1 ? (melee ? $"×{hitsNow}回" : $"×{hitsNow}発") : null;
+        string hits = hitsNow > 1 ? (melee ? $"×{hitsNow}回" : data.burstGrow > 0 ? $"×{hitsNow}〜{hitsNow + data.burstGrow}発" : $"×{hitsNow}発") : null;
 
         float cycle = data.firingDuration + data.postFireDuration + data.chargingDuration;
         RectTransform statRow = CreateCard(178f);
@@ -423,7 +423,10 @@ public class WeaponDetailPanelUI : MonoBehaviour
         if (d.bannerSeconds > 0f) lines.Add($"旗：{d.bannerSeconds:0.#}秒・半径 {d.bannerRadius:0.#}・×{d.bannerPower:0.##}");
         if (d.pullDistance > 0f) lines.Add($"引き寄せ：{d.pullDistance:0.#}");
         if (d.bigShotEvery > 0) lines.Add($"{d.bigShotEvery}本に1本が大きな弾：×{d.bigShotPower:0.#}" + (d.bigShotPierce ? "・貫く" : ""));
-        if (d.distancePowerMax > 1f) lines.Add($"遠い敵ほど強い：射程いっぱいで×{d.distancePowerMax:0.#}");
+        if (d.distancePowerMax > 1f) lines.Add($"遠い敵ほど強い：最大×{d.distancePowerMax:0.#}");
+        if (d.nearPowerMax > 1f) lines.Add($"近い敵ほど強い：最大×{d.nearPowerMax:0.#}");
+        if (d.gatherRadius > 0f) lines.Add($"かき集める：半径 {d.gatherRadius:0.#}");
+        if (d.burstGrow > 0) lines.Add($"同じ敵を狙うほど弾が増える：{Mathf.Max(1, d.burstCount)} → {Mathf.Max(1, d.burstCount) + d.burstGrow}発");
         if (d.smallTargetBonus > 1f) lines.Add($"小さい敵に×{d.smallTargetBonus:0.#}（最大HP {d.smallTargetHpMax:0}以下）");
         if (d.spreadCount > 1) lines.Add($"扇にばらまく：{d.spreadCount}発");
         if (d.hitboxGrowScale > 1f) lines.Add($"当てた敵の当たり判定が大きくなる：×{d.hitboxGrowScale:0.#}・{d.hitboxGrowSeconds:0.#}秒");

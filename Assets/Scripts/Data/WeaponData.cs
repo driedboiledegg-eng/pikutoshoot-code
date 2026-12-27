@@ -499,8 +499,15 @@ public WeaponRarity rarity = WeaponRarity.C;
     public Sprite bigShotSprite;
     [Tooltip("大きな弾は敵を貫く")]
     public bool bigShotPierce = true;
-    [Tooltip("射程いっぱいの距離で威力がこの倍率になる（狩猟弓＝1.5。近いほど1倍に近づく。0なら無し）")]
+    [Tooltip("自分から遠い敵ほど威力が上がる（いちばん遠くでこの倍率。狩猟弓＝2。近いほど1倍に近づく。0なら無し）")]
     public float distancePowerMax;
+    // ★ 2026-12-27 1 章の武器の見直し（docs/CHAPTER1_WEAPONS.md §3）
+    [Tooltip("自分に近い敵ほど威力が上がる（すぐ目の前でこの倍率。手斧＝2。0なら無し）")]
+    public float nearPowerMax;
+    [Tooltip("打った場所へ、この半径の中の敵をかき集める（鍬。0なら無し）")]
+    public float gatherRadius;
+    [Tooltip("同じ敵を狙い続けるほど、続けて放つ弾が増える数の上限（獣使いの手引書＝2 → 2・3・4 発。0なら無し）")]
+    public int burstGrow;
     [Tooltip("小さい敵（最大HPが smallTargetHpMax 以下）への威力の倍率（草刈り鎌＝2。0なら無し）")]
     public float smallTargetBonus;
     [Tooltip("「小さい敵」とみなす最大HPの上限")]

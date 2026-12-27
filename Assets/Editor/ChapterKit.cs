@@ -99,7 +99,7 @@ public class ChapterKit
     {
         // ★ 2026-11-08 作り直し（1〜5章）の欄
         w.attackSprite = null; w.projectileSprite = null; w.projectileSpriteScale = 1f; w.partSprites = new Sprite[0]; w.placedSprites = new Sprite[0];
-        w.bigShotEvery = 0; w.bigShotPower = 2f; w.bigShotScale = 1.25f; w.bigShotSprite = null; w.bigShotPierce = true; w.distancePowerMax = 0f;
+        w.bigShotEvery = 0; w.bigShotPower = 2f; w.bigShotScale = 1.25f; w.bigShotSprite = null; w.bigShotPierce = true; w.distancePowerMax = 0f; w.nearPowerMax = 0f; w.gatherRadius = 0f; w.burstGrow = 0;
         w.smallTargetBonus = 0f; w.smallTargetHpMax = 60f;
         w.spreadCount = 0; w.spreadAngle = 12f; w.hitboxGrowScale = 0f; w.hitboxGrowSeconds = 1.5f; w.allAroundStrike = false; w.backstabBonus = 0f;
         w.alwaysPierce = false; w.mirrorTwin = false; w.preferDamagedBullets = false;

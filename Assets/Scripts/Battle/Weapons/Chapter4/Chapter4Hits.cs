@@ -105,6 +105,7 @@ public static class Chapter4Hits
             enemy.transform.position = Vector3.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t / 0.3f));
             yield return null;
         }
+        if (!Alive(enemy)) yield break;   // ★ 2026-12-27 引き寄せ切った時に、もう倒れて消えていることがある
         SkillParticles.Burst(enemy.transform.position, new Color(0.9f, 0.95f, 1f, 0.8f), 6, 1.5f, 0.3f, 0.08f);
     }
 
