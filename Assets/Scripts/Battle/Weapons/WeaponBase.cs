@@ -540,7 +540,6 @@ public abstract class WeaponBase : MonoBehaviour
 
     // 遠距離：構え → 予告 → 一撃 → 戻る（RangedPose。敵の武器と共通）。位置・向き・大きさを少しずらす
     // ★ 2026-12-08（2）構えを少し長く、軌道から滑らかに入り、武器ごとの分かりやすい予告を見せる。槍・銛は長い方を狙いへ向ける
-    MagicCircleFx poseCircle;
     bool posePeakDone, poseStarDone;
     // ━━━ ★ 2026-12-26 溜め撃ちの構え ━━━
     //   溜め：その場で 1 回転して相手の方を向き、ふだんの構え（RangedPose。武器ごと）を、溜まるのに合わせてゆっくり深く取る。満タンで震えてこらえる
@@ -657,17 +656,11 @@ public abstract class WeaponBase : MonoBehaviour
         if (newState == WeaponState.Firing)
         {
             posePeakDone = false; poseStarDone = false;
-            if (poseCircle != null) RangedPose.ReleaseCue(poseCircle);
-            poseCircle = RangedPose.BeginCue(weaponData, transform, firingDuration, false);
+            RangedPose.BeginCue(weaponData, transform, firingDuration, false);
         }
         else
         {
             RangedPose.FireCue(transform);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
-        }
-        if (newState != WeaponState.Firing && poseCircle != null)
-        {
-            RangedPose.ReleaseCue(poseCircle);
-            poseCircle = null;
         }
     }
 

@@ -1069,6 +1069,7 @@ public class MeleeWeapon : WeaponBase
 
     // ━━━ 振った軌跡（一撃の間だけ出す細い残像の弧）━━━
     TrailRenderer swingTrail;
+    public bool Striking => swingTrail != null && swingTrail.emitting;   // ★ 2026-12-27 一撃の間（SwingSlashFx が、斬撃の光を出す）
 
     protected override void Start()
     {
@@ -1076,6 +1077,7 @@ public class MeleeWeapon : WeaponBase
         GetBelowWeaponSorting(1, out string layer, out int order);
         swingTrail = MeleeMotionRunner.CreateTrail(transform, GetComponent<SpriteRenderer>(),
             Color.Lerp(Color.white, GetElementBaseColor(), 0.3f), 0.12f, layer, order);
+        if (SwingSlashFx.Attach(this, Color.Lerp(SwingSlashFx.Light, GetElementBaseColor(), weaponData != null && weaponData.element != WeaponElement.Physical ? 0.45f : 0f), order)) swingTrail.forceRenderingOff = true;   // 細い線の代わりに、斬撃の光
         ApplySwingTrailLevel();
     }
 

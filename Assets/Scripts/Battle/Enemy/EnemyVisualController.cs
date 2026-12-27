@@ -529,12 +529,12 @@ public class EnemyVisualController : MonoBehaviour
             }
 
             if (stand) t.position = CodeFigureView.MuzzleOf(walker, t.position);   // 光が集まる所も、描いた武器に合わせる
-            MagicCircleFx circle = CodeFigureView.IsTamer(walker) ? null : RangedPose.BeginCue(d, t, windup, true);   // 手引書：魔法陣
+            RangedPose.BeginCue(d, t, windup, true);
             bool peak = false, star = false;
             float drawDepth = d.motionStyle == WeaponMotionStyle.NoviceBow ? 0.55f : 1f;
             for (float e = 0f; e < windup; e += Time.deltaTime)
             {
-                if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
+                if (t == null) yield break;
                 Vector2 a = Aim();
                 RangedPoseValue pose = RangedPose.Windup(d, a, alt, e, windup, Time.time, out float along, out float spin, out float hold);
                 if (!peak && hold >= 0.8f) { peak = true; RangedPose.PeakCue(d, CodeFigureView.MuzzleOf(walker, t.position)); }
@@ -544,13 +544,12 @@ public class EnemyVisualController : MonoBehaviour
                 if (d.rangedMotion == RangedMotion.Draw) held.draw = Mathf.Clamp01(e / Mathf.Max(0.01f, windup - RangedPose.StrikeTime)) * drawDepth;
                 yield return null;
             }
-            if (t == null) { RangedPose.ReleaseCue(circle); yield break; }
+            if (t == null) yield break;
             held.draw = 0f;
             held.windup = 0f;
             release(CodeFigureView.MuzzleOf(walker, t.position));   // ★ 2026-12-25 コードで描く敵は、描いた矢・杖の先から
             RangedPose.FireCue(t);   // ★ 2026-12-15 咲き種の魔導書：つぼみが弾ける
             held.shots++;
-            RangedPose.ReleaseCue(circle);
             Sprite[] pagesNow = d.pageFrames;
             if (pagesNow != null && pagesNow.Length >= 2 && pagesNow[1] != null && d.attackSprite != null)
                 PageFlip.Show(held.renderer, pagesNow[1], d.attackSprite, 0.09f);   // 撃つたびに真ん中のページがめくれる

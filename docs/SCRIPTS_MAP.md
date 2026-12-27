@@ -63,7 +63,7 @@ AttackSpeedEffectManager、AttackSpeedSkill、AutoHealSkill、BarrierEffectManag
 ### Battle/Weapons
 武器（軌道・近接・遠距離・弾・狙う敵・溜め・防ぐ）
 
-ArcFlight（曲射）、LeafVortex（葉の渦）、Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRunner、MeleeParry、MeleeWeapon、OrbitRingRenderer、ProjectileFall、RangedWeapon、ReleaseRangePreview、WeaponArt（自機の武器の絵。コードで描く）、WeaponBase、WeaponChargeFx、WeaponLook（その絵を出す・画面用に書き出す）、WeaponOutline、WeaponProjectile、WeaponSlotManager、WeaponTargeting
+ArcFlight（曲射）、LeafVortex（葉の渦）、Flamearea、InstantLaserWeapon、KeepUpright、MeleeImpactEffect、MeleeMotionRunner、MeleeParry、MeleeWeapon、OrbitRingRenderer、ProjectileFall、RangedWeapon、ReleaseRangePreview、WeaponArt（自機の武器の絵。コードで描く）、WeaponBase、WeaponChargeFx、WeaponLook（その絵を出す・画面用に書き出す）、SwingSlashFx（近距離の斬撃の光と、飛ぶ軌跡）、ShotTail（自機の弾の尾）、WeaponOutline、WeaponProjectile、WeaponSlotManager、WeaponTargeting
 
 ### Core
 ゲーム全体（GameManager・セーブ・設定・速さ・ログ・音・所持品・合成）

@@ -59,6 +59,7 @@ public class CodeShot : MonoBehaviour
         Gradient g = new Gradient(); Color c = new Color(0.93f, 0.9f, 0.82f);
         g.SetKeys(new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) }, new[] { new GradientAlphaKey(kind == Kind.Spear ? 0.32f : kind == Kind.Arrow ? 0.5f : kind == Kind.Axe ? 0.3f : 0.24f, 0f), new GradientAlphaKey(0f, 1f) });
         trail.colorGradient = g; trail.sortingLayerID = sr.sortingLayerID; trail.sortingOrder = sr.sortingOrder - 1;
+        if (mine) { trail.enabled = false; ShotTail.Begin(this, sr, kind, great); }   // ★ 2026-12-27 自機の弾：軌道の分かる尾
         LateUpdate();
     }
     static Material line;
@@ -118,6 +119,7 @@ public class CodeShot : MonoBehaviour
 
     // 綱でたぐり戻す銛（HarpoonLine）：飛んでいる時と同じ絵
     public bool Fallen => fall != null;
+    public Vector3 Spot => look != null ? look.position : transform.position;
     public float Angle => angle;
     public static Sprite HarpoonFrame(float degrees) => Frame(Kind.Harpoon, Mathf.RoundToInt(Mathf.Repeat(degrees, 360f) / 360f * Turns) % Turns, 0);
 

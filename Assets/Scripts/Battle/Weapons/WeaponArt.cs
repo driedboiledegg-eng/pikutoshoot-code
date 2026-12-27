@@ -18,7 +18,8 @@ public static class WeaponArt
         switch (dataName)
         {
             case "P_HandAxe": return Kind.HandAxe; case "P1_HuntingBow": return Kind.HuntingBow; case "P_BeastGrimoire": return Kind.BeastBook;
-            // 残り 7 本（銛・投石紐・投石器・潮見の槍・鍬・鎌・木剣）は、見本の OK が出たらここに足す
+            case "P1_FisherHarpoon": return Kind.Harpoon; case "P1_Sling": return Kind.Sling; case "P1_SlingStaff": return Kind.SlingStaff; case "P_GateSpear": return Kind.TideSpear;
+            case "P_Hoe": return Kind.Hoe; case "P_Sickle": return Kind.Sickle; case "P_WoodenSword": return Kind.WoodenSword;
         }
         return Kind.None;
     }

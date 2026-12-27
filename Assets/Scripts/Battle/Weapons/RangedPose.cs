@@ -314,8 +314,8 @@ public static class RangedPose
     }
 
     // ━━━ 予告の飾り ━━━
-    // 構え始め：手引書は魔法陣（武器について回る）。ほかは無し
-    public static MagicCircleFx BeginCue(WeaponData d, Transform follow, float duration, bool enemy)
+    // 構え始め。★ 2026-12-27 手引書の魔法陣はやめた（本が開くだけで分かる。自機・敵とも）
+    public static void BeginCue(WeaponData d, Transform follow, float duration, bool enemy)
     {
         if (d != null && follow != null && d.motionStyle == WeaponMotionStyle.StarBow)   // 星穿ちの長弓：光の粒が弓へ吸い込まれる
             SkillParticles.Gather(follow.position, StarColor, 0.7f, duration * 0.7f, follow);
@@ -366,11 +366,6 @@ public static class RangedPose
                     SkillParticles.Burst(follow.position, MeleeMotionRunner.Spark, 3, 1.2f, 0.25f, 0.04f, 2f); break;
             }
         }
-        if (d == null || follow == null || d.motionStyle != WeaponMotionStyle.PageCast) return null;
-        // 草の地面でも見えるよう、金（自分）・赤紫（敵）の明るい色で大きく
-        Color c = enemy ? new Color(1f, 0.35f, 0.85f, 1f) : new Color(1f, 0.86f, 0.42f, 1f);
-        SkillFx.Burst(follow.position, 0.2f, 1.2f, SkillFx.A(c, 0.6f), 0.2f, SkillFx.Glow, "Weapon", -4);
-        return MagicCircleFx.Spawn(follow.position, 1.5f, c, MagicCircleTextures.Style.Beast, duration + 0.35f, follow, "Weapon", -3, Mathf.Min(0.3f, duration * 0.5f));
     }
 
     // ★ 2026-12-15 放った瞬間の飾り（咲き種の魔導書：芽吹いたつぼみが弾ける）
@@ -420,14 +415,5 @@ public static class RangedPose
         SkillFx.Burst(tip, 0.55f, 0.15f, SkillFx.A(Color.white, 0.95f), 0.22f, SkillFx.Glow, "Effect", 9);
         StarGlint.Spawn(tip, enemy ? 0.7f : 0.5f, StarColor, 0.35f);
         AimLineFx.Spawn(tip, aim, enemy ? 7f : 4f, enemy ? new Color(1f, 0.92f, 0.55f, 0.75f) : new Color(1f, 0.95f, 0.75f, 0.4f), 0.4f);
-    }
-
-    // 放った瞬間：魔法陣を光らせて閉じる
-    public static void ReleaseCue(MagicCircleFx circle)
-    {
-        if (circle == null) return;
-        SkillFx.Burst(circle.transform.position, 0.6f, 2.0f, new Color(1f, 1f, 1f, 0.55f), 0.22f, SkillFx.Glow, "Effect", 6);   // 放った瞬間に光が弾ける
-        circle.Flash();
-        circle.Close();
     }
 }
