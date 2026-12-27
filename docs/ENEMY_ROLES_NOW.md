@@ -1,6 +1,6 @@
 # 章ごとの敵・武器・役割の一覧（今のゲームのデータ）
 
-`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：2026-12-26。
+`python3 Tools/list_enemy_roles.py` でゲームのデータから作り直す（手で直さない）。最後に作った日：2026-12-27。
 スキルの数と中身を決める時に見る（`docs/SKILL_COUNT_PLAN.md`）。名前の正本は `docs/GAME_NAMES_NOW.md`、ボスの立場は `docs/BOSS_LIST.md`。
 
 ## 読み方

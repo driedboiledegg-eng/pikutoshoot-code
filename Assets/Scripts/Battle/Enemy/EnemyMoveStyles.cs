@@ -107,8 +107,9 @@ public partial class EnemyController
         if (to.magnitude < 0.45f) return;
         transform.position += (Vector3)(to.normalized * CurrentSpeed * 0.45f * Time.deltaTime);
     }
+    bool? bearCache; bool IsBear => bearCache ??= name.StartsWith("熊");   // 体が大きいので、ほかの敵は少し離れて立つ
     float SeparateRadiusWith(EnemyController o) =>
-        (moveStyle == EnemyMoveStyle.Pack || moveStyle == EnemyMoveStyle.Huddle) && o.moveStyle == moveStyle && o.name == name ? 0.38f : SeparateRadius;
+        (moveStyle == EnemyMoveStyle.Pack || moveStyle == EnemyMoveStyle.Huddle) && o.moveStyle == moveStyle && o.name == name ? 0.38f : IsFolk && KeepsFar && o.IsFolk && o.KeepsFar ? 1.2f : IsBear || o.IsBear ? 0.95f : SeparateRadius;   // 離れて戦う村人どうしは横へ広がる
 
     // ── 飛び込み ──
     enum LeapState { Approach, Windup, Dash, Recover }

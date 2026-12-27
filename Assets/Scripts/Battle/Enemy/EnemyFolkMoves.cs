@@ -11,7 +11,7 @@ using UnityEngine;
 public partial class EnemyController
 {
     public bool IsFolk => moveStyle >= EnemyMoveStyle.File;
-    float FolkStop => moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, EnemyMoveStyle.Tend => 0.85f, _ => 4.5f };
+    float FolkStop => closing ? CloseStop : moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, EnemyMoveStyle.Tend => 0.85f, _ => 4.5f };
 
     // 見た目（CodeFigureView が読む）
     public float FolkLow { get; private set; }       // 沈んでいる深さ（0〜1。草刈りの娘）
@@ -19,6 +19,20 @@ public partial class EnemyController
     public bool FolkShiver { get; private set; }     // 間合いの外で震えている（名もなき民）
     public bool FolkFlinch => Time.time < flinchUntil;    // 仲間が倒れて、すくんでいる
     public bool FolkStagger { get; private set; }    // 体当たりの後、よろけて戻っている
+
+    // ★ 2026-12-27 近くで戦う仲間がいなくなって CloseAfter 秒たつと、離れて戦う敵も歩いて寄ってくる
+    //   （自機は動けないので、近接の武器だけだと遠くに残った敵に届かず、先へ進めなかった。docs/CHAPTER1_REWORK.md §38-2）
+    bool closing; float loneFor; const float CloseStop = 1.6f, CloseAfter = 3f;
+    public bool FolkClosing => closing;
+    bool KeepsFar => IsFolkGunner && moveStyle != EnemyMoveStyle.Hewer || moveStyle == EnemyMoveStyle.Tend;
+    void WatchAlone()
+    {
+        if (closing || moveStyle == EnemyMoveStyle.Tend || !KeepsFar) return;   // 聖職者は、ひとりになるともとから寄る
+        foreach (EnemyController e in Active)
+            if (e != null && e != this && !e.isDead && !e.isObjective && !e.IsCharmed && !e.KeepsFar) { loneFor = 0f; return; }
+        loneFor += Time.deltaTime;
+        if (loneFor > CloseAfter && (folkVisual == null || folkVisual.GetHeldWindup(0) <= 0.01f)) { closing = true; if (folkState == 2) folkState = 1; }   // 撃つ構えの途中では歩き出さない
+    }
 
     CodeFigureView folkView; EnemyMeleeWeapon folkWeapon; EnemyNaturalAttack folkBite; EnemyVisualController folkVisual; bool folkReady;
     float folkTimer, flinchUntil; bool folkSwung, wasHead; int folkState, folkBites; float folkSide, folkAngle;
@@ -31,7 +45,24 @@ public partial class EnemyController
         if (moveStyle == EnemyMoveStyle.Row && folkWeapon != null) folkWeapon.damageScale *= 1.25f;   // 回数が減ったぶん、1 発が重い
         if (moveStyle == EnemyMoveStyle.Guard && folkWeapon != null) folkWeapon.damageScale *= 2f;   // 壁なので、それでも弱い
         wasHead = formation == null || formation.IsHead(this);
+        if (KeepsFar && IsFolkGunner) farPost = FreePost(dx);
     }
+
+    // 離れて戦う敵の持ち場（自機から見た角度。左・真ん中・右）：先にいる仲間と、いちばん離れた所。同じなら出た側
+    float farPost;
+    float FreePost(float dx)
+    {
+        float best = 0f, most = -1f;
+        foreach (float a in dx < 0f ? new[] { 23f, -23f, 0f } : new[] { -23f, 23f, 0f })   // 角度は左がプラス
+        {
+            float near = 90f;
+            foreach (EnemyController e in Active) if (e != null && e != this && !e.isDead && e.folkReady && e.IsFolkGunner && e.KeepsFar) near = Mathf.Min(near, Mathf.Abs(e.farPost - a));
+            if (near > most + 1f) { most = near; best = a; }
+        }
+        return best;
+    }
+    // 持ち場へ歩く先。上から来る時だけ（横や下にいる時は、まっすぐ自機へ）
+    Vector2 FarGoal(Vector2 p) => transform.position.y > p.y + 1f ? p + (Vector2)(Quaternion.Euler(0f, 0f, farPost) * Vector2.up) * (FolkStop - 0.1f) : p;
 
     // 攻撃を始めてよいか（EnemyMeleeWeapon が聞く）
     public bool FolkMayStrike()
@@ -91,6 +122,9 @@ public partial class EnemyController
             else if (moveStyle == EnemyMoveStyle.Stalk) { folkState = 3; folkTimer = 0.34f; }
             else if (moveStyle == EnemyMoveStyle.Guard) shieldDown = true;
         }
+        WatchAlone();
+        // 離れて戦う敵どうしは、立っている間も重ならないように横へずれる（撃つ構えの間は動かない）
+        if (KeepsFar && FolkReload < 0f && Time.time > prayUntil && (folkVisual == null || folkVisual.GetHeldWindup(0) <= 0.01f)) Separate();
         Vector2 p = MoveTargetPos; float r = Vector2.Distance(transform.position, p);
         switch (moveStyle)
         {
@@ -271,7 +305,7 @@ public partial class EnemyController
         switch (folkState)
         {
             case 0:
-                Separate(); RunTo(p, CurrentSpeed * StepPace(0.3f) * 1.1f, 0f);
+                Separate(); RunTo(FarGoal(p), CurrentSpeed * StepPace(0.3f) * 1.1f, 0f);
                 if (r <= FolkStop) { folkState = 1; folkTimer = 0.35f; }
                 break;
             case 1:
@@ -299,7 +333,7 @@ public partial class EnemyController
         EnemyController best = null; float d = 99f;
         foreach (EnemyController e in Active)
         {
-            if (e == null || e == this || e.isDead || e.isObjective || e.IsCharmed || Vector2.Distance(e.transform.position, p) > within || e.transform.position.y < p.y + 0.5f) continue;
+            if (e == null || e == this || e.isDead || e.isObjective || e.IsCharmed || e.KeepsFar || Vector2.Distance(e.transform.position, p) > within || e.transform.position.y < p.y + 0.5f) continue;
             float q = Vector2.Distance(e.transform.position, transform.position); if (q < d) { d = q; best = e; }
         }
         return best;
@@ -319,7 +353,7 @@ public partial class EnemyController
     void MoveWhirler(Vector2 p, float r)
     {
         GunSetup();
-        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(p, CurrentSpeed * StepPace(0.5f) * 1.1f, 0f); return; }
+        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(FarGoal(p), CurrentSpeed * StepPace(0.5f) * 1.1f, 0f); return; }
         if (folkState == 0) { folkState = 1; folkTimer = 0.3f; }
         if (folkShots > 0) { folkShots = 0; folkTimer = 1.1f; return; }   // かがんで石を拾う
         EnemyController m = Shelter(p, 3.4f); if (m == null) return;
@@ -380,7 +414,7 @@ public partial class EnemyController
         GunSetup();
         if (FolkReload >= 0f) { FolkReload += Time.deltaTime / PickUpTime; if (FolkReload < 1f) return; FolkReload = -1f; folkShots = 0; folkTimer = 1.2f; }
         if (folkShots >= Stones && Time.time - flicked > 0.4f && (folkVisual == null || folkVisual.GetHeldWindup(0) <= 0.01f)) { FolkReload = 0f; if (folkGun != null) folkGun.DelayAttack(PickUpTime); return; }   // 石が切れた：かがんで網から拾う
-        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(p, CurrentSpeed * StepPace(0.4f) * 1.1f, 0f); return; }
+        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(FarGoal(p), CurrentSpeed * StepPace(0.4f) * 1.1f, 0f); return; }
         if (folkState == 0) { folkState = 1; folkTimer = 0.4f; }
         Separate();   // 仲間と重ならないように、間をあける
         if (Time.time - bulletSeen < 0.5f) folkTimer = Mathf.Max(folkTimer, 0.3f);   // 弾が来ている間は、撃たずに落とす

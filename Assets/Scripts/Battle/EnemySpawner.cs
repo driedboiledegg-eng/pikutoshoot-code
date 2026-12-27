@@ -84,6 +84,8 @@ public class EnemySpawner : MonoBehaviour
         Action onEnemySpawned,
         bool loop)
     {
+        if (waveData.inOrder) { yield return SpawnInOrder(waveData, onEnemySpawned, loop); yield break; }
+
         // 敵のリストを順番通りに並べる
         // 例：EnemyA×3, EnemyB×2 → [A,A,A,B,B]
         List<GameObject> spawnList = new List<GameObject>();
@@ -225,7 +227,68 @@ public class EnemySpawner : MonoBehaviour
         } while (loop);
     }
 
+    // ━━━ 書いた順に出す（2026-12-27 1 章。docs/CHAPTER1_REWORK.md §38）━━━
+    //   1 回に出す物＝連れ立った敵（follow）か、隊・列（squad）＋その後ろに付く敵（follow）
+    class SpawnStep { public List<SquadSlot> squad; public readonly List<GameObject> follow = new List<GameObject>(); public bool column; }
+
+    static List<SpawnStep> BuildSteps(WaveData wave)
+    {
+        List<SpawnStep> steps = new List<SpawnStep>();
+        foreach (EnemySpawnEntry e in wave.enemyEntries)
+        {
+            if (e == null || e.enemyPrefab == null || e.count <= 0) continue;
+            SpawnStep last = steps.Count > 0 ? steps[steps.Count - 1] : null;
+            bool ranked = e.rank != FormationRank.None, column = e.column && !ranked;
+            if (ranked || column)
+            {
+                if (column || last == null || last.squad == null || last.column || last.follow.Count > 0) steps.Add(last = new SpawnStep { squad = new List<SquadSlot>(), column = column });
+                for (int i = 0; i < e.count; i++) last.squad.Add(new SquadSlot { prefab = e.enemyPrefab, rank = e.rank, column = column });
+                continue;
+            }
+            if (!e.together || last == null) steps.Add(last = new SpawnStep());
+            for (int i = 0; i < e.count; i++) last.follow.Add(e.enemyPrefab);
+        }
+        return steps;
+    }
+
+    IEnumerator SpawnInOrder(WaveData wave, Action onEnemySpawned, bool loop)
+    {
+        List<SpawnStep> steps = BuildSteps(wave);
+        if (steps.Count == 0) yield break;
+        do
+        {
+            foreach (SpawnStep s in steps)
+            {
+                while (TutorialHold.SpawnStopped) yield return null;
+                while (loop && AliveCount() >= LoopCap) yield return null;
+                // 弾を撃つ敵が多すぎる間は、連れごと待つ（連れがばらばらにならないように）
+                int guns = 0;
+                foreach (GameObject g in s.follow) if (IsRanged(g)) guns++;
+                if (s.squad != null) foreach (SquadSlot q in s.squad) if (IsRanged(q.prefab)) guns++;
+                for (float until = Time.time + 15f; RangedCapOn && guns > 0 && Time.time < until && AliveRanged() > 0 && AliveRanged() + guns > RangedCap;) yield return null;
+
+                float back = 0f;
+                if (s.squad != null) { SpawnSquad(s.squad, wave, onEnemySpawned); if (s.column) back = 0.9f + (EnemyTuning.StyleOf(s.squad[0].prefab.name) == EnemyMoveStyle.Row ? 0f : (s.squad.Count - 1) * ColumnGap); }
+                bool flip = UnityEngine.Random.value < 0.5f;   // 左右のどちらから来るかは毎回変わる
+                for (int i = 0; i < s.follow.Count; i++)
+                {
+                    int lane = s.squad != null ? 0 : flip ? s.follow.Count - 1 - i : i;
+                    GameObject o = SpawnEnemy(s.follow[i], lane, s.squad != null ? 1 : s.follow.Count);
+                    if (o != null)
+                    {
+                        if (s.squad != null) o.transform.position = new Vector3(squadX + (i - (s.follow.Count - 1) * 0.5f) * 1.2f, o.transform.position.y + back, 0f);   // 列のすぐ後ろ
+                        o.GetComponent<EnemyController>()?.ApplySwarmShare(wave.ShareOf(s.follow[i]));
+                    }
+                    onEnemySpawned?.Invoke();
+                    if (s.squad == null && i < s.follow.Count - 1) yield return new WaitForSeconds(UnityEngine.Random.Range(0.15f, 0.4f));
+                }
+                yield return new WaitForSeconds(wave.spawnInterval);
+            }
+        } while (loop);
+    }
+
     // ━━━ 陣形（2026-11-01 4章〜。Formation）━━━
+    float squadX;   // 最後に出した隊・列の、横の真ん中
     struct SquadSlot { public GameObject prefab; public FormationRank rank; public bool column; }
 
     // rank の付いた敵を、formationSquads 個の隊へ順に配る（同じ列の敵がどの隊にも行き渡るように）
@@ -269,6 +332,7 @@ public class EnemySpawner : MonoBehaviour
         float cx = (cam != null ? cam.transform.position.x : 0f) + UnityEngine.Random.Range(-halfW * 0.45f, halfW * 0.45f);
 
         FormationSquad squad = new FormationSquad(wave.formationRowGap);
+        squadX = cx;
         int row = 0;
         for (int r = (int)FormationRank.Front; r <= (int)FormationRank.Back; r++)
         {
@@ -304,7 +368,7 @@ public class EnemySpawner : MonoBehaviour
         if (EnemyTuning.StyleOf(slots[0].prefab.name) == EnemyMoveStyle.Row)
         {
             const float RowGap = 0.95f; float half = (slots.Count - 1) * 0.5f * RowGap, mid = cam != null ? cam.transform.position.x : 0f, room = Mathf.Max(0f, halfW - half - 0.5f);
-            cx = Mathf.Clamp(cx, mid - room, mid + room);
+            squadX = cx = Mathf.Clamp(cx, mid - room, mid + room);
             for (int j = 0; j < slots.Count; j++)
             {
                 float off = j * RowGap - half;
@@ -315,6 +379,7 @@ public class EnemySpawner : MonoBehaviour
             }
             return;
         }
+        squadX = cx;
         for (int j = 0; j < slots.Count; j++)
         {
             GameObject obj = Instantiate(slots[j].prefab, new Vector3(cx, top + j * ColumnGap, 0f), Quaternion.identity);

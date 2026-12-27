@@ -24,6 +24,10 @@ public class EnemySpawnEntry
     //   docs/WEAPON_ENEMY_TYPES_PLAN.md §7。rank（陣形）とは一緒に使わない
     [Tooltip("縦一列に並べて一緒に出す（隊列）")]
     public bool column;
+
+    // ★ 2026-12-27 連れ：すぐ上の行の敵と、同じ時に出る（1 章。WaveData.inOrder の Wave だけで効く）
+    [Tooltip("すぐ上の行の敵と一緒に出す（inOrder の Wave だけ）")]
+    public bool together;
 }
 
 // ★ 2026-11-01：陣形での位置。数字が小さいほど前（プレイヤーに近い側）
@@ -125,6 +129,11 @@ public class WaveData
     public float formationRowGap = 1.4f;
     [Tooltip("同じ列の中の横の間隔")]
     public float formationColGap = 1.1f;
+
+    // ★ 2026-12-27 1 章：敵の一覧を、書いた順のまま出す（docs/CHAPTER1_REWORK.md §38）。
+    //   隊・列も書いた所で出る。続けて書いた rank の行は 1 つの隊になる（formationSquads は使わない）
+    [Tooltip("敵の一覧を、書いた順のまま出す。「一緒に出す（together）」も使える")]
+    public bool inOrder = false;
 
     [Header("敵の出現間隔（秒）")]
     public float spawnInterval = 2f;
