@@ -4,6 +4,8 @@
 #   使い方：python3 Tools/make_boss_shade.py <敵の名前> → Assets/Resources/BossArt/<敵の名前>_影.png（透け具合だけ使う）
 #   形は下の SHAPES に、仕上げ済みの絵の点の位置で書く。remove＝消す所、add＝足す所（多角形）
 import math, os, sys, unicodedata
+import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw
 
 def slab(cx, cy, r, gap=(-1.0, -.62), deep=.17):
@@ -37,7 +39,18 @@ def tuft(pts, step=26, long=20):
             out.append((x + (x1-x0)/n*.55 + side * g, y + (y1-y0)/n*.55 + g * .7))
     return out + [pts[-1]]
 
+def droop(x, y, long, w, side):
+    """下へ垂れて外へはねる、とがった葉 1 枚"""
+    a = math.radians(90 - side * 38); dx, dy = math.cos(a), math.sin(a)
+    return [(x - dy*w*.5, y + dx*w*.5), (x + dx*long*.45 - dy*w, y + dy*long*.45 + dx*w), (x + dx*long, y + dy*long),
+            (x + dx*long*.45 + dy*w, y + dy*long*.45 - dx*w), (x + dy*w*.5, y - dx*w*.5)]
+
 SHAPES = {
+    # 髪と首を隠し、割れた木の皮の面を縦に高く。両わきは葉が垂れて肩へつながる（角は絵のまま残る）
+    "魔族の動物使い": dict(remove=[[(180, 50), (440, 50), (440, 150), (180, 340)], [(520, 208), (610, 208), (610, 335), (500, 335)], [(483, 60), (514, 90), (514, 116), (483, 116)]],
+                    add=[[(262, 120), (268, 52), (290, 26), (306, 66), (324, 78), (338, 30), (372, 8), (398, 16), (408, 62), (424, 74), (440, 34), (462, 48), (482, 110), (512, 190), (530, 230), (562, 310), (610, 400), (560, 470), (200, 470), (130, 400), (178, 300), (222, 200), (246, 150)]]
+                    + [droop(*p) for p in ((248, 150, 105, 20, -1), (220, 215, 120, 24, -1), (186, 290, 95, 20, -1), (160, 345, 115, 24, -1),
+                                           (508, 196, 105, 22, 1), (530, 262, 125, 25, 1), (562, 318, 100, 21, 1), (596, 366, 110, 22, 1))]),
     # 背中の鐘と角は消し、角の付いた鐘を頭から被らせる
     "村の門番": dict(remove=[[(520, 0), (560, 120), (590, 250), (640, 335), (700, 362), (790, 392), (872, 452), (905, 490), (930, 545), (1024, 600), (1024, 0)]],
                 add=[[(400, 64), (524, 64), (556, 76), (584, 98), (604, 130), (616, 170), (624, 230), (634, 290), (650, 340), (676, 384), (704, 410), (700, 430), (650, 446), (560, 456), (462, 460), (364, 456), (274, 446), (224, 430), (220, 410), (248, 384), (274, 340), (290, 290), (300, 230), (308, 170), (320, 130), (340, 98), (368, 76)],
@@ -59,6 +72,8 @@ for p in SHAPES[name]["remove"]: d.polygon(p, fill=0)
 for p in SHAPES[name]["add"]: d.polygon(p, fill=255)
 for x, y, big, thick in SHAPES[name].get("ring", []): d.ellipse((x-big, y-big, x+big, y+big), outline=255, width=thick)
 a = a.resize((a.width // 2, a.height // 2), Image.LANCZOS)
+lab, n = ndimage.label(np.asarray(a) > 0)   # 髪の先などの、離れた小さなかけらを消す
+size = np.bincount(lab.ravel()); a = Image.fromarray(np.where((size[lab] < 40) & (lab > 0), 0, np.asarray(a)).astype("uint8"))
 im = Image.new("RGBA", a.size, (0, 0, 0, 255)); im.putalpha(a)
 out = os.path.join(root, name + "_影.png"); im.save(out, optimize=True)
 print("書き出した：", os.path.relpath(out), im.size, os.path.getsize(out) // 1024, "KB")
