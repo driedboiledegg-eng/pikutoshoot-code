@@ -904,6 +904,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         //   持っていた武器は、奪えたら光ってプレイヤーへ飛び、奪えなかったら落ちて崩れる。
         //   見た目の制御が無い敵だけ、従来の閃光エフェクトにする
         EnemyVisualController visual = GetComponent<EnemyVisualController>();
+        float lineAt = CodeFigureView.IsGate(this) ? CodeFigureView.HeadOf(this) + 0.2f : 0.9f;   // ★ 2026-12-26 門番：最後の言葉が、鐘の光に重ならないように上へ
         if (visual == null || !visual.PlayDeathEffect(deathStyle, steals, hasEntrance))
             HitEffectManager.PlayKillEffect(transform.position);
 
@@ -915,7 +916,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
             string text = StoryText.Redact(profile.dyingLine, StoryText.GetLineReveal(profile, kills), StoryText.SeedFor(enemyId, "dying"));
             Transform follow = visual != null && visual.LastRemains != null ? visual.LastRemains : transform;
             // ★ 2026-11-18 倒れる芝居がある敵は、芝居の分だけ長く残す
-            StoryUI.ShowDyingLine(follow, text, 0.4f, 2.6f + EnemyDeathEffect.ActLength(profile.deathAct));
+            StoryUI.ShowDyingLine(follow, text, 0.4f, 2.6f + EnemyDeathEffect.ActLength(profile.deathAct), lineAt);
         }
 
         // 撃破演出で見せなかった物（見た目の無い武器・能力）は、ここで光らせて飛ばす

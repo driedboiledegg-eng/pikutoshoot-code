@@ -20,7 +20,7 @@ public abstract class CodeFigure
     // 姿勢。値の並びは Lerp のために配列で持つ
     public struct Pose
     {
-        public double hx, hy, lean, head, nx, ny, fx, fy, bx, by, dx, dy, ba, open, draw, jump, light, drop;
+        public double hx, hy, lean, head, nx, ny, fx, fy, bx, by, dx, dy, ba, open, draw, jump, light, drop, wear;   // wear：傷み（門番の鐘。0＝無傷、1＝ひびが広がった、2＝ふちが欠けた）
 
         public static Pose Lerp(in Pose a, in Pose b, double u)
         {
@@ -29,7 +29,7 @@ public abstract class CodeFigure
             p.nx = Mix(a.nx, b.nx, u); p.ny = Mix(a.ny, b.ny, u); p.fx = Mix(a.fx, b.fx, u); p.fy = Mix(a.fy, b.fy, u);
             p.bx = Mix(a.bx, b.bx, u); p.by = Mix(a.by, b.by, u); p.dx = Mix(a.dx, b.dx, u); p.dy = Mix(a.dy, b.dy, u);
             p.ba = Mix(a.ba, b.ba, u); p.open = Mix(a.open, b.open, u); p.draw = Mix(a.draw, b.draw, u);
-            p.jump = Mix(a.jump, b.jump, u); p.light = Mix(a.light, b.light, u); p.drop = Mix(a.drop, b.drop, u);
+            p.jump = Mix(a.jump, b.jump, u); p.light = Mix(a.light, b.light, u); p.drop = Mix(a.drop, b.drop, u); p.wear = Mix(a.wear, b.wear, u);
             return p;
         }
 
@@ -68,6 +68,7 @@ public abstract class CodeFigure
         public double sinceHowl;                        // 群猟：吠え始めてからの秒
         public double sinceHop, ear;                    // 脱兎：よけて跳んでからの秒・耳（1＝ぴんと立つ、-1＝寝る）
         public double lunge; public bool thrust; public double sinceThrust, sinceStop; public bool stopped, broken;   // sinceStop・stopped：構えを止められてからの秒・よろけている間、broken：崩れている間。門番の踏み込み：構え（0〜1）・走っている間は 2（していない間は 0）・突いた所か・突いてからの秒
+        public double windT, windLen, wear; public int tolls;   // 門番：大技の構えに入ってからの秒・構えの長さ・この構えで鐘を打つ数（続けての 2 回目は 0）、wear：鐘の傷み（0〜2）
         public double whirl, spin;                      // 投石紐：待った分の溜まり（0〜1）・回っている角度（ラジアン）
         public double bite;                             // 武器を持たない攻撃の進み（0〜1。していない間は -1。0.58 で当たる）
         public bool rush; public double sinceRush;      // 突進しているか・始め（終わった後は終わり）からの秒
@@ -90,7 +91,7 @@ public abstract class CodeFigure
             void A(double v, double unit) { unchecked { k = (k ^ (ulong)(long)Math.Round(v / unit)) * 1099511628211UL; k ^= k >> 29; } }
             A(pose.hx, .5); A(pose.hy, .5); A(pose.lean, .02); A(pose.head, .02); A(pose.jump, 1);
             A(pose.nx, .5); A(pose.ny, .5); A(pose.fx, .5); A(pose.fy, .5); A(pose.bx, .5); A(pose.by, .5); A(pose.dx, .5); A(pose.dy, .5);
-            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(yaw, .03); A(sway, .5); A(release, .1); A(phase - Math.Floor(phase), .03);
+            A(pose.ba, .02); A(pose.open, .04); A(pose.draw, .03); A(pose.light, .1); A(pose.drop, .5); A(pose.wear, .1); A(yaw, .03); A(sway, .5); A(release, .1); A(phase - Math.Floor(phase), .03);
             return unchecked((long)k);
         }
     }
@@ -110,7 +111,7 @@ public abstract class CodeFigure
             S(ref p.hx, ref q.hx, o.hx); S(ref p.hy, ref q.hy, o.hy); S(ref p.lean, ref q.lean, o.lean); S(ref p.head, ref q.head, o.head);
             S(ref p.nx, ref q.nx, o.nx); S(ref p.ny, ref q.ny, o.ny); S(ref p.fx, ref q.fx, o.fx); S(ref p.fy, ref q.fy, o.fy);
             S(ref p.bx, ref q.bx, o.bx); S(ref p.by, ref q.by, o.by); S(ref p.dx, ref q.dx, o.dx); S(ref p.dy, ref q.dy, o.dy);
-            S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light);
+            S(ref p.ba, ref q.ba, o.ba); S(ref p.open, ref q.open, o.open); S(ref p.jump, ref q.jump, o.jump); S(ref p.light, ref q.light, o.light); S(ref p.wear, ref q.wear, o.wear);
             S(ref now.yaw, ref v.yaw, goal.yaw); S(ref now.release, ref v.release, goal.release);
             if (o.draw < p.draw - .3) { p.draw = o.draw; q.draw = 0; } else S(ref p.draw, ref q.draw, o.draw);   // 弦は放った瞬間に戻る
             p.drop = o.drop; now.phase = goal.phase;

@@ -47,7 +47,8 @@ public class CodeFigureView : MonoBehaviour
     // コードで描く敵として出るか（まだ TryAttach していない時にも分かる）
     public static bool WillDraw(EnemyController e) => Preview != 0 && e != null && FigureFor(e.gameObject.name.Replace("(Clone)", "").Trim()) != null;
     // ★ 2026-12-26 登場の芝居（BossEntranceAct が毎コマ入れる）：始まってからの秒（していない間は負）・霧に沈む暗さ（0〜1）
-    [System.NonSerialized] public float grip = -1f; [System.NonSerialized] public bool awake;   // ボスの構え直し（BossMovement.Regrip）
+    [System.NonSerialized] public float grip = -1f; [System.NonSerialized] public bool awake; [System.NonSerialized] public float wear; [System.NonSerialized] public int tolls;   // 門番：鐘の傷み（0〜2）・傷みの芝居で打つ数
+      // ボスの構え直し（BossMovement.Regrip）
     // 倒れる芝居（EnemyDeathEffect）が、描いた体に合わせて剣・灯りを置くため
     public static bool Draws(string name) => Preview != 0 && FigureFor(name) != null;
     float headTop;   // 描いた頭の上の高さ（足元から。ユニット）
@@ -412,7 +413,8 @@ public class CodeFigureView : MonoBehaviour
 
         if (enterAt >= 0f && !input.entering) mover.Reset();
         input.entering = enterAt >= 0f; input.enter = enterAt;
-        input.grip = grip; input.awake = awake;
+        input.grip = grip; input.awake = awake; input.wear = wear;
+        if (lunger != null) { input.windT = lunger.WindT; input.windLen = lunger.WindLen; input.tolls = grip >= 0f ? tolls : lunger.Tolls; }
 
         input.walking = speed > 0.15f && !input.rush && input.bite < 0 && !input.leap && !input.kneel && !melee && !aiming && !input.volley;
         if (input.walking || melee || aiming || input.volley || input.leap || input.kneel) idleAt = clock;
@@ -543,6 +545,7 @@ public class CodeFigureView : MonoBehaviour
     Vector3 At(CodeFigure.P p) => transform.position + new Vector3((float)(p.x - CodeFigure.CenterX) / ppu * side, (float)(CodeFigure.GroundY - p.y) / ppu, 0f) * grow;
     // ─── 弾が出る所・撃ってよい時 ───
     public Vector3 Muzzle => transform.position + new Vector3(muzzle.x * side, muzzle.y, 0f) * grow;
+    public bool IsGateFigure => figure is GatekeeperFigure;
     public static bool IsGate(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is GatekeeperFigure; }
     public static float ThrowSeconds(EnemyController e, float usual) => IsGate(e) ? (float)GatekeeperFigure.ThrowTime : usual;   // 門番：持ち替えて振りかぶる分、構えが長い（攻撃の間隔は変えない）
     public Vector3 Butt => figure is GatekeeperFigure g ? At(g.Butt) : Feet;   // 門番：槍の石突き
@@ -562,7 +565,7 @@ public class CodeFigureView : MonoBehaviour
         CodeFigureView v = For(e);
         if (v == null) return true;
         if (v.parts.moveActive || v.parts.actActive || v.input.melee || v.parts.PoseNow != EnemyPartsVisual.SkillPose.None) return false;
-        if (v.figure is GatekeeperFigure && (v.input.lunge > 0 || v.input.thrust || v.input.stopped || v.input.broken)) return false;   // ★ 2026-12-26 門番：大技・よろけ・崩れの間は槍を投げない
+        if (v.figure is GatekeeperFigure && ((e.bossMove != null && e.bossMove.Acting) || v.input.lunge > 0 || v.input.thrust || v.input.stopped || v.input.broken || v.grip >= 0f)) return false;   // ★ 2026-12-26 門番：大技・よろけ・崩れの間は槍を投げない
         if (v.figure is GatekeeperFigure && StageScenery.Gate(v.Feet.y, out float roof, out _) && v.Feet.y >= roof) return false;   // 門の屋根の下では振りかぶりが隠れるので、くぐり抜けてから投げる
         if (e.bossMove != null || v.shots == 0) return true;
         PlayerController p = PlayerController.Current;
@@ -611,6 +614,7 @@ public class CodeFigureView : MonoBehaviour
         float t = Time.time - deadAt;
         bool act = figure.HasDeathAct;
         input.dead = t;
+        if (figure is GatekeeperFigure gate) GateFall(gate, t);
         if (!weaponShown && t >= (act ? figure.DropAt : 0f))
         {
             // ここからは、落ちて奪われる本物の弓を見せる
@@ -633,6 +637,26 @@ public class CodeFigureView : MonoBehaviour
         Color sc = shadow.color; sc.a = Mathf.Min(sc.a, ActorShadow.ShadowColor.a * a); shadow.color = sc;
         PlaceLights(a);
         if (a <= 0f) Destroy(gameObject);
+    }
+
+    // ★ 2026-12-26 門番の倒れる所：鳴る・ほどける・鐘が着く。落ちる本物の槍は、手が離れる瞬間まで描いた槍に重ねておく
+    int fallStep; bool spearSwapped;
+    void GateFall(GatekeeperFigure g, float t)
+    {
+        if (!weaponShown && weapons.Count > 0 && weapons[0] is SpriteRenderer w && w.sprite != null)
+        {
+            Transform wt = w.transform; bool tall = w.sprite.bounds.size.y >= w.sprite.bounds.size.x; Vector3 tip = wt.TransformDirection(tall ? Vector3.up : Vector3.right); tip.z = 0f;
+            if (!spearSwapped)   // 落ちる槍も、手に持っていた槍と同じ絵・同じ大きさにする（奪って飛んで来る時も）
+            {
+                spearSwapped = true; w.enabled = true; w.sprite = CodeShot.HeldSpear(tall);   // enabled：投げた直後に倒れると、手の槍が消えたままだった
+                Vector3 now = wt.lossyScale, own = wt.localScale; wt.localScale = new Vector3(own.x * grow / Mathf.Max(0.001f, Mathf.Abs(now.x)), own.y * grow / Mathf.Max(0.001f, Mathf.Abs(now.y)), own.z);
+            }
+            wt.rotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(tip, new Vector3(-side * 0.05f, 1f, 0f))) * wt.rotation;
+            Vector3 at = At(g.SpearMiddle); wt.position = new Vector3(at.x, at.y, wt.position.z);
+        }
+        if (fallStep == 0 && t >= GatekeeperFigure.LastToll) { fallStep = 1; BellToll.Last(this); }
+        if (fallStep == 1 && t >= GatekeeperFigure.Sink + 0.3f) { fallStep = 2; BellToll.Unravel(this); }
+        if (fallStep == 2 && t >= GatekeeperFigure.Settle) { fallStep = 3; BellToll.Land(this); }
     }
 
     void OnGUI()

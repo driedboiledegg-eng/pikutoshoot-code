@@ -29,6 +29,31 @@ public static class BellToll
         WildDots.Wave(butt, 44, 2.2f);
         Ring(who, 1f);
     }
+    // 傷み：最後の一打ちで、ひびが広がる（chip＝ふちが欠けて、かけらが落ちる）
+    public static void Crack(CodeFigureView who, bool chip)
+    {
+        Vector3 at = who.Feet + Bell + new Vector3(-0.18f * -who.FacingX, chip ? -0.35f : -0.1f, 0f);
+        Sound.Play(Sound.BellChoke, chip ? 0.9f : 0.6f, null, 0.1f, 0.03f);
+        WildDots.Kick(at, new Vector2(who.FacingX * 0.5f, 0.5f), chip ? 26 : 12, chip ? 2.6f : 1.9f, 0.8f);
+    }
+    // 倒れる時：小さく 1 回鳴る・藁がほどけて散る・鐘が地面に着く
+    public static void Last(CodeFigureView who)
+    {
+        Sound.Play(Sound.BellToll, 0.55f, null, 0.1f, 0f);
+        WildDots.Kick(who.Feet + Bell + Vector3.down * 0.6f, Vector2.down * 0.3f, 8, 1f, 0.8f);
+        WildDots.Burst(WildDots.Kind.Straw, who.Feet + Shoulder + Vector3.down * 0.4f, 12, 1.6f, 0.9f, 0.5f);
+    }
+    public static void Unravel(CodeFigureView who)
+    {
+        WildDots.Burst(WildDots.Kind.Straw, who.Feet + Vector3.up * 0.35f, 40, 2f, 1.1f, 1f);
+        WildDots.Wave(who.Feet + Vector3.up * 0.05f, 36, 1.5f);
+    }
+    public static void Land(CodeFigureView who)
+    {
+        Sound.Play(Sound.BellChoke, 0.45f, null, 0.1f, 0f);
+        CameraShake.Shake(0.08f, 0.16f);
+        WildDots.Kick(who.Feet + Vector3.up * 0.05f, Vector2.up * 0.4f, 12, 1.4f, 1.1f);
+    }
     public static void Choke(CodeFigureView who)
     {
         Vector3 feet = who.Feet;

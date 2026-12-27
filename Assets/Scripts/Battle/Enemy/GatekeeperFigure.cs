@@ -11,8 +11,8 @@ public class GatekeeperFigure : BrushFigure
     public override float ShadowWidth => 62f;
     public override bool Heavy => true;
     public override bool HasDeathAct => true;
-    public override float DropAt => .8f;
-    public override float FadeFrom => 2.05f;
+    public override float DropAt => 1.5f;
+    public override float FadeFrom => 3f;
     public override bool OwnSize => true;
     protected override double Stride => 14;
     protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
@@ -58,17 +58,15 @@ public class GatekeeperFigure : BrushFigure
         Pose p = Calm; p.hy = 18 - 1.5 * q; p.lean = .16 + .1 * q; p.head = .14 + .1 * q; p.hx = -7 * q; p.fx = .3; p.ba = 1; p.dx = -36; p.bx = Mix(38, 18, q); p.by = Mix(56, 62, q); p.dy = Clamp(aim * .58, .36, .72); p.fy = Mix(88, 82, q); return p;   // 横から見える斜めの構え。突く瞬間に、自機へまっすぐ振り込む
     }
 
-    public override Shot Motion(in Input i)
+    // HP 1/3 から：槍にもたれぎみに立ち、欠けた所から光がもれ続ける
+    static readonly Pose Worn = new Pose { hy = 18, lean = .17, bx = 46, by = 80, dy = Up + .16, fy = 58, nx = 34, ny = 46, fx = 1, draw = 1, light = 1, open = .7, head = .32 };
+    public override Shot Motion(in Input i) { Shot o = Move(i); o.pose.wear = i.wear; return o; }
+    Shot Move(in Input i)
     {
         if (i.dead >= 0) return Fallen(i.dead);
-        Shot o = new Shot { yaw = Front, pose = i.awake ? Awake : Calm }; Pose rest = o.pose; double r = i.sinceRelease, aim = Clamp(i.want, -.6, 1.5);
+        Shot o = new Shot { yaw = Front, pose = i.wear > 1.5 ? Worn : i.awake ? Awake : Calm }; Pose rest = o.pose; double r = i.sinceRelease, aim = Clamp(i.want, -.6, 1.5);
         if (i.entering) return Enter(i.enter);
-        if (i.grip >= 0)   // 構え直し：うなだれて光が消える → 伸び上がり、ひびが開ききる
-        {
-            if (i.grip < 1) { o.pose.hy = 15; o.pose.lean = .3; o.pose.head = .42; o.pose.light = 0; o.pose.open = 0; o.pose.by = 50; o.pose.ny = 16; o.speed = Quick; }
-            else { o.pose.hy = 20.5; o.pose.lean = -.12; o.pose.head = -.22; o.pose.open = 1; o.pose.light = 1; o.pose.nx = 62; o.pose.ny = 86; o.pose.fx = 1; o.pose.bx = 62; o.pose.by = 72; o.sway = 7; o.speed = Snap; }
-            return o;
-        }
+        if (i.grip >= 0) return Wound(i, rest);
         if (i.broken || i.stopped) return Struck(i);
         if (i.lunge > 0 || i.thrust)   // 大技：槍を返して石突きで鐘を打つ → 低く沈んで引き、ひびが開いていく → すべって来る → 突く → 刺さった槍を抜く
         {
@@ -79,10 +77,14 @@ public class GatekeeperFigure : BrushFigure
                 if (s >= .38) { p.hx = -4; p.lean = -.06; p.hy = 19; p.head = .02; Pike(ref p, bite * .8, 20, 84); o.sway = 6; }   // 体ごと引いて抜く
                 o.pose = p;
             }
-            else if (i.lunge < TollK) { Pose p = Calm; Knock(ref p, i.lunge > TollK - .09 ? 1 : 0); o.pose = p; o.speed = i.lunge > TollK - .09 ? Snap : 48; }
+            else if (i.lunge < 1.01 && i.tolls == 0)   // 続けての 2 回目：鐘は打たない。抜いた槍を、そのまま構え直す
+            {
+                double k = Clamp(i.windT / i.windLen); o.pose = Brace(Ease((i.windT - .12) / .3), aim); o.pose.open = .4 + .6 * k; o.pose.light = .7 + .3 * k; o.sway = k > .8 ? 2 * Math.Sin(i.time * 45) : 5; o.speed = 30;
+            }
+            else if (i.lunge < 1.01 && i.windT < TollAt + (i.tolls - 1) * TollGap) { o.pose = Calm; Knocking(ref o, i.windT); }
             else if (i.lunge < 1.01)
             {
-                double k = (i.lunge - TollK) / (1 - TollK), since = (i.lunge - TollK) * .9, q = Ease((k - .14) / .3), pull = Ease((k - .45) / .4);
+                double since = i.windT - TollAt - (i.tolls - 1) * TollGap, k = Clamp(since / Math.Max(.1, i.windLen - i.windT + since)), q = Ease((k - .14) / .3), pull = Ease((k - .45) / .4);
                 Pose p = Calm; Knock(ref p, 1); p.dx = -36; o.pose = Pose.Lerp(p, Brace(pull, aim), q); o.pose.draw = 1; o.pose.drop = 0;
                 o.pose.open = since < .1 ? .8 : .15 + .85 * k * k; o.pose.light = since < .1 ? 1 : .45 + .55 * k; Toll(ref o, since); if (since > .2) o.speed = 30; if (k > .85) o.sway = 2 * Math.Sin(i.time * 45);
             }
@@ -105,7 +107,22 @@ public class GatekeeperFigure : BrushFigure
         return o;
     }
 
-    public const double TollK = .27, EnterToll = 1.72, EnterLit = 2.5, EnterLength = 4.1;   // TollK：BossMovement と同じ　EnterToll：槍を叩きつける、EnterLit：ひびが光り、名前が出る
+    public const double TollAt = .243, TollGap = .42, WoundAt = .34;   // 鐘を打つ時刻（構えに入ってからの秒）・2 回目までの間・傷みの芝居で最初に打つ時刻
+    public const double EnterToll = 1.72, EnterLit = 2.5, EnterLength = 4.1;   // EnterToll：槍を叩きつける、EnterLit：ひびが光り、名前が出る
+    // 最後に打つまで：引く → 打つ → 震えながら、もう一度引く
+    static void Knocking(ref Shot o, double t)
+    {
+        if (t < TollAt) { bool hit = t > TollAt - .08; Knock(ref o.pose, hit ? 1 : 0); o.speed = hit ? Snap : 48; return; }
+        double s = (t - TollAt) % TollGap; Knock(ref o.pose, s < .09 || s > TollGap - .08 ? 1 : 0); o.pose.light = .9; o.pose.open = .6; Toll(ref o, s); if (s >= .09 && s <= TollGap - .08) { o.pose.bx = 70; o.pose.by = 70; o.speed = 40; }
+    }
+    // HP が減った時：自分の鐘を打つ（2/3 は 1 回、1/3 は 2 回）→ 最後の一打ちで、ひびが広がる・ふちが欠ける → 光をもらしながら、ゆっくり向き直る
+    static Shot Wound(in Input i, in Pose rest)
+    {
+        Shot o = new Shot { yaw = Front, pose = Calm }; int n = i.tolls < 1 ? 1 : i.tolls; double t = i.grip - (WoundAt - TollAt), s = t - TollAt - (n - 1) * TollGap;
+        if (t < 0) { o.pose.hy = 16; o.pose.lean = .26; o.pose.head = .5; o.pose.light = 0; o.pose.open = .1; o.speed = Quick; return o; }   // がくんとうなだれて、光が消える
+        if (s < 0) { Knocking(ref o, t); return o; }
+        Pose p = Calm; Knock(ref p, 1); double u = Ease((s - .3) / .45); p.open = 1; p.light = 1; p.hy = 21; p.lean = -.1; Pose z = rest; z.open = 1; z.light = 1; o.pose = Pose.Lerp(p, z, u); o.pose.draw = 1; Toll(ref o, s); if (s > .25) o.speed = Quick; return o;
+    }
     // 石突きで鐘を打つ：0＝穂先を前下へ返して、石突きを鐘の前に構える、1＝引いて打つ
     static void Knock(ref Pose p, double hit) { p.dy = 1.15; p.fy = 104; p.bx = Mix(64, 35, hit); p.by = Mix(74, 90, hit); p.nx = 36; p.ny = 56; p.fx = .7; p.lean = Mix(.08, .02, hit); p.head = Mix(.3, -.12, hit); }
     // 打たれた鐘の震え：頭がはね、体の藁が波打つ
@@ -138,19 +155,32 @@ public class GatekeeperFigure : BrushFigure
         o.sway = 15 * e * Math.Cos(s * 9.5); o.speed = s < .12 ? Snap : 40; return o;   // 名前が出ている間は、ひびを光らせたまま
     }
 
-    // 倒れる：もう一度投げようと振りかぶる → 槍が手から落ちる → 光が消えて鐘がうつむく → 藁の体が沈み、鐘が地面に着く
+    // 倒れる：槍にすがって沈む → 震えながら立とうとする → 鐘が小さく 1 回鳴る → 手が柄をすべり落ち、槍が離れる → 藁の体が沈んでほどけ、鐘だけが地面に残る → 光が消える
+    //   鳴る・崩れる・着く・消える時刻は CodeFigureView.GateFall と合わせる
+    public const double LastToll = 1.05, Sink = 1.6, Settle = 2.2, LightOut = 2.65;
     static Shot Fallen(double t)
     {
-        Shot o = new Shot { yaw = Front, speed = Slow }; o.pose = Throwing(.8, .5, ref o); o.speed = Slow; o.sway = 0;
-        if (t < .8) { o.sway = 1.6 * Math.Sin(t * 40); return o; }
-        o.pose = Calm; o.pose.draw = 0; o.pose.drop = 1; o.pose.bx = 38; o.pose.by = 40; o.pose.light = .4; o.pose.open = .5; o.pose.hy = 18; o.speed = Normal;
-        if (t > 1.15) { o.pose.lean = .24; o.pose.head = .46; o.pose.light = 0; o.pose.open = 0; o.pose.hy = 14; o.pose.by = 22; o.pose.ny = 14; }
-        if (t > 1.5) { o.pose.hy = -4; o.pose.head = .62; o.pose.by = 8; o.pose.bx = 40; o.pose.ny = 6; o.pose.nx = 46; o.pose.fx = 1; }
-        return o;
+        Shot o = new Shot { yaw = Front, pose = Calm, speed = Quick }; o.pose.ba = 1; o.pose.dx = -34; o.pose.bx = 40; o.pose.by = 84; o.pose.dy = Up + .05; o.pose.fy = 46; o.pose.fx = 1; double flick = Math.Sin(t * 31) > .2 ? 1 : .55;
+        o.pose.hy = 10; o.pose.lean = .34; o.pose.head = .55; o.pose.light = .4 * flick; o.pose.open = .5;
+        if (t < .24) return o;
+        if (t < LastToll)
+        {
+            double u = Ease((t - .24) / .66); o.pose.hy = 10 + 6.5 * u + .5 * Math.Sin(t * 47); o.pose.lean = .34 - .16 * u; o.pose.head = .55 - .5 * u + .03 * Math.Sin(t * 53); o.pose.light = (.4 + .6 * u) * flick; o.pose.open = .5 + .5 * u; o.sway = 1.5 * Math.Sin(t * 43); return o;
+        }
+        double e = Math.Exp(-(t - LastToll) * 3.2), slip = Ease((t - 1.2) / .3);
+        if (t < 1.5)
+        {
+            o.pose.hy = Mix(15.5, 11, slip); o.pose.lean = Mix(.2, .3, slip); o.pose.head = Mix(.2, .5, slip) - .34 * e * Math.Cos((t - LastToll) * 22); o.pose.by = 84 - 36 * slip; o.pose.fy = 46 + 36 * slip; o.pose.dx = -34 + 20 * slip; o.pose.light = .9 - .3 * slip; o.pose.open = .8; o.sway = 9 * e * Math.Cos((t - LastToll) * 20); return o;
+        }
+        o.pose.ba = 0; o.pose.draw = 0; o.pose.drop = 1; o.pose.bx = 40; o.pose.by = 26; o.pose.nx = 40; o.pose.ny = 20; o.pose.hy = 10; o.pose.lean = .28; o.pose.head = .55; o.pose.light = .5 * flick; o.pose.open = .5; o.speed = Normal;
+        if (t < Sink) return o;
+        o.pose.hy = -7.5; o.pose.by = 3; o.pose.ny = 3; o.pose.lean = .05; o.pose.head = t < Settle ? .34 : .2; o.release = Ease((t - Sink - .15) / .5); o.speed = t < Settle ? 13 : Quick;
+        o.pose.light = t < LightOut ? .55 * flick * (1 - .6 * Clamp((t - Settle) / (LightOut - Settle))) : 0; o.pose.open = t < LightOut ? .35 : 0; return o;
     }
 
     // ─── 置き場所（x：体の真ん中から右が正、y：地面から上） ───
-    double tall, lean, shift, swing, side; P neck; double hc, hs;
+    double tall, lean, shift, swing, side, shed; P neck;   // shed：倒れて藁の体がほどけた割合（1 で鐘だけ）
+    double hc, hs;
     P T(double x, double y) { double low = Clamp(1 - y / 100), Y = y * tall; return new P(CenterX + x * (1 + (1 - tall) * .7 * low) - Math.Sin(lean) * Y * .8 - shift - swing * 1.3 * low, GroundY - Y); }
     P N(double x, double y) { y -= 104; return new P(neck.x + x * hc + y * -hs, neck.y - y * hc - x * hs); }   // 鐘と角：首を軸に傾く
     static P Off(P a, double x, double y) => new P(a.x + x, a.y - y);
@@ -201,14 +231,14 @@ public class GatekeeperFigure : BrushFigure
     }
     void Robe()
     {
-        P[] left = { T(-14, 100), T(-14, 74), T(-23, 42), T(-34, 10) }, right = { T(14, 100), T(12, 74), T(20, 42), T(46, 9) };
-        Area(Void, (x, y) => .8, left[0], left[1], left[2], Lerp(left[3], left[2], .1), Lerp(right[3], right[2], .1), right[2], right[1], right[0]);
+        if (shed > .95) return; P[] left = { T(-14, 100), T(-14, 74), T(-23, 42), T(-34, 10) }, right = { T(14, 100), T(12, 74), T(20, 42), T(46, 9) };
+        if (shed < .4) Area(Void, (x, y) => .8, left[0], left[1], left[2], Lerp(left[3], left[2], .1), Lerp(right[3], right[2], .1), right[2], right[1], right[0]);
         for (int row = 0; row < 6; row++)
         {
             int n = 12 - row / 2; double v = .95 - row * .165;
             for (int i = 0; i < n; i++)
             {
-                double h = Hash(i, 31 + row), h2 = Hash(i, 77 + row), u = (i + .2 + h * .6) / n, vv = Clamp(v + (h2 - .5) * .1); P a = Lerp(Along(vv, left), Along(vv, right), u);
+                if (Hash(i, 61 + row) < shed) continue; double h = Hash(i, 31 + row), h2 = Hash(i, 77 + row), u = (i + .2 + h * .6) / n, vv = Clamp(v + (h2 - .5) * .1); P a = Lerp(Along(vv, left), Along(vv, right), u);
                 double ang = (u - .46) * (.5 + 1.0 * vv) + (u > .7 ? (u - .7) * 2.6 * vv : 0) - swing * .02 * vv, len = (19 + 10 * h) * (.75 + .25 * tall) * (u > .75 && row < 2 ? 1.25 : 1); if (a.y + len * Math.Cos(ang) > GroundY + 9) len = Math.Max(7, (GroundY + 9 - a.y) / Math.Max(.3, Math.Cos(ang)));
                 double near = 1 - Math.Min(1, Math.Abs(u - .36) * 2.1), tone = 1.75 + near * 1.25 + (h2 > .62 ? 1.1 : 0) - (u > .62 ? (u - .62) * 2.6 : 0) - vv * .35;
                 Lock(a, ang, len, 3.2 + h2 * 1.5, (h - .45) * .5 + (u > .7 ? .35 * vv : 0) - swing * .02, tone, i * 13 + row * 7);
@@ -224,7 +254,7 @@ public class GatekeeperFigure : BrushFigure
             int n = ring == 0 ? 20 : ring == 1 ? 15 : 10; double span = ring == 0 ? 2.15 : ring == 1 ? 1.75 : 1.25;
             for (int k = 0; k < n; k++)
             {
-                int i = (k & 1) == 0 ? k / 2 : n - 1 - k / 2; double h = Hash(i, 41 + ring), u = (i + .2 + .6 * h) / n * 2 - 1, g = u * span; P a = T(Math.Sin(g) * (15 - ring * 2), 108 - Math.Cos(g) * (ring == 0 ? 3 : 5 + ring));
+                int i = (k & 1) == 0 ? k / 2 : n - 1 - k / 2; if (Hash(i, 91 + ring) < shed) continue; double h = Hash(i, 41 + ring), u = (i + .2 + .6 * h) / n * 2 - 1, g = u * span; P a = T(Math.Sin(g) * (15 - ring * 2), 108 - Math.Cos(g) * (ring == 0 ? 3 : 5 + ring));
                 Lock(a, g + swing * .014, (ring == 0 ? 25 : ring == 1 ? 14 + 9 * Math.Abs(u) : 9 + 5 * Math.Abs(u)) * (.75 + .45 * h) * z, 3.1 + h * 1.2, (u > 0 ? -1 : 1) * .3 * Math.Abs(u) + swing * .01, (ring == 0 ? 1.5 : 2.6 - ring * .3) + (h > .6 ? .6 : 0) - (u > .25 ? (u - .25) * 1.5 : 0), i * 11 + ring * 5 + 200);
             }
         }
@@ -256,6 +286,7 @@ public class GatekeeperFigure : BrushFigure
     }
     // 潮見の槍（落とす武器の絵と同じ形）。head：握った所から穂先まで。後ろは絵の端で切れないように短く見せる
     public P Butt { get; private set; }
+    public P SpearMiddle { get; private set; }
     void Spear(P hand, double angle, double head)
     {
         double dx = -Math.Cos(angle), dy = Math.Sin(angle), back = Long - head; if (!free) {
@@ -263,7 +294,7 @@ public class GatekeeperFigure : BrushFigure
         if (dy < -.05) head = Math.Min(head, (hand.y - 3) / -dy); if (dy > .05) head = Math.Min(head, (H - 4 - hand.y) / dy);
         if (dy < -.05) back = Math.Min(back, (GroundY + 2 - hand.y) / -dy);   // 石突きは地面より下へ出ない
         }
-        Butt = new P(hand.x - dx * back, hand.y - dy * back);
+        Butt = new P(hand.x - dx * back, hand.y - dy * back); SpearMiddle = new P(hand.x + dx * (head - back) / 2, hand.y + dy * (head - back) / 2);
         P S(double d, double w = 0) => new P(hand.x + dx * d - dy * w, hand.y + dy * d + dx * w); const double b = 29; keep = true;
         if (dy > .05 && !free) { Strand(S(-back), S(head - b), 0, 3.3, 3.2, Void, .6); Strand(S(head - b - 1, -8.8), S(head - b - 1, 8.8), 0, 2.6, 2.6, Void, .6); Strand(S(head - b), S(head), 0, 6.6, .9, Void, .6); }   // 前へ向けた槍：体の藁に埋もれないように、暗い縁を敷く
         Strand(S(-back), S(head - b + 2), 0, 2.6, 2.4, Shaft, 2.3); for (double d = -back + 8; d < head - b - 4; d += 16) for (int k = 0; k < 2; k++) Strand(S(d + k * 2.4, -3.2), S(d + k * 2.4, 3.2), 0, 1.1, 1.1, Cord, 2.9 - k * .5);
@@ -305,15 +336,24 @@ public class GatekeeperFigure : BrushFigure
         Horn(1, 2.2); Horn(-1, 2.9);
         for (int i = 0; i < 11; i++) { double a = i / 11.0 * Math.PI * 1.16 - .25, b = a + .42; Strand(N(Math.Cos(a) * 5.6, 143 + Math.Sin(a) * 6), N(Math.Cos(b) * 5.6, 143 + Math.Sin(b) * 6), 0, 1.2, 1.2, Bell, 3.4 - (i < 5 ? 1.2 : 0)); }   // 吊り手の輪
         for (int i = 0; i < 9; i++) { double a = (i / 8.0 - .5) * 2.7; P q = N(Math.Sin(a) * 19, 107 - Math.Cos(a) * 7); Strand(Off(q, 0, 0), Off(q, .8, -3.2), 0, 3, 2.2, Void, .6); }   // 鐘が藁に落とす影
-        P c = N(0, 122);
+        double chip = Clamp(p.wear - 1); P c = N(0, 122);
         for (int y = (int)c.y - 31; y < c.y + 30; y++) for (int x = (int)c.x - 29; x <= c.x + 29; x++)
         {
             double qx = x + .5 - c.x, qy = y + .5 - c.y, X = (qx * hc - qy * hs) / Big, Y = 104 + (18 - (qx * hs + qy * hc)) / Big; int cx = (int)(X * 2 + CW / 2), cy = (int)((151 - Y) * 2); if (cx < 0 || cy < 0 || cx >= CW || cy >= CH) continue;
-            Rgb k = cast[cy * CW + cx]; if (k.r >= 0) Put(x, y, k);
+            Rgb k = cast[cy * CW + cx]; if (k.r < 0) continue;
+            if (chip > .05)   // ふちの欠け：ひびの根元で、三角に割れ落ちた所。中は暗く、奥から光がもれる
+            {
+                double nx = X * Big + 8, ny = 104 + 18 - (qx * hs + qy * hc) - 100, top = (12.5 - Math.Abs(nx) * 1.45 + (Hash(Math.Floor(nx / 2), 5) - .5) * 4) * chip;
+                if (ny < top) { bool rim = ny > top - 1.6; Put(x, y, rim && nx < 0 ? Bell[5] : rim ? Void[0] : p.light < .1 || ny > 7.5 ? Void[1] : Leak[ny > 5 ? 0 : ny > 3 ? 1 : 2]); continue; }
+            }
+            Put(x, y, k);
         }
         Crack(p); keep = false;
+        if (shed > .5) return;
         P s0 = N(1, 100), s1 = N(1 - swing * .3, 95.5); Strand(s0, s1, 0, .8, .8, Cord, 1.6); Strand(s1, Off(s1, -.2, -2.5), 0, 1.7, 2.5, Bell, 3.4);   // 鐘の舌
     }
+    static P Line3(P[] q, double u) { double d = Math.Min(2.999, u * 3); int n = (int)d; return Lerp(q[n], q[n + 1], d - n); }
+    static readonly Rgb[] Leak = { new Rgb(42, 62, 64), new Rgb(96, 134, 132), new Rgb(170, 206, 198) };
     // ひび：ぎざぎざの割れ目。黒いふちの中に光。開くほど幅が広がる
     void Crack(in Pose p)
     {
@@ -327,33 +367,43 @@ public class GatekeeperFigure : BrushFigure
                 if (pass == 0) Strand(Off(a, .6, 0), Off(b, .6, 0), 0, w + .9, w + .9, Void, 0); else if (u > .04 && u < .8 + .16 * p.open) Strand(Off(a, -.3, 0), Off(b, -.3, 0), 0, Math.Max(.5, w - .2), Math.Max(.5, w - .2), lamp, .6 + 3.2 * p.light - (u < .12 || u > .72 ? 1.2 : 0));
             }
         }
+        double grown = Clamp(p.wear);   // 傷み：ひびから枝が走る
+        if (grown > .05) for (int b = 0; b < 4; b++)
+        {
+            P[] q = b == 0 ? new[] { k[3], N(4, 116), N(7, 119), N(12.5, 114.5) } : b == 1 ? new[] { k[2], N(-10, 114.5), N(-12, 119), N(-13.5, 123) } : b == 2 ? new[] { k[5], N(5, 124.5), N(9, 127), N(11, 124) } : new[] { k[1], N(1, 105), N(4, 108.5), N(9, 105) };
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 9; i++)
+            {
+                double u = i / 9.0, v = (i + 1) / 9.0; if (u >= grown || (pass == 1 && (p.light < .1 || u > .75))) break; double w = .8 * (1 - u * .5);
+                P a0 = Line3(q, u), a1 = Line3(q, v); if (pass == 0) Strand(Off(a0, .5, 0), Off(a1, .5, 0), 0, w + .35, w + .2, Void, 0); else Strand(a0, a1, 0, .5, .5, lamp, .2 + 1.9 * p.light - u * 1.4);
+            }
+        }
         Eye = Eye2 = Lerp(k[2], k[3], .7);
     }
 
     public override void Draw(in Shot shot)
     {
-        Pose p = Begin(shot, out swing); tall = Math.Max(.1, .3 + .7 * p.hy / 20) * .95; lean = p.lean; shift = p.hx; side = Clamp(Math.Cos(Yaw) / Math.Cos(Front), -1, 1.1);
-        neck = T(0, 104); if (neck.y > GroundY - 4) neck.y = GroundY - 4; double tilt = -(p.head + p.lean * .4); hc = Math.Cos(tilt); hs = Math.Sin(tilt);
+        Pose p = Begin(shot, out swing); shed = Clamp(shot.release); tall = Math.Max(.1, .3 + .7 * p.hy / 20) * .95; lean = p.lean; shift = p.hx; side = Clamp(Math.Cos(Yaw) / Math.Cos(Front), -1, 1.1);
+        neck = T(0, 104); if (neck.y > GroundY - 4) neck.y = GroundY - 4; neck.y = Mix(neck.y, GroundY - 3, shed); double tilt = -(p.head + p.lean * .4); hc = Math.Cos(tilt); hs = Math.Sin(tilt);
         bool spear = p.draw > .5 && p.drop < .5, raised = p.by > 112, front = p.bx > 14 || p.ba > .3 || p.by > 100; double ca = -Math.Cos(p.dy), sa = Math.Sin(p.dy), reach = Clamp(-p.nx / 25);
         P hand = new P(CenterX - (p.hx + p.bx) * side, GroundY - p.by * (.4 + .6 * tall / .95)), far = new P(CenterX + (p.nx - p.hx * .5) * side, GroundY - p.ny * (.4 + .6 * tall / .95)), sh = T(-18, 97), sf = T(Mix(18, -13, reach), 95);
         double hold = spear ? Clamp(p.ba) : 0; far = Lerp(far, new P(hand.x + ca * p.dx, hand.y + sa * p.dx), hold);   // 奥の手も柄を握る
         double mid = hold > .5 ? p.fy - 4 : p.fy - Long / 2; Muzzle = new P(hand.x + ca * mid, hand.y + sa * mid);   // 投げる時は槍の真ん中（飛ぶ槍の絵の真ん中）、両手の突きは穂先
         if (spear && !front) Spear(hand, p.dy, p.fy);
         Robe();
-        for (int i = 0; i < 3; i++) for (int k = 0; k < 2; k++) Lock(T(-8 + i * 7, 69), (i - 1) * .32 - swing * .02, (20 - i % 2 * 4 + (k == 0 ? 2 : 0)) * Math.Min(1, tall + .1), k == 0 ? 4.6 : 3.4, 0, k == 0 ? -4 : 4.4 - i * .4, 300 + i);   // 縄の房
-        Rope(-15, 75.5, 14, 70, 4, 3.2, 2.9); Rope(-17, 85, 16, 82, 5, 4.3, 3.8);
-        Strand(T(-23, 56), T(27, 44), -4, 1.3, 1.3, Cord, 2, true);
-        P fe = Elbow(sf, far, 3); Arm(sf, far, 2.2, 3); if (hold < .5) Claw(far, fe, p.fx, 2.5);
+        if (shed < .3) for (int i = 0; i < 3; i++) for (int k = 0; k < 2; k++) Lock(T(-8 + i * 7, 69), (i - 1) * .32 - swing * .02, (20 - i % 2 * 4 + (k == 0 ? 2 : 0)) * Math.Min(1, tall + .1), k == 0 ? 4.6 : 3.4, 0, k == 0 ? -4 : 4.4 - i * .4, 300 + i);   // 縄の房
+        if (shed < .5) Rope(-15, 75.5, 14, 70, 4, 3.2, 2.9); if (shed < .7) Rope(-17, 85, 16, 82, 5, 4.3, 3.8);
+        if (shed < .3) Strand(T(-23, 56), T(27, 44), -4, 1.3, 1.3, Cord, 2, true);
+        P fe = Elbow(sf, far, 3); if (shed < .5) Arm(sf, far, 2.2, 3); if (hold < .5 && shed < .5) Claw(far, fe, p.fx, 2.5);
         bool pike = spear && hold > .5 && p.dy > .8, reachBack = !front && p.by > 80;   // pike：両手で前へ構えた槍は、鐘と肩の藁の下を通る　reachBack：背へ回した手は鐘に隠れる
-        if (!raised) Arm(sh, hand, 2.7, 5);
+        if (!raised && shed < .5) Arm(sh, hand, 2.7, 5);
         if (pike) { Spear(hand, p.dy, p.fy); Fist(far, ca, sa, 2.6); Fist(hand, ca, sa, 3.2); }
         if (reachBack) { if (spear) Fist(hand, ca, sa, 2.6); else Claw(hand, Elbow(sh, hand, 5), .6, 2.4); }
         Mantle(); BellHead(p);
         if (raised) Arm(sh, hand, 2.7, 3, -20 * Clamp((p.by - 104) / 36));   // 上げた腕は鐘の手前。ひじを外へ張る
-        if (pike || reachBack) { Outline(); return; }
+        if (pike || (reachBack && shed < .5)) { Outline(); return; }
         if (spear && front) Spear(hand, p.dy, p.fy);
         if (hold >= .5) Fist(far, ca, sa, 2.6);
-        if (spear) Fist(hand, ca, sa, 3.2); else Claw(hand, Elbow(sh, hand, 5), .6, 2.9);
+        if (spear) Fist(hand, ca, sa, 3.2); else if (shed < .5) Claw(hand, Elbow(sh, hand, 5), .6, 2.9);
         Outline();
     }
 }

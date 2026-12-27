@@ -106,6 +106,7 @@ public partial class BossMovement : MonoBehaviour
     bool stage3, chained;   // ★ 2026-12-18 3 段目・続けての踏み込みの 2 回目
     public int Stage => stage3 ? 3 : phase2 ? 2 : 1;
     bool busy;          // コルーチン（踏み込み）が動かしている間
+    public bool Acting => busy;   // 大技・傷みの芝居の最中（続けての突きの、間の一瞬も）
     public bool InWindup { get; private set; }
     // ★ 2026-12-19 2 章の段階（BossMovementElf.cs）：2 段目で揺れ幅を変える・3 段目でスキルのクールタイムを縮めてすぐもう一度使う
     [HideInInspector] public float phase2SwayWidth = 0f;
@@ -194,6 +195,7 @@ public partial class BossMovement : MonoBehaviour
         if (SentinelPowerCheck()) return true;   // ★ 2026-12-23 からくりの番兵：動力炉が壊れたら止まる
         // ★ 2026-12-19 構え直しは、今の動き（跳ぶ・薙ぐ・消える）が終わってから（同時に動かすと busy が先に戻り、動きが重なる）
         if (busy) { }
+        else if (HoldWound) { }   // ★ 2026-12-26 門番：槍を投げる途中・すくみの間・屋根の下では、鐘を打つ芝居を待つ
         else if (!phase2 && phase2Hp > 0f && enemy.HPRatio <= phase2Hp) EnterPhase2();
         else if (phase2 && !stage3 && stage3Hp > 0f && enemy.HPRatio <= stage3Hp) { stage3 = true; EnterStage3Skills(); StartCoroutine(Phase2Act(true)); }
         else if (!stage3 && stage3SkillHpAt > 0f && enemy.HPRatio <= stage3SkillHpAt) stage3 = true;   // 3 段目はスキル（半魔の目覚め）が演じる。回復しても戻らない
@@ -243,6 +245,7 @@ public partial class BossMovement : MonoBehaviour
         return true;
     }
 
+    bool HoldWound { get { CodeFigureView b = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; return b != null && (Throwing || UnderRoof(b) || (enemy.Status != null && enemy.Status.Stunned)); } }
     static bool UnderRoof(CodeFigureView who) => StageScenery.Gate(who.Feet.y, out float foot, out _) && who.Feet.y >= foot;
     bool Throwing => visual != null && Mathf.Max(visual.GetHeldWindup(0), visual.GetHeldWeaponDraw(0)) > 0.01f;
 
@@ -253,17 +256,19 @@ public partial class BossMovement : MonoBehaviour
 
     // ★ 2026-12-26 コードで描く門番が読む：踏み込みの構え（0〜1）・走っている間は 2・していない間は 0、突いた時刻
     [System.NonSerialized] public float LungeK, ThrustAt = -10f, StoppedAt = -10f;   // StoppedAt：構えを止められた時刻
-    const float TollK = 0.27f, StuckSeconds = 0.6f, GlideSeconds = 0.6f, TollExtra = 0.7f;   // 門番：構えのこの割合で鐘を打つ・突いた槍が地面に刺さっている秒・構えと隙が延びた分（次の大技までの間隔から引く）
+    [System.NonSerialized] public float WindT, WindLen = 0.9f; [System.NonSerialized] public int Tolls;   // 門番：構えに入ってからの秒・構えの長さ・この構えで鐘を打つ数（鳴った数＝突いて来る数。続けての 2 回目は 0）
+    const float TollAt = (float)GatekeeperFigure.TollAt, TollGap = (float)GatekeeperFigure.TollGap, StuckSeconds = 0.6f, GlideSeconds = 0.6f, TollExtra = 0.7f;   // 門番：突いた槍が地面に刺さっている秒・構えと隙が延びた分（次の大技までの間隔から引く）
 
     IEnumerator Lunge()
     {
         busy = true;
         state = State.Lunge;
         lungeCount++;
-        CodeFigureView bell = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; bool tolled = false;   // ★ 2026-12-26 鐘を被った門番：鐘を打ってから来る
+        CodeFigureView bell = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; int tolled = 0;   // ★ 2026-12-26 鐘を被った門番：鐘を打ってから来る
         bool swords = pattern == Pattern.Swordsman && melee != null;
         bool iai = swords && iaiEvery > 0 && lungeCount % iaiEvery == 0;
         float windup = (iai ? iaiWindup : lungeWindup) * (chained ? 0.7f : 1f);   // 続けての 2 回目は少し短く
+        if (bell != null) { Tolls = chained ? 0 : stage3 ? 2 : 1; if (Tolls == 2) windup += TollGap; WindLen = windup; }
         float speedMul = iai ? iaiSpeedMul : lungeSpeedMul;
         float reach = swords ? Mathf.Max(0.8f, melee.attackRange * 0.9f) : lungeReach;
 
@@ -292,8 +297,9 @@ public partial class BossMovement : MonoBehaviour
                 state = State.Retreat; busy = false; yield break;
             }
             t += Time.deltaTime;
-            LungeK = Mathf.Clamp(t / windup, 0.01f, 1f);
-            if (bell != null && !tolled && LungeK >= TollK) { tolled = true; BellToll.Ring(bell, 0f); }
+            LungeK = Mathf.Clamp(t / windup, 0.01f, 1f); WindT = t;
+            if (bell != null && tolled < Tolls && t >= TollAt + tolled * TollGap) { tolled++; BellToll.Ring(bell, 0f); }
+            if (bell != null && Tolls == 0 && t < 0.3f && warnTo != null) { Vector3 back = transform.position - warnTo.position; back.z = 0f; transform.position = ClampToView(transform.position + back.normalized * (1.1f / 0.3f) * Mathf.Lerp(1.6f, 0.4f, t / 0.3f) * Time.deltaTime); }   // 続けての 2 回目：抜いた勢いで下がって、もう一度来る
             yield return null;
         }
         InWindup = false; LungeK = 2f; float straw = 0f, glide = 0f;
@@ -358,7 +364,7 @@ public partial class BossMovement : MonoBehaviour
         else yield return new WaitForSeconds(0.25f);
         if (ChainNext()) yield break;
 
-        lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f) - (bell != null ? TollExtra : 0f);
+        lungeTimer = lungeInterval * (phase2 ? phase2IntervalRate : 1f) - (bell != null ? TollExtra + (stage3 ? TollGap : 0f) : 0f);
         state = State.Retreat;
         busy = false;
     }
@@ -413,6 +419,7 @@ public partial class BossMovement : MonoBehaviour
         busy = true;
         CodeFigureView figure = pattern == Pattern.Skirmisher ? CodeFigureView.For(enemy) : null;
         if (figure != null) { yield return Regrip(figure); yield break; }
+        if (pattern == Pattern.GateGuard && CodeFigureView.For(enemy) != null) { yield return GateWound(CodeFigureView.For(enemy), strong ? 2 : 1); yield break; }
         Sound.Play(Sound.EnemySkill, 0.9f);
         if (strong) Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 1f, null, 0f);
         if (visual != null) visual.Flash(strong ? 0.5f : 0.35f);
@@ -459,6 +466,25 @@ public partial class BossMovement : MonoBehaviour
             aura.transform.localPosition = new Vector3(0f, 0.2f / Mathf.Max(0.0001f, transform.lossyScale.y), 0f);
         }
         busy = false;
+    }
+
+    // ★ 2026-12-26 鐘を被った門番の傷み（docs/CHAPTER1_REWORK.md §35）：自分の鐘を打つ（2/3 は 1 回、1/3 は 2 回）→ 最後の一打ちで、ひびが広がる・ふちが欠ける。光の輪・まとう光は出さない
+    IEnumerator GateWound(CodeFigureView g, int tolls)
+    {
+        const float First = (float)GatekeeperFigure.WoundAt; float last = First + (tolls - 1) * TollGap, end = last + 0.7f; int rung = 0;
+        for (float t = 0f; t < end && !Dead; t += Time.deltaTime)
+        {
+            g.grip = t; g.tolls = tolls;
+            if (rung < tolls && t >= First + rung * TollGap)
+            {
+                rung++; BellToll.Ring(g, rung == tolls ? 1f : 0.5f);
+                if (rung == tolls) { g.wear = tolls; g.awake = true; BellToll.Crack(g, tolls == 2); SlowMotion.Request(this, 0.4f); }
+            }
+            if (rung == tolls && t > last + 0.12f) SlowMotion.Release(this);
+            yield return null;
+        }
+        SlowMotion.Release(this);
+        g.grip = -1f; busy = false;
     }
 
     void LateUpdate()

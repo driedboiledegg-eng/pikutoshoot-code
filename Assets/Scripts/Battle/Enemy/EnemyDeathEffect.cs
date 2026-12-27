@@ -209,6 +209,15 @@ public class EnemyDeathEffect : MonoBehaviour
     // ★ 2026-12-25 コードで描く敵：最後の矢は CodeFigureView が描くので、こちらの光は出さない
     [System.NonSerialized] public bool drawnByCode;
 
+    // ★ 2026-12-26 コードで描く門番：槍にすがってから手を離すので、落ち始めを遅らせ、横へ倒す（場所は CodeFigureView.GateFall が合わせる）
+    public void DropLater(float seconds)
+    {
+        if (act != BossDeathAct.SpearDrop || actWeapon == null) return;
+        actWeapon.delay = seconds; actWeapon.velocity = new Vector3(actDir * 0.35f, 0f, 0f); actWeapon.spin = -actDir * 120f;
+        Sprite s = actWeapon.renderer != null ? actWeapon.renderer.sprite : null;
+        if (s != null) actWeapon.targetAngle = s.bounds.size.y >= s.bounds.size.x ? -actDir * 90f : actDir > 0f ? 0f : 180f;   // 倒れた側へ、穂先を向けたまま横たわる
+    }
+
     void OnDestroy()
     {
         foreach (Sprite sprite in createdSprites)

@@ -81,6 +81,15 @@ public class CodeShot : MonoBehaviour
     // ─── 門番の槍（絵は GatekeeperFigure の槍そのもの）───
     const int SpearTurns = 96;
     static readonly Dictionary<int, Sprite> spears = new Dictionary<int, Sprite>(); static GatekeeperFigure smith;
+    // 門番の手の槍の絵（まっすぐ上・まっすぐ右）。落ちて割れる時に細かく切れるように、まわりの余白を除く
+    static readonly Sprite[] helds = new Sprite[2];
+    public static Sprite HeldSpear(bool upright)
+    {
+        int k = upright ? 1 : 0; if (helds[k] != null) return helds[k];
+        const int L = 150, T = 26; int w = upright ? T : L, h = upright ? L : T;
+        helds[k] = Sprite.Create(SpearFrame(upright ? SpearTurns / 4 : 0).texture, new Rect((CodeFigure.W - w) / 2, (CodeFigure.H - h) / 2, w, h), new Vector2(0.5f, 0.5f), Ppu, 0, SpriteMeshType.FullRect); helds[k].hideFlags = HideFlags.HideAndDontSave;
+        return helds[k];
+    }
     static Sprite SpearFrame(int turn)
     {
         if (spears.TryGetValue(turn, out Sprite s) && s != null) return s;
