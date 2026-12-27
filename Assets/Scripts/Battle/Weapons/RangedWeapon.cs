@@ -547,6 +547,7 @@ public class RangedWeapon : WeaponBase
             proj.transform.localScale = new Vector3(weaponData.projectileSpriteScale, weaponData.projectileSpriteScale, 1f);
             // ★ 2026-11-13 当たり判定も絵に合わせる（ひな形の矢の 0.3×1 のままだと、石は見た目より長く、大きな玉は細く当たっていた）
             WeaponProjectile.FitColliderToSprite(proj, bulletLook);
+            CodeShot.AttachMine(proj, weaponData, bigShot);   // ★ 2026-12-27 コードで描く武器の弾
         }
 
             // ★ 遠距離攻撃音を再生する

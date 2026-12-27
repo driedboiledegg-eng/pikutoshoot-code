@@ -401,7 +401,7 @@ public class ShopManager : MonoBehaviour
             case ShopItemEntry.ShopItemType.Weapon:
                 if (entry.weaponData != null)
                     SkillBannerUI.ShowGain(entry.weaponData.weaponName,
-                        entry.weaponData.iconSprite,
+                        entry.weaponData.Picture,
                         (int)entry.weaponData.rarity, "武器");
                 break;
             case ShopItemEntry.ShopItemType.Accessory:

@@ -163,7 +163,7 @@ public class BuildPanelUI : MonoBehaviour
         foreach (string id in b.weapons)
         {
             InventoryItem i = inv.GetItemById(id);
-            if (i != null && i.weaponData != null) list.Add(i.weaponData.iconSprite != null ? i.weaponData.iconSprite : i.weaponData.weaponSprite);
+            if (i != null && i.weaponData != null) list.Add(i.weaponData.Picture);
         }
         foreach (string id in b.skills)
         {

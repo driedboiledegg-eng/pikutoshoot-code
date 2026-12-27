@@ -12,37 +12,38 @@ public static class FolkArms
     public struct Ink { public byte r, g, b, a; }
     public delegate Ink Paint(double d, double w, double ld, double lw);   // ld・lw：光の来る向き（武器の向きから見た）
 
+    public static double Detail = 1;   // ★ 2026-12-27 自機の武器は大きく描くので、木目・巻き・錆の細かさだけをドットに合わせる（形は同じ）
     static readonly Ink None = default;
-    static double Hash(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
+    public static double Hash(double x, double y) { double s = Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.Floor(s); }
     static double Mix(double a, double b, double t) => a + (b - a) * (t < 0 ? 0 : t > 1 ? 1 : t);
     static byte B(double v) => (byte)(v < 0 ? 0 : v > 255 ? 255 : v);
-    static Ink I(double r, double g, double b, double k = 1) => new Ink { r = B(r * k), g = B(g * k), b = B(b * k), a = 255 };
-    static double Tone(double l) => l > .6 ? 1.5 : l > .18 ? 1.2 : l > -.25 ? .96 : l > -.65 ? .72 : .52;
+    public static Ink I(double r, double g, double b, double k = 1) => new Ink { r = B(r * k), g = B(g * k), b = B(b * k), a = 255 };
+    public static double Tone(double l) => l > .6 ? 1.5 : l > .18 ? 1.2 : l > -.25 ? .96 : l > -.65 ? .72 : .52;
 
     // 丸い棒の木：縦の木目・節・明るい縁
-    static Ink Wood(double d, double w, double r, double lw, double seed, double R, double G, double B0)
+    public static Ink Wood(double d, double w, double r, double lw, double seed, double R, double G, double B0)
     {
-        double k = Tone(w / r * lw * 1.15), lane = Math.Floor(w + 8), at = d + Hash(lane, seed) * 9;
+        double k = Tone(w / r * lw * 1.15); d *= Detail; w *= Detail; double lane = Math.Floor(w + 8), at = d + Hash(lane, seed) * 9;
         double g = Hash(lane + seed, Math.Floor(at / 6)); if (g < .3) k *= .74; else if (g > .86) k *= 1.16;
         double cell = Math.Floor((d + seed) / 11), n = (cell + .25 + .5 * Hash(cell, seed + 3)) * 11 - seed, kn = (d - n) * (d - n) * .6 + (w - .3) * (w - .3);
         if (kn < .7) k *= .5; else if (kn < 2.4 && d > n) k *= 1.14;
         return I(R, G, B0, k);
     }
     // 巻いた布・縄：斜めの縞
-    static Ink Wrap(double d, double w, double r, double lw, double R, double G, double B0)
+    public static Ink Wrap(double d, double w, double r, double lw, double R, double G, double B0)
     {
-        double k = Tone(w / r * lw * 1.1), s = d + w * .55; s -= Math.Floor(s / 2.4) * 2.4;
+        double k = Tone(w / r * lw * 1.1), s = (d + w * .55) * (1 + (Detail - 1) * .45); s -= Math.Floor(s / 2.4) * 2.4;
         return I(R, G, B0, s < .8 ? k * .58 : k);
     }
     // 打った鉄：むら・錆（rust 0〜1）
     static Ink Iron(double d, double w, double lit, double rust, double seed)
     {
-        double k = Tone(lit), h = Hash(Math.Floor(d / 1.6) + seed, Math.Floor(w / 1.6)), f = Hash(Math.Floor(d) + seed, Math.Floor(w) + 9);
+        d *= Detail; w *= Detail; double k = Tone(lit), h = Hash(Math.Floor(d / 1.6) + seed, Math.Floor(w / 1.6)), f = Hash(Math.Floor(d) + seed, Math.Floor(w) + 9);
         if (h < .22) k *= .84; else if (h > .84) k *= 1.12;
         return f < rust ? I(136, 88, 58, k * .95) : I(122, 126, 128, k);
     }
     static readonly double[] EdgeColor = { 226, 226, 210 };
-    static Ink Honed(double along, double seed) => Hash(Math.Floor(along / 1.5), seed) < .24 ? I(EdgeColor[0], EdgeColor[1], EdgeColor[2], .74) : I(EdgeColor[0], EdgeColor[1], EdgeColor[2]);
+    static Ink Honed(double along, double seed) => Hash(Math.Floor(along * Detail / 1.5), seed) < .24 ? I(EdgeColor[0], EdgeColor[1], EdgeColor[2], .74) : I(EdgeColor[0], EdgeColor[1], EdgeColor[2]);
 
     // ─── 槍：骨の穂先（d −20〜44）───
     public static Ink Spear(double d, double w, double ld, double lw)
@@ -101,7 +102,7 @@ public static class FolkArms
         if (w > -3.6 && w < e && d > lo && d < hi)
         {
             if (Math.Abs(w - .1) < 1.7 && d > 16.6) return I(188, 152, 104, d > 17.6 ? 1.12 : .8);   // 柄の先と、打ち込んだくさび
-            if (w > e - 1.5) return Honed(d, 33);
+            if (w > e - 1.5 / Math.Sqrt(Detail)) return Honed(d, 33);
             if (w > e - 3.1) return Iron(d, w, .55, .03, 41);                                 // 研ぎ下ろした面
             double t = d - lo < 1.2 ? -ld * .9 : hi - d < 1.2 ? ld * .9 : w < -2.2 ? -lw * .9 : .05;
             return Iron(d, w, t, w < 3 ? .3 : .12, 41);

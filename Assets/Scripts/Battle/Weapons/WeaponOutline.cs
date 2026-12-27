@@ -81,6 +81,14 @@ public class WeaponOutline : MonoBehaviour
         return r;
     }
 
+    // ★ 2026-12-27 コードで描く武器（WeaponLook）は自分の縁と影を持つ
+    bool hidden;
+    public void Hide()
+    {
+        if (hidden || outlines == null) return; hidden = true;
+        foreach (SpriteRenderer o in outlines) o.forceRenderingOff = true; if (darkEdges != null) foreach (SpriteRenderer o in darkEdges) o.forceRenderingOff = true; shadow.forceRenderingOff = true;
+    }
+
     void LateUpdate()
     {
         if (body == null) return;

@@ -384,7 +384,7 @@ public class StageDetailView : MonoBehaviour
         {
             WeaponData d = w;
             bool known = EncyclopediaDatabase.IsKnown(EncyclopediaDatabase.GetWeapon(d));
-            list.Add((ItemTips.IsOwned(d), known, d.iconSprite, d.weaponName, (int)d.rarity, "sword", () => ItemTips.Weapon(d, known), d));
+            list.Add((ItemTips.IsOwned(d), known, d.Picture, d.weaponName, (int)d.rarity, "sword", () => ItemTips.Weapon(d, known), d));
         }
         foreach (SkillData s in skills)
         {

@@ -27,7 +27,7 @@ public class StealResult
     {
         get
         {
-            if (weapon != null) return weapon.iconSprite != null ? weapon.iconSprite : weapon.weaponSprite;
+            if (weapon != null) return weapon.Picture;
             if (accessory != null) return accessory.iconSprite;
             return skill != null ? skill.iconSprite : null;
         }

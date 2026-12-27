@@ -89,7 +89,7 @@ public class ResultManager : MonoBehaviour
         // ★ 落ちた瞬間に「手に入れた！」を出す
         if (showBanner)
             SkillBannerUI.ShowGain(item.weaponName,
-                item.iconSprite != null ? item.iconSprite : item.weaponSprite,
+                item.Picture,
                 (int)item.rarity, "武器");
     }
 
@@ -621,7 +621,7 @@ public class ResultManager : MonoBehaviour
         {
             if (cardUI != null) cardUI.Setup(w);
             AddTip(card, () => ItemTips.Weapon(w, true, false));
-            AddEquipTap(card, w.iconSprite != null ? w.iconSprite : w.weaponSprite, w.weaponName, w);
+            AddEquipTap(card, w.Picture, w.weaponName, w);
         }
         else if (item is SkillData sk)
         {
@@ -728,7 +728,7 @@ public class ResultManager : MonoBehaviour
                 cardUI.Setup(item);
             WeaponData w = item;
             AddTip(card, () => ItemTips.Weapon(w, true, false));   // ★ 2026-11-01 長押しで中身
-            AddEquipTap(card, w.iconSprite != null ? w.iconSprite : w.weaponSprite, w.weaponName, w);
+            AddEquipTap(card, w.Picture, w.weaponName, w);
 
             dropCardList.Add(card);
         }

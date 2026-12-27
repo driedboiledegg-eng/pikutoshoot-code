@@ -180,7 +180,7 @@ public static class DefeatRecord
             : shown.moveType == WeaponMoveType.Melee ? "近接" : "遠距離";
         return new Ability
         {
-            icon = shown.iconSprite != null ? shown.iconSprite : shown.weaponSprite,
+            icon = shown.Picture,
             name = shown.weaponName, sub = sub, weapon = shown,
         };
     }

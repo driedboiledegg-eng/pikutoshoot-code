@@ -21,7 +21,7 @@ public class DropItemCardUI : MonoBehaviour
 
         ItemCardView.Attach(gameObject).Set(new ItemCardView.Info
         {
-            icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
+            icon = data.Picture,
             name = data.weaponName,
             subLabel = "武器",
             rarity = (int)data.rarity,

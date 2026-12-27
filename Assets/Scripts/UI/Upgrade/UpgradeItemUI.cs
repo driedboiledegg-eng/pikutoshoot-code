@@ -55,7 +55,7 @@ public class UpgradeItemUI : MonoBehaviour
         //   色の球ではなく、文字つきのバッジで属性と攻防を表示する
         ItemCardView.Attach(gameObject, ItemCardView.Layout.Quick).Set(new ItemCardView.Info
         {
-            icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
+            icon = data.Picture,
             name = data.weaponName,
             levelLabel = $"Lv {item.level}",
             rarity = (int)data.rarity,

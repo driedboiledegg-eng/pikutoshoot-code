@@ -93,7 +93,7 @@ public class SlingSpin : MonoBehaviour
 
     void ShowTrail(float strength)
     {
-        if (sr.forceRenderingOff) strength = 0f;   // ★ 2026-12-26 紐を体の絵の方で描いている敵（羊飼い）：軌跡も体の絵が描く
+        if (sr.forceRenderingOff && GetComponent<WeaponLook>() == null) strength = 0f;   // ★ 2026-12-26 紐を体の絵の方で描いている敵（羊飼い）：軌跡も体の絵が描く
         if (trail == null)
         {
             if (strength <= 0.05f) return;

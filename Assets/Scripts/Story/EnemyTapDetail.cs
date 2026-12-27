@@ -365,7 +365,7 @@ public class EnemyTapDetail : MonoBehaviour
     static (Sprite, string, EnemySkillSlot, float) WeaponEntry(WeaponData enemyWeapon)
     {
         WeaponData shown = enemyWeapon.stealResult != null ? enemyWeapon.stealResult : enemyWeapon;
-        Sprite icon = shown.iconSprite != null ? shown.iconSprite : shown.weaponSprite;
+        Sprite icon = shown.Picture;
         float cycle = enemyWeapon.firingDuration + enemyWeapon.postFireDuration + enemyWeapon.chargingDuration;
         return (icon, shown.weaponName, null, cycle);
     }

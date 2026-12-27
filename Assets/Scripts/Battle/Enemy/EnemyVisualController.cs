@@ -902,6 +902,7 @@ public class EnemyVisualController : MonoBehaviour
             Vector2 scale = s.weapon.weaponScale == Vector2.zero ? Vector2.one : s.weapon.weaponScale;
             float k = settings.heldWeaponScale * HeldExtra(s.weapon);
             obj.transform.localScale = new Vector3(scale.x * k, scale.y * k, 1f);
+            Sprite drawnLook = WeaponLook.Picture(s.weapon); if (drawnLook != null) { sr.sprite = drawnLook; obj.transform.localScale = Vector3.one * (k / WeaponBase.SizeMultiplier); }   // ★ 2026-12-27 コードで描く武器
             RenderLayers.Set(sr, RenderLayers.Get(mainBody));
             sr.sortingOrder = mainBody.sortingOrder + 2;
             return sr;

@@ -46,10 +46,10 @@ public class StageSetPieces : MonoBehaviour
         foreach (StageWeaponPickup w in stage.weaponPickups)
         {
             if (w.weapon == null) continue;
-            Sprite icon = w.weapon.weaponSprite != null ? w.weapon.weaponSprite : w.weapon.iconSprite;
+            Sprite drawn = WeaponLook.Picture(w.weapon), icon = drawn != null ? drawn : w.weapon.weaponSprite != null ? w.weapon.weaponSprite : w.weapon.iconSprite;   // ★ 2026-12-27 コードで描く武器
             if (icon == null) continue;
             SpriteRenderer sr = pieces.Place(w.weapon.weaponName, icon, origin + (Vector3)w.position, 1f);
-            sr.transform.localScale = new Vector3(w.weapon.weaponScale.x, w.weapon.weaponScale.y, 1f);
+            sr.transform.localScale = drawn != null ? Vector3.one / WeaponBase.SizeMultiplier : new Vector3(w.weapon.weaponScale.x, w.weapon.weaponScale.y, 1f);
             RenderLayers.Set(sr, ObjectLayer);
             sr.sortingOrder = 1;
             sr.gameObject.AddComponent<WeaponPickup>().Init(w.weapon, sr);

@@ -130,6 +130,9 @@ public WeaponRarity rarity = WeaponRarity.C;
     [Tooltip("武器のアイコン（UI用）")]
     public Sprite iconSprite;
 
+    // ★ 2026-12-27 一覧・装備・結果に出す絵。コードで描く武器（WeaponArt）は、戦闘と同じ絵を書き出した物
+    public Sprite Picture { get { Sprite s = WeaponLook.Picture(this); return s != null ? s : iconSprite != null ? iconSprite : weaponSprite; } }
+
     [Tooltip("武器のサイズ")]
     public Vector2 weaponScale = new Vector2(0.4f, 0.4f);
 

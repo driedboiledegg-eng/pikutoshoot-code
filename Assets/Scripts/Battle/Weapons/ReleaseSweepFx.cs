@@ -90,10 +90,11 @@ public class ReleaseSweepFx : MonoBehaviour
             g = ghosts[nextGhost] = new GameObject("SweepGhost").AddComponent<SpriteRenderer>();
             g.sharedMaterial = ghostMaterial;
         }
-        g.sprite = weaponSr.sprite; g.flipX = weaponSr.flipX; g.flipY = weaponSr.flipY;
+        Sprite drawn = weapon != null && weaponSr.forceRenderingOff ? WeaponLook.Picture(weapon.weaponData) : null;   // ★ 2026-12-27 コードで描く武器の残像
+        g.sprite = drawn != null ? drawn : weaponSr.sprite; g.flipX = weaponSr.flipX; g.flipY = weaponSr.flipY;
         g.sortingLayerID = weaponSr.sortingLayerID; g.sortingOrder = weaponSr.sortingOrder - 1;
         g.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, angle));
-        g.transform.localScale = weaponSr.transform.lossyScale;
+        g.transform.localScale = drawn != null ? Vector3.one : weaponSr.transform.lossyScale;
         ghostLeft[nextGhost] = 0.9f + 0.1f * fresh;
         g.color = SkillFx.A(tint, GhostAlpha * ghostLeft[nextGhost]);
         g.gameObject.SetActive(true);

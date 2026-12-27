@@ -215,7 +215,7 @@ public class WeaponPickup : MonoBehaviour
         transform.SetParent(null, true);   // 地面から離して飛ばす
         StolenLoot.FromRenderer(itemRenderer, (int)data.rarity, () =>
         {
-            if (!Chapter0.IsPlaying) SkillBannerUI.ShowPickup(data.weaponName, data.iconSprite != null ? data.iconSprite : data.weaponSprite,
+            if (!Chapter0.IsPlaying) SkillBannerUI.ShowPickup(data.weaponName, data.Picture,
                                      (int)data.rarity, "武器", isNew);
             if (!Chapter0.IsPlaying) StoryUI.Log("武器を入手");   // 0 章は「木の枝を取得」の札だけ
             Sound.Play(Sound.Pickup, 1f, AudioManager.Instance != null ? AudioManager.Instance.skillSE : null);

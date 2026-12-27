@@ -743,7 +743,7 @@ public class UpgradeWorkbench : MonoBehaviour
             WeaponData d = w.weaponData;
             return new ItemCardView.Info
             {
-                icon = d.iconSprite != null ? d.iconSprite : d.weaponSprite,
+                icon = d.Picture,
                 name = d.weaponName,
                 levelLabel = $"Lv {Mathf.Min(level, 5)}",
                 rarity = (int)d.rarity,

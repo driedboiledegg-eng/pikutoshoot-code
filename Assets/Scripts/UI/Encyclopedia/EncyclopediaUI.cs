@@ -1722,7 +1722,7 @@ public class EncyclopediaUI : MonoBehaviour
     // 表示用の文字・色
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     static Sprite WeaponIcon(WeaponData w)
-        => w.iconSprite != null ? w.iconSprite : w.weaponSprite;
+        => w.Picture;
 
     static string RarityLabel(int r)
         => r >= 0 && r < RarityLabels.Length ? RarityLabels[r] : "-";

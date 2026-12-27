@@ -164,7 +164,7 @@ public class WeaponDetailPanelUI : MonoBehaviour
 
         // 並べる順（上から）：絵と Lv → 数字 4 つ → 刻印 → 軌道 → 狙う敵 →「くわしく」
         int rarity = Mathf.Clamp((int)data.rarity, 0, 4);
-        DetailHero.Build(contentRoot, data.weaponSprite != null ? data.weaponSprite : data.iconSprite,
+        DetailHero.Build(contentRoot, data.Picture,
             RarityLabel(rarity), RarityColor(rarity), lv, MaxLevel, DetailHero.WeaponMarks(data),
             StoryText.ItemText(data.description), currentItem.isEquipped, true);
         if (compareFromLevel > 0)

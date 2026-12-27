@@ -523,8 +523,7 @@ public class HomeExpeditionView : MonoBehaviour
         if (inv != null)
             foreach (InventoryItem item in inv.GetEquippedWeapons())
                 if (item.weaponData != null)
-                    weaponIcons.Add(item.weaponData.iconSprite != null
-                        ? item.weaponData.iconSprite : item.weaponData.weaponSprite);
+                    weaponIcons.Add(item.weaponData.Picture);
 
         SetRow(weaponSlots, weaponIcons, weaponMax);
         if (weaponLabel != null)

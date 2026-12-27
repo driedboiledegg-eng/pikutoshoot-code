@@ -143,7 +143,7 @@ public static class ResultParts
         Dictionary<Object, float> pity = StageInfo.PityBonuses(stage);
         float P(Object o) => pity.TryGetValue(o, out float v) ? v : 0f;
         var cells = new List<(Sprite icon, bool circle, bool owned, float pity)>();
-        foreach (WeaponData w in weapons) cells.Add((w.iconSprite != null ? w.iconSprite : w.weaponSprite, false, ItemTips.IsOwned(w), P(w)));
+        foreach (WeaponData w in weapons) cells.Add((w.Picture, false, ItemTips.IsOwned(w), P(w)));
         foreach (SkillData s in skills) cells.Add((s.iconSprite, true, ItemTips.IsOwned(s), P(s)));
         foreach (AccessoryData a in accessories) cells.Add((a.iconSprite, false, ItemTips.IsOwned(a), P(a)));
         int n = Mathf.Min(max, cells.Count);
@@ -543,7 +543,7 @@ public static class ResultParts
         Image panel = UITheme.NewPanel(root, UITheme.PanelSunken, "Recommend", true);
         Band(panel.rectTransform, Side, Side, top, H);
 
-        Sprite icon = weapon != null ? (weapon.iconSprite != null ? weapon.iconSprite : weapon.weaponSprite) : skill.iconSprite;
+        Sprite icon = weapon != null ? (weapon.Picture) : skill.iconSprite;
         Image cell = IconCell(panel.rectTransform, icon, skill != null, true);
         RectTransform cr = cell.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(0f, 0.5f);

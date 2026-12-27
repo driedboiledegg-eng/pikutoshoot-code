@@ -382,12 +382,13 @@ public abstract class WeaponBase : MonoBehaviour
         baseLocalScale = transform.localScale;
 
         // ★ 属性に応じた色のもやもやパーティクルを付ける
-        AttachElementParticle();
+        if (!WeaponLook.On || weaponData == null || WeaponArt.For(weaponData.name) == WeaponArt.Kind.None) AttachElementParticle();   // ★ 2026-12-27 コードで描く武器には、光る丸い粒を付けない
 
         // ★ 茶色い地面の上でも見分けやすいよう、白っぽい縁取りと足元の暗いかげを付ける
         if (GetComponent<WeaponOutline>() == null)
             gameObject.AddComponent<WeaponOutline>();
-        if (weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
+        bool drawn = WeaponLook.Attach(this);   // ★ 2026-12-27 敵と同じドットで描く武器（弦も自分で描く）
+        if (!drawn && weaponData != null && weaponData.bowString && GetComponentInChildren<BowString>() == null)
             BowString.Attach(GetComponent<SpriteRenderer>(), () => RangedWind, BowString.ColorFor(weaponData), BowString.EndsFor(weaponData)).arrow = () => weaponData != null && (chargePose > 0f || (weaponData.motionStyle == WeaponMotionStyle.HunterBow && RangedWind > 0.15f)) ? weaponData.projectileSprite : null;   // ★ 2026-12-08 弦をコードで描く
 
         // ★ 長押しを離した時に当たる所を見せる（プレイヤーに1つ）
@@ -499,6 +500,7 @@ public abstract class WeaponBase : MonoBehaviour
     protected float facingAngle;
     protected bool facingInitialized;
     float lastReleaseTime = -10f;
+    public float SinceShot => Time.time - lastReleaseTime;   // ★ 2026-12-27 投石紐・投石器の受けが空になる（WeaponLook）
 
     protected Vector3 BaseLocalScale => baseLocalScale;
 

@@ -145,7 +145,7 @@ public static class Synthesis
     public static (string name, int level, Sprite icon, int rarity) Describe(object o)
     {
         if (o is InventoryItem w && w.weaponData != null)
-            return (w.weaponData.weaponName, w.level, w.weaponData.iconSprite != null ? w.weaponData.iconSprite : w.weaponData.weaponSprite, (int)w.weaponData.rarity);
+            return (w.weaponData.weaponName, w.level, w.weaponData.Picture, (int)w.weaponData.rarity);
         if (o is SkillInventoryItem s && s.skillData != null)
             return (s.skillData.skillName, s.level, s.skillData.iconSprite, s.skillData.rarity);
         if (o is AccessoryInventoryItem a && a.accessoryData != null)

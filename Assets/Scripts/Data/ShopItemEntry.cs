@@ -97,7 +97,7 @@ public class ShopItemEntry
         {
             case ShopItemType.Weapon:
                 return weaponData != null
-                    ? weaponData.iconSprite : null;
+                    ? weaponData.Picture : null;
             case ShopItemType.Accessory:
                 return accessoryData != null
                     ? accessoryData.iconSprite : null;

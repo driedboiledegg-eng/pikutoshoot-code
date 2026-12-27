@@ -47,7 +47,7 @@ public class EquipItemUI : MonoBehaviour
         // ★ カードの見た目は強化画面と共通の部品（ItemCardView）に任せる
         ItemCardView.Attach(gameObject).Set(new ItemCardView.Info
         {
-            icon = data.iconSprite != null ? data.iconSprite : data.weaponSprite,
+            icon = data.Picture,
             name = data.weaponName,
             levelLabel = $"Lv {item.level}",
             rarity = (int)data.rarity,
