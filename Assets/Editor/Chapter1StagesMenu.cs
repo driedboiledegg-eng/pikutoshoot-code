@@ -161,9 +161,9 @@ public static class Chapter1StagesMenu
         {
             Stage(1, "砂浜", "打ち上げられた砂浜。見回りの兵がうろついている。", gBeach, oBeach, new Vector2(0.13f, 0.17f), 1.4f, 1.3f, st =>
             {
-                Plan(st, "波打ち際", 3.9f, 0.45f, "民3 農1 +民2");
+                Plan(st, "波打ち際", 3.9f, 0.45f, "民3 漁1 +民2");
                 Plan(st, "見回り", 3.2f, 0.45f, "民3 槍2| 弓1");
-                Plan(st, "弓の見回り", 3.8f, 0.5f, "槍1 +弓1 民3 農1 +民2");
+                Plan(st, "弓の見回り", 3.8f, 0.5f, "槍1 +弓1 民3 漁1 +民2");
             }, st =>
             {
                 Piece(st, $"{beach}/beach_boat_00.png", 2.9f, 1.2f);
@@ -174,13 +174,13 @@ public static class Chapter1StagesMenu
             {
                 Plan(st, "下草の中", 4.2f, 0.45f, "兎3 狐1 兎3 +狐1");
                 Plan(st, "獣道", 3.4f, 0.5f, "猪1 鴉2 +狐1 鴉2 +猪1 狐1");
-                Plan(st, "巣穴", 3.9f, 0.5f, "兎3 +兎1 猪1 +鴉2 弓1 猪1 +鴉2");
+                Plan(st, "巣穴", 3.9f, 0.5f, "兎3 +兎1 猪1 +鴉2 狩1 猪1 +鴉2");
             }),
             Stage(3, "けもの道", "獣が踏み固めた細い道。", gWild, oWild, new Vector2(0.36f, 0.42f), 1.85f, 1.46f, st =>
             {
                 Plan(st, "いばら", 4.5f, 0.45f, "鴉3 +狐1 兎3 +兎1 鴉3 +狐1");
                 Plan(st, "倒木", 2.6f, 0.5f, "木1 狐1 猪1 狐1 +猪1 猪1");
-                Plan(st, "群れ", 4.2f, 0.5f, "兎3 +兎1 狼1 +鴉2 弓1 +猪1 猪1 +鴉2");
+                Plan(st, "群れ", 4.2f, 0.5f, "兎3 +兎1 狼1 +鴉2 狩1 +猪1 猪1 +鴉2");
             }),
             Stage(4, "村の大門", "森を抜けると、丸太の柵と大きな門。門番が守っている。", gGate, oGate, new Vector2(0.50f, 0.63f), 2.1f, 1.55f, st =>
             {
@@ -269,7 +269,7 @@ public static class Chapter1StagesMenu
             Stage(10, "深い森", "日の光が届かない森。大きな獣が棲む。", gDeep, oDeep, new Vector2(0.78f, 0.50f), 4.3f, 2.15f, st =>
             {
                 Plan(st, "苔の道", 4.5f, 0.45f, "鴉2 +狐1 猪2 鴉2 +狐1 狼1");
-                Plan(st, "大きな根", 3.4f, 0.5f, "兎2 弓1 兎2 狼3");
+                Plan(st, "大きな根", 3.4f, 0.5f, "兎2 狩1 兎2 狼3");
                 Plan(st, "獣の骨", 4.5f, 0.5f, "熊1 +鴉2 猪2 +狼1 熊1 +鴉2");
             }),
             Stage(11, "森の奥深く", "獣の声が近い。", gDeep, oDeep, new Vector2(0.76f, 0.34f), 4.7f, 2.25f, st =>
@@ -448,7 +448,7 @@ public static class Chapter1StagesMenu
     static readonly Dictionary<char, string> PlanNames = new Dictionary<char, string>
     {
         ['民'] = "名もなき民", ['槍'] = "見回り兵_槍", ['弓'] = "見回り兵_弓", ['盾'] = "盾兵", ['見'] = "見張り番", ['羊'] = "羊飼い", ['娘'] = "草刈りの娘", ['農'] = "農民",
-        ['木'] = "木こり", ['聖'] = "聖職者", ['兎'] = "野うさぎ", ['狐'] = "狐", ['猪'] = "猪", ['鴉'] = "鴉", ['狼'] = "狼", ['熊'] = "熊",
+        ['木'] = "木こり", ['聖'] = "聖職者", ['兎'] = "野うさぎ", ['狐'] = "狐", ['猪'] = "猪", ['鴉'] = "鴉", ['狼'] = "狼", ['熊'] = "熊", ['狩'] = "狩人", ['漁'] = "漁師",
     };
     static WaveData Plan(StageData stage, string name, float interval, float scroll, string plan)
     {

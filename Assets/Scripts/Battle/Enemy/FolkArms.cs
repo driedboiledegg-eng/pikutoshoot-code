@@ -110,6 +110,22 @@ public static class FolkArms
         if (d <= -8 || d > 13 || Math.Abs(m) >= 2.2) return None;
         return d < -3.5 ? Wrap(d, m, 2.2, lw, 176, 74, 54) : Wood(d, m, 2.2, lw, 23, 148, 112, 74);
     }
+    // ─── 銛：長い木の柄（d −26〜18）と、かえしの付いた鉄の先。首に赤い布 ───
+    public static Ink Harpoon(double d, double w, double ld, double lw)
+    {
+        double a = Math.Abs(w);
+        if (d > 18 && d < 31.5)
+        {
+            double hw = d < 25 ? 1.3 : 3.6 * (31.5 - d) / 6.5; if (d >= 23.4 && d < 25) hw = 3.6;
+            double barb = w > 0 ? 20.6 : 22.4, k = (a - 1) / 4.4; if (k > 0 && k < 1 && d > barb + (1 - k) * 3.4 - .2 && d < barb + (1 - k) * 3.4 + 2.2) return w * lw > 0 ? Honed(d, 43) : Iron(d, w, -.2, .16, 43);   // 後ろへ開いたかえし
+            if (a >= hw) return None;
+            return d > 25 && a > hw - 1.1 ? Honed(d, 47) : Iron(d, w, w * lw > 0 ? .7 : -.4, .12, 43);
+        }
+        if (d > 13.5 && d <= 18.6 && a < 2.7) return Wrap(d, w, 2.7, lw, 176, 74, 54);
+        if (d < -22 && d > -26.5) { double q = Math.Sqrt((d + 24.4) * (d + 24.4) + w * w); return q < 2.5 && q > .9 ? Iron(d, w, w * lw, .3, 45) : None; }   // 綱を通す輪
+        double m = w - .4 * Math.Sin(d * .3); if (d <= -22.5 || d > 14 || Math.Abs(m) >= 2) return None;
+        return d > -4 && d < 3 ? Wrap(d, m, 2, lw, 158, 132, 92) : Wood(d, m, 2, lw, 51, 140, 116, 86);
+    }
     // ─── 投石器の杖：先が二また（d −20〜41）。受けと石は別に描く ───
     public static Ink Crook(double d, double w, double ld, double lw)
     {

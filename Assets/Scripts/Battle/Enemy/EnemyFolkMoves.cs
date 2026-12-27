@@ -11,7 +11,7 @@ using UnityEngine;
 public partial class EnemyController
 {
     public bool IsFolk => moveStyle >= EnemyMoveStyle.File;
-    float FolkStop => closing ? CloseStop : moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, EnemyMoveStyle.Tend => 0.85f, _ => 4.5f };
+    float FolkStop => closing ? CloseStop : moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, EnemyMoveStyle.Snipe => 4.8f, EnemyMoveStyle.Harpoon => 3.3f, EnemyMoveStyle.Guard => 1.15f, EnemyMoveStyle.Lookout => 3f, EnemyMoveStyle.Tend => 0.85f, _ => 4.5f };
 
     // 見た目（CodeFigureView が読む）
     public float FolkLow { get; private set; }       // 沈んでいる深さ（0〜1。草刈りの娘）
@@ -62,7 +62,7 @@ public partial class EnemyController
         return best;
     }
     // 持ち場へ歩く先。上から来る時だけ（横や下にいる時は、まっすぐ自機へ）
-    Vector2 FarGoal(Vector2 p) => transform.position.y > p.y + 1f ? p + (Vector2)(Quaternion.Euler(0f, 0f, farPost) * Vector2.up) * (FolkStop - 0.1f) : p;
+    Vector2 FarGoal(Vector2 p) => transform.position.y > p.y + 1f ? p + (Vector2)(Quaternion.Euler(0f, 0f, moveStyle == EnemyMoveStyle.Snipe ? farPost * 0.7f : farPost) * Vector2.up) * (FolkStop - 0.1f) : p;
 
     // 攻撃を始めてよいか（EnemyMeleeWeapon が聞く）
     public bool FolkMayStrike()
@@ -137,6 +137,7 @@ public partial class EnemyController
             case EnemyMoveStyle.Guard: MoveGuard(p, r); break;
             case EnemyMoveStyle.Tend: MoveTend(p, r); break;
             case EnemyMoveStyle.Lookout: MoveLookout(p, r); break;
+            case EnemyMoveStyle.Snipe: case EnemyMoveStyle.Harpoon: MovePost(p, r); break;
             default: MoveHuddle(p, r); break;
         }
         return true;
@@ -296,7 +297,7 @@ public partial class EnemyController
     }
     public void FolkShot() => folkShots++;
 
-    void GunSetup() { if (folkGun != null) return; folkGun = GetComponentInChildren<EnemyWeapon>(); if (folkGun != null) folkGun.cooldownScale = moveStyle == EnemyMoveStyle.Sentry ? 0.45f : moveStyle == EnemyMoveStyle.Hewer ? 1.08f : IsLookout ? 1.25f : 1f; }
+    void GunSetup() { if (folkGun != null) return; folkGun = GetComponentInChildren<EnemyWeapon>(); if (folkGun != null) folkGun.cooldownScale = moveStyle == EnemyMoveStyle.Sentry ? 0.45f : moveStyle == EnemyMoveStyle.Hewer ? 1.08f : moveStyle == EnemyMoveStyle.Snipe ? 3f : moveStyle == EnemyMoveStyle.Harpoon ? 1.05f : IsLookout ? 1.25f : 1f; }
 
     // 0＝近づく 1＝立って撃つ 2＝横へ移る
     void MoveSentry(Vector2 p, float r)
@@ -337,6 +338,17 @@ public partial class EnemyController
             float q = Vector2.Distance(e.transform.position, transform.position); if (q < d) { d = q; best = e; }
         }
         return best;
+    }
+
+    // ★ 2026-12-27 狩人・漁師：持ち場まで来たら、そこから動かない。漁師は、投げた銛を綱でたぐり戻すまで次を投げられない
+    const float HaulTime = 1.5f;
+    void MovePost(Vector2 p, float r)
+    {
+        GunSetup(); bool harpoon = moveStyle == EnemyMoveStyle.Harpoon;
+        if (FolkReload >= 0f) { FolkReload += Time.deltaTime / HaulTime; if (FolkReload < 1f) return; FolkReload = -1f; folkTimer = 0.3f; }
+        if (folkShots > 0) { folkShots = 0; if (harpoon) { FolkReload = 0f; return; } folkTimer = 0.6f; }
+        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(FarGoal(p), CurrentSpeed * StepPace(harpoon ? 0.7f : 0.3f) * 1.1f, 0f); return; }
+        if (folkState == 0) { folkState = 1; folkTimer = harpoon ? 0.35f : 0.7f; }   // 着いてすぐは撃たない（狩人は伏せて、茂みになってから）
     }
 
     void MoveHewer(Vector2 p, float r)

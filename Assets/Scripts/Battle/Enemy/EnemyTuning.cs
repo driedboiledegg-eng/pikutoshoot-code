@@ -76,6 +76,8 @@ public static class EnemyTuning
             case "見回り兵_弓": return EnemyMoveStyle.Sentry;
             case "木こり": return EnemyMoveStyle.Hewer;
             case "羊飼い": return EnemyMoveStyle.Whirler;
+            case "狩人": return EnemyMoveStyle.Snipe;
+            case "漁師": return EnemyMoveStyle.Harpoon;
             case "見張り番": return EnemyMoveStyle.Lookout;
             case "盾兵": return EnemyMoveStyle.Guard;
             case "聖職者": return EnemyMoveStyle.Tend;   // ルチア（聖職者_礼拝堂）は別
@@ -93,7 +95,7 @@ public static class EnemyTuning
                 return EnemyMoveStyle.Pack;
             case "エルフの剣士": case "鹿": case "エルフの槍衛士":
                 return EnemyMoveStyle.Leap;
-            case "狩人": case "漁師": case "エルフの魔弓手": case "ドワーフの石弓兵":
+            case "エルフの魔弓手": case "ドワーフの石弓兵":
                 return EnemyMoveStyle.Strafe;
             case "エルフの見習い術士": case "エルフの魔導士": case "ドワーフの発破師":
                 return EnemyMoveStyle.HitAndRun;
