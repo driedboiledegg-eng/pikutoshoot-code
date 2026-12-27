@@ -35,12 +35,12 @@ public class CodeShot : MonoBehaviour
         CodeShot shot = proj.AddComponent<CodeShot>(); shot.great = great && gate; shot.Setup(k, main); if (k == Kind.Harpoon) HarpoonLine.Begin(shot, owner); return true;
     }
     // ★ 2026-12-27 自機の武器の弾（docs/PLAYER_LOOK_PLAN.md）。形は敵の弾と同じ。赤い所は使わない（赤は敵の攻撃の色）
-    bool mine;
+    bool mine, rough;   // rough：粗末な弓の矢
     public static bool AttachMine(GameObject proj, WeaponData data, bool big = false)
     {
-        if (!WeaponLook.On || proj == null || data == null) return false; WeaponArt.Kind w = WeaponArt.For(data.name); if (w == WeaponArt.Kind.None || w == WeaponArt.Kind.Hoe || w == WeaponArt.Kind.Sickle || w == WeaponArt.Kind.WoodenSword) return false;
+        if (!WeaponLook.On || proj == null || data == null) return false; WeaponArt.Kind w = WeaponArt.For(data.name); if (WeaponArt.NoShot(w)) return false;
         SpriteRenderer main = proj.GetComponentInChildren<SpriteRenderer>(); if (main == null) return false;
-        CodeShot s = proj.AddComponent<CodeShot>(); s.mine = true; s.great = big && w == WeaponArt.Kind.TideSpear; s.Setup(w == WeaponArt.Kind.HuntingBow ? Kind.Arrow : w == WeaponArt.Kind.HandAxe ? Kind.Axe : w == WeaponArt.Kind.TideSpear ? Kind.Spear : w == WeaponArt.Kind.Harpoon ? Kind.Harpoon : w == WeaponArt.Kind.BeastBook ? Kind.Leaf : Kind.Stone, main); return true;
+        CodeShot s = proj.AddComponent<CodeShot>(); s.mine = true; s.rough = w == WeaponArt.Kind.CrudeBow; s.great = big && w == WeaponArt.Kind.TideSpear; s.Setup(WeaponArt.IsBow(w) ? Kind.Arrow : w == WeaponArt.Kind.HandAxe ? Kind.Axe : w == WeaponArt.Kind.TideSpear ? Kind.Spear : w == WeaponArt.Kind.Harpoon ? Kind.Harpoon : w == WeaponArt.Kind.BeastBook ? Kind.Leaf : Kind.Stone, main); return true;
     }
     // 投石紐：溜まった石ほど、少し大きい（0〜1）
     public bool Slows => kind != Kind.Spear;   // 門番の槍は大きくて目で追えるので、武器の速さのまま
@@ -75,7 +75,7 @@ public class CodeShot : MonoBehaviour
         else if (kind == Kind.Arrow || kind == Kind.Spear || kind == Kind.Harpoon) { Vector2 v = wp != null && !moved ? wp.Heading : (Vector2)d; if (v.sqrMagnitude > 1e-6f) angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg; if (d.sqrMagnitude > 1e-6f) moved = true; }
         else { if (Mathf.Abs(d.x) > 0.001f) spinDir = d.x > 0f ? -1f : 1f; angle += spinDir * (kind == Kind.Axe ? 780f : kind == Kind.Leaf ? 520f : 260f) * Time.deltaTime; }
         if (kind == Kind.Stone) size = grow + (arc != null ? arc.Lift01 * 0.9f : 0f);
-        sr.sprite = mine && kind == Kind.Spear ? Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, great ? 1 : 0, true) : kind == Kind.Spear ? SpearFrame(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * SpearTurns) % SpearTurns, great) : Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, kind == Kind.Stone ? Mathf.Clamp(Mathf.RoundToInt(size * 2f), 0, 4) : 0, mine);
+        sr.sprite = rough ? Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, 1, true) : mine && kind == Kind.Spear ? Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, great ? 1 : 0, true) : kind == Kind.Spear ? SpearFrame(Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * SpearTurns) % SpearTurns, great) : Frame(kind, Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * Turns) % Turns, kind == Kind.Stone ? Mathf.Clamp(Mathf.RoundToInt(size * 2f), 0, 4) : 0, mine);
         look.rotation = Quaternion.identity;
         Vector3 p = transform.lossyScale; look.localScale = new Vector3(1f / Mathf.Max(0.01f, Mathf.Abs(p.x)), 1f / Mathf.Max(0.01f, Mathf.Abs(p.y)), 1f);
         look.position = new Vector3(Mathf.Round(at.x * Ppu) / Ppu, Mathf.Round(at.y * Ppu) / Ppu, at.z);
@@ -134,7 +134,7 @@ public class CodeShot : MonoBehaviour
         for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
         {
             double dx = x - Mid, dy = y - Mid, u = dx * c + dy * n, w = -dx * n + dy * c;
-            px[y * Size + x] = mine ? k == Kind.Arrow ? WeaponArt.Shaft(u / z, w / z, ld, lw) : k == Kind.Axe ? WeaponArt.Axe(w / z, u / z, lw, ld) : k == Kind.Spear ? WeaponArt.Spear(u / z, w / z, ld, lw, size > 0) : k == Kind.Harpoon ? FolkArms.Harpoon(u / z + 2.5, w / z, ld, lw) : k == Kind.Stone ? FolkArms.Stone(u / r, w / r, ld, lw) : WeaponArt.Leaf(u / z, w / z, ld, lw) : k == Kind.Arrow ? FolkArms.Arrow(u / z, w / z, ld, lw) : k == Kind.Axe ? FolkArms.Axe(u / z + 8, w / z + 1, ld, lw) : k == Kind.Harpoon ? FolkArms.Harpoon(u / z + 2.5, w / z, ld, lw) : k == Kind.Leaf ? FolkArms.LeafBall(u / z, w / z, ld, lw) : FolkArms.Stone(u / r, w / r, ld, lw);
+            px[y * Size + x] = mine ? k == Kind.Arrow ? size > 0 ? WeaponArt.Twig(u / z, w / z, ld, lw) : WeaponArt.Shaft(u / z, w / z, ld, lw) : k == Kind.Axe ? WeaponArt.Axe(w / z, u / z, lw, ld) : k == Kind.Spear ? WeaponArt.Spear(u / z, w / z, ld, lw, size > 0) : k == Kind.Harpoon ? FolkArms.Harpoon(u / z + 2.5, w / z, ld, lw) : k == Kind.Stone ? FolkArms.Stone(u / r, w / r, ld, lw) : WeaponArt.Leaf(u / z, w / z, ld, lw) : k == Kind.Arrow ? FolkArms.Arrow(u / z, w / z, ld, lw) : k == Kind.Axe ? FolkArms.Axe(u / z + 8, w / z + 1, ld, lw) : k == Kind.Harpoon ? FolkArms.Harpoon(u / z + 2.5, w / z, ld, lw) : k == Kind.Leaf ? FolkArms.LeafBall(u / z, w / z, ld, lw) : FolkArms.Stone(u / r, w / r, ld, lw);
         }
         // 暗い 1 ドットの縁と、その外にうすい影の縁（地面の模様から切り離す）
         Color32[] o = new Color32[Size * Size]; bool Solid(int q) => px[q].a != 0;

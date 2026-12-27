@@ -42,7 +42,7 @@ public class WeaponLook : MonoBehaviour
         if (body == null || sr == null) return;
         body.forceRenderingOff = true; bool show = body.enabled && body.sprite != null && body.color.a > 0.01f; sr.enabled = shadow.enabled = show; if (!show) return;
         WeaponArt.State s = default; s.loaded = weapon.SinceShot > 0.5f;
-        if (kind == WeaponArt.Kind.HuntingBow) { s.pull = Mathf.Round(weapon.RangedWind * 12f) / 12f; s.nocked = weapon.RangedWind > 0.15f; }
+        if (WeaponArt.IsBow(kind)) { s.pull = Mathf.Round(weapon.RangedWind * 12f) / 12f; s.nocked = weapon.RangedWind > 0.15f; }
         if (kind == WeaponArt.Kind.BeastBook)
         {
             Sprite[] pages = weapon.weaponData.pageFrames; bool turning = pages != null && pages.Length > 1 && body.sprite == pages[1]; if (turning && lastSprite != body.sprite) flip = 0f; lastSprite = body.sprite;

@@ -9,7 +9,7 @@ using System;
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public static class WeaponArt
 {
-    public enum Kind { None, HandAxe, HuntingBow, BeastBook, Harpoon, Sling, SlingStaff, TideSpear, Hoe, Sickle, WoodenSword }
+    public enum Kind { None, HandAxe, HuntingBow, BeastBook, Harpoon, Sling, SlingStaff, TideSpear, Hoe, Sickle, WoodenSword, Stick, CrudeBow, CrudeSpear, PlankShield }
     // 動く所：pull＝弦の引き（0〜1）・nocked＝矢をつがえている・open＝本の開き（0〜1）・flip＝めくれている 1 枚（0〜1）
     public struct State { public double pull, open, flip; public bool nocked, loaded; }   // loaded：投石紐・投石器の受けに石が載っている
 
@@ -20,14 +20,18 @@ public static class WeaponArt
             case "P_HandAxe": return Kind.HandAxe; case "P1_HuntingBow": return Kind.HuntingBow; case "P_BeastGrimoire": return Kind.BeastBook;
             case "P1_FisherHarpoon": return Kind.Harpoon; case "P1_Sling": return Kind.Sling; case "P1_SlingStaff": return Kind.SlingStaff; case "P_GateSpear": return Kind.TideSpear;
             case "P_Hoe": return Kind.Hoe; case "P_Sickle": return Kind.Sickle; case "P_WoodenSword": return Kind.WoodenSword;
+            case "P_Stick": return Kind.Stick; case "P_CrudeBow": return Kind.CrudeBow; case "P_CrudeSpear": return Kind.CrudeSpear; case "P_CrudeShield": return Kind.PlankShield;   // 0 章
         }
         return Kind.None;
     }
+    public static bool IsBow(Kind k) => k == Kind.HuntingBow || k == Kind.CrudeBow;
+    // 飛ばす物が無い武器（近距離）
+    public static bool NoShot(Kind k) => k == Kind.None || k == Kind.Hoe || k == Kind.Sickle || k == Kind.WoodenSword || k == Kind.Stick || k == Kind.CrudeSpear || k == Kind.PlankShield;
     // 絵の届く所（真ん中から。1 ユニット 48 ドットの時）
     public static void Reach(Kind k, in State s, out double x0, out double x1, out double y0, out double y1)
     {
         if (k == Kind.HandAxe) { x0 = -15; x1 = 23; y0 = -41; y1 = 40; }
-        else if (k == Kind.HuntingBow) { x0 = s.nocked ? -36 : -13; x1 = 14 + 24 * s.pull; y0 = -43; y1 = 43; }
+        else if (IsBow(k)) { x0 = s.nocked ? -36 : -17; x1 = 14 + 24 * s.pull; y0 = -43; y1 = 43; }
         else if (k == Kind.Harpoon) { x0 = -8; x1 = 8; y0 = -41; y1 = 41; }
         else if (k == Kind.Sling) { x0 = -14; x1 = 14; y0 = -31; y1 = 32; }
         else if (k == Kind.SlingStaff) { x0 = -11; x1 = 11; y0 = -41; y1 = 41; }
@@ -35,6 +39,9 @@ public static class WeaponArt
         else if (k == Kind.Hoe) { x0 = -20; x1 = 16; y0 = -40; y1 = 42; }
         else if (k == Kind.Sickle) { x0 = -26; x1 = 28; y0 = -34; y1 = 36; }
         else if (k == Kind.WoodenSword) { x0 = -13; x1 = 13; y0 = -42; y1 = 42; }
+        else if (k == Kind.Stick) { x0 = -13; x1 = 24; y0 = -42; y1 = 42; }
+        else if (k == Kind.CrudeSpear) { x0 = -13; x1 = 9; y0 = -42; y1 = 42; }
+        else if (k == Kind.PlankShield) { x0 = -31; x1 = 25; y0 = -35; y1 = 35; }
         else { x0 = -46; x1 = 46; y0 = -36; y1 = 46; }
     }
 
@@ -50,8 +57,9 @@ public static class WeaponArt
     public static void Begin(Kind k, in State s)
     {
         kind = k; st = s;
-        if (k != Kind.HuntingBow) return;
+        if (!IsBow(k)) return;
         for (int i = 0; i <= N; i++) { double v = i * 2.0 / N - 1, q = Math.Abs(v), n = 3 - q * q * (12 + s.pull * 4) + Math.Max(0, q - .74) * (22 - s.pull * 2); bx[i] = -n * 1.62 - 3; by[i] = v * 40 * (1 - s.pull * .1); }
+        if (k == Kind.CrudeBow) for (int i = 0; i <= N; i++) { double v = i * 2.0 / N - 1; bx[i] += (1 - v * v) * (1.5 * Math.Sin(v * 7.3 + .8) + .8 * Math.Sin(v * 15)); }   // 枝のままなので、まっすぐでない
         nockX = bx[0] + s.pull * 22;
     }
     public static FolkArms.Ink At(double x, double y, double lx, double ly)
@@ -66,9 +74,12 @@ public static class WeaponArt
             case Kind.SlingStaff: return Staff(x, y, lx, ly);
             case Kind.Sling: return Sling(x, y, lx, ly);
             case Kind.TideSpear: return Spear(y, x, ly, lx, false);
+            case Kind.Stick: return Branch(x, y, lx, ly);
+            case Kind.CrudeSpear: return StoneSpear(x, y, lx, ly);
+            case Kind.PlankShield: return Plank(x, y, lx, ly);
             case Kind.WoodenSword: return Sword(y, x, ly, lx);
         }
-        return kind == Kind.HuntingBow ? Bow(x, y, lx, ly) : Book(x, y, lx, ly);
+        return IsBow(kind) ? Bow(x, y, lx, ly) : Book(x, y, lx, ly);
     }
     // ─── 手斧：木の柄（先が少し太り、握りに赤茶の布）と、下へひげの垂れた鉄の頭。首を革ひもで縛る。木こりの斧（FolkArms.Axe）と同じ形 ───
     public static FolkArms.Ink Axe(double x, double y, double lx, double ly)
@@ -167,15 +178,16 @@ public static class WeaponArt
     {
         if (st.nocked)   // つがえた矢（矢じりは左）
         {
-            const double Z = 1.3; double d = (nockX - x) / Z - 14, w = y / Z; FolkArms.Ink a = Shaft(d, w, -lx, ly); if (a.a != 0) return a;
+            const double Z = 1.3; double d = (nockX - x) / Z - 14, w = y / Z; FolkArms.Ink a = kind == Kind.CrudeBow ? Twig(d, w, -lx, ly) : Shaft(d, w, -lx, ly); if (a.a != 0) return a;
         }
         double best = 1e9, off = 0, at = 0, nx = 0, ny = 0;
-        int near = (int)((y / by[N] + 1) * .5 * N); for (int i = Math.Max(0, Math.Min(N - 3, near - 3)); i < Math.Min(N, Math.Max(3, near + 4)); i++)
+        int near = (int)((y / by[N] + 1) * .5 * N); if (Math.Abs(x - bx[Math.Max(0, Math.Min(N, near))]) < 12) for (int i = Math.Max(0, Math.Min(N - 3, near - 3)); i < Math.Min(N, Math.Max(3, near + 4)); i++)
         {
             double ex = bx[i + 1] - bx[i], ey = by[i + 1] - by[i], L = ex * ex + ey * ey, u = ((x - bx[i]) * ex + (y - by[i]) * ey) / L; u = u < 0 ? 0 : u > 1 ? 1 : u;
             double px = x - bx[i] - ex * u, py = y - by[i] - ey * u, q = px * px + py * py; if (q >= best) continue;
             best = q; double l = Math.Sqrt(L); nx = ey / l; ny = -ex / l; off = px * nx + py * ny; at = (i + u) * 2 / N - 1;
         }
+        if (kind == Kind.CrudeBow) return CrudeLimb(x, y, lx, ly, best, off, at, nx, ny);
         double v = Math.Abs(at), r = v < .2 ? 3.7 : v < .74 ? Mix(3.7, 2.9, (v - .2) / .54) : Mix(2.9, 1.7, (v - .74) / .26), run = at * 42;
         bool rope = v > .33 && v < .41 || v > .67 && v < .74; if (rope) r += .7;
         if (best < r * r)
@@ -190,6 +202,98 @@ public static class WeaponArt
         double top = by[N], sx = Math.Abs(bx[0] + (nockX - bx[0]) * (1 - Math.Abs(y) / top)); if (Math.Abs(y) < top && Math.Abs(x - (bx[0] + (nockX - bx[0]) * (1 - Math.Abs(y) / top))) < .62 + .3 * st.pull) return I(222, 214, 188);
         return None;
     }
+    // 粗末な弓：曲がった枝 1 本。握りにぼろ布・節・折れた小枝。先に紐を結んだだけ
+    static FolkArms.Ink CrudeLimb(double x, double y, double lx, double ly, double best, double off, double at, double nx, double ny)
+    {
+        double v = Math.Abs(at), run = at * 42, r = v < .2 ? 3.5 : Mix(3.3, 1.6, (v - .2) / .8), lit = nx * lx + ny * ly;
+        double k1 = Math.Abs(run - 21), k2 = Math.Abs(run + 25); if (k1 < 2.6) r += 1.1 * (1 - k1 / 2.6); if (k2 < 2.6) r += .9 * (1 - k2 / 2.6);   // 節
+        bool knot = v > .9 && v < .97; if (knot) r = 2.7;
+        if (best < r * r)
+        {
+            if (v < .2) return FolkArms.Wrap(run, off, r, lit, 188, 166, 126);
+            if (knot) return FolkArms.Wrap(run, off, r, lit, 206, 180, 130);
+            double k = k1 < 1.6 || k2 < 1.6 ? .74 : 1; FolkArms.Ink c = FolkArms.Wood(run, off, r, lit, 17, 142, 106, 70);
+            if (Hash(Math.Floor(run / 5), 91) < .26 && off * lit > -.4) return I(196, 160, 108, Tone(off / r * lit));   // 皮のむけた所
+            return I(c.r, c.g, c.b, k);
+        }
+        double tx = x + 7.5, ty = y - 19.5, u = tx * -.62 + ty * .78, w = tx * .78 + ty * .62; if (u > 0 && u < 6.5 && Math.Abs(w) < 1.3) return u > 5.2 ? I(212, 180, 128) : I(134, 98, 64, Tone(w * lx));   // 折れた小枝
+        double ry = -5 - y, rx = x + 9.5 + ry * .28; if (ry > 0 && ry < 11 - Math.Abs(rx) * .7 && Math.Abs(rx) < 2.7 - ry * .06) return I(188, 166, 126, rx < -.9 ? 1.12 : rx > .9 ? .66 : .92);   // 垂れたぼろ布
+        double line = bx[0] + (nockX - bx[0]) * (1 - Math.Abs(y) / by[N]); if (Math.Abs(y) < by[N] && Math.Abs(x - line) < .7 + .3 * st.pull) return I(206, 184, 138, Hash(Math.Floor(y / 2), 12) < .3 ? .78 : 1);
+        return None;
+    }
+    // 粗末な矢：石を割った矢じりと、葉を挟んだだけの羽根
+    public static FolkArms.Ink Twig(double d, double w, double ld, double lw)
+    {
+        double a = Math.Abs(w);
+        if (d >= 7 && d < 13.5) { double hw = d < 9 ? Mix(1.4, 2.8, (d - 7) / 2) : 2.8 * (13.5 - d) / 4.5; if (Hash(Math.Floor(d / 1.5), w > 0 ? 2 : 5) < .3) hw -= .6; if (a < hw) return I(168, 168, 158, w * lw > 0 ? 1.22 : .72); }
+        if (d >= -14 && d < -7) { double hw = Mix(2.9, 1, (d + 14) / 7), s = d - a * 1.1; s -= Math.Floor(s / 3.2) * 3.2; if (d - a * .9 < -15.6) hw = 0; if (a >= .7 && a < hw && s > .9) return w > 0 ? I(150, 146, 84, w * lw > 0 ? 1.16 : .82) : I(176, 146, 92, w * lw > 0 ? 1.16 : .82); }
+        if (d < -14 || d > 8 || Math.Abs(w - .35 * Math.Sin(d * .6)) >= .95) return None;
+        return d > 5.4 || d < -5.6 && d > -7.4 ? I(196, 172, 126, w * lw > 0 ? 1.15 : .8) : I(158, 118, 76, w * lw > .1 ? 1.16 : w * lw < -.3 ? .74 : 1);
+    }
+    // ─── 木の枝：曲がった生木。先は折れてささくれ、横枝に葉が 2 枚。握りにぼろ布 ───
+    static FolkArms.Ink Branch(double x, double y, double lx, double ly)
+    {
+        double c = 2.6 * Math.Sin(y * .068 + .5) + .9 * Math.Sin(y * .21), m = x + 1 - c, r = y < -34 ? Mix(5.4, 4.6, (y + 40) / 6) : Mix(4.6, 3.3, (y + 34) / 70);
+        double n1 = Math.Abs(y - 7), n2 = Math.Abs(y + 11); if (n1 < 4) r += 1.3 * (1 - n1 / 4); if (n2 < 3) r += .9 * (1 - n2 / 3);
+        // 横枝（右上へ）と葉
+        double bx0 = x - 2, by0 = y - 6, u = bx0 * .72 + by0 * .69, w = bx0 * .69 - by0 * .72 + .9 * Math.Sin(u * .35);
+        for (int i = 0; i < 2; i++)   // 葉
+        {
+            double px = x - (i == 0 ? 13 : 14), py = y - (i == 0 ? 18.5 : 16.5), an = i == 0 ? 1.45 : -.35, ca = Math.Cos(an), sa = Math.Sin(an), q = px * ca + py * sa, s = -px * sa + py * ca;
+            if (q > -1 && q < 8.5) { double hw = 2.5 * Math.Sin((q + 1) / 9.5 * Math.PI); if (Math.Abs(s) < hw) return Math.Abs(s) < .5 ? I(176, 190, 108) : I(112, 142, 66, (s * (lx * -sa + ly * ca) > 0 ? 1.2 : .78)); }
+        }
+        if (u > 0 && u < 17 && Math.Abs(w) < Mix(2.3, 1.1, u / 17)) return FolkArms.Wood(u, w, 2.2, lx * .69 - ly * .72, 8, 122, 92, 64);
+        double sx = x + 3, sy = y + 11, su = -sx * .86 + sy * .5, sw = sx * .5 + sy * .86; if (su > 0 && su < 6.5 && Math.Abs(sw) < 1.6) return su > 5 ? I(206, 172, 118) : I(116, 88, 62, Tone(sw * ly));   // 折れた跡
+        double top = 40.5 - (m + 3) * 1.5 - 2.6 * Math.Abs(((x * .55 + 50) % 1) - .5) * 2;   // ななめに折れた先
+        if (y < -40.5 || y > top || Math.Abs(m) >= r) return None;
+        if (y > top - 7 + m * .4) return I(214, 182, 128, (Hash(Math.Floor(x), 4) < .35 ? .74 : 1) * (m * lx > 1 ? 1.1 : .94));   // 折れ口の白い木
+        if (y > -36 && y < -20) return FolkArms.Wrap(y, m, r, lx, 176, 154, 118);
+        if (y < -39) return I(196, 162, 112, .9);
+        FolkArms.Ink k = FolkArms.Wood(y, m, r, lx, 37, 124, 94, 66);
+        double moss = Math.Sin(y * .23 + 1) + Math.Sin(x * .9 + y * .11); if (moss > 1.25 && Hash(Math.Floor(x), Math.Floor(y) + 40) < .75) return I(134, 142, 88, Tone(m / r * lx) * .95);   // 苔
+        double ring = Math.Abs(y - 7) + Math.Abs(m) * .7; if (ring < 1.6) return I(70, 50, 38); if (ring < 3) return I(150, 114, 78);
+        return k;
+    }
+    // ─── 粗末な槍：曲がった棒の先を割り、欠いた石を挟んで紐で縛る ───
+    static FolkArms.Ink StoneSpear(double x, double y, double lx, double ly)
+    {
+        double c = 1.3 * Math.Sin(y * .062 + .4), m = x - c, a = Math.Abs(m);
+        if (y > 19)   // 石の穂先：左右で形が違う、打ち欠いた面
+        {
+            double b = 41 - y, hw = b < 12 ? (m > 0 ? 6.2 : 5.2) * Math.Pow(Math.Max(0, b) / 12, .8) : Mix(m > 0 ? 6.2 : 5.2, 3, (b - 12) / 8); if (Hash(Math.Floor(y / 2.4), m > 0 ? 4 : 7) < .34) hw -= 1.1;
+            if (b > 0 && a < hw && (y > 23.5 || a > 2.2))
+            {
+                double ridge = m - 1.1 * Math.Sin(y * .5), cell = Hash(Math.Floor((y + m * 1.4) / 3.6), ridge > 0 ? 21 : 27), k = (ridge * lx > 0 ? 1.14 : .74) * (cell < .3 ? .84 : cell > .75 ? 1.12 : 1); if (hw - a < 1.1) k = m * lx > 0 ? 1.4 : .9;
+                return I(158, 162, 160, k);
+            }
+        }
+        if (y > 13 && y < 25.5 && a < 3.9) { double x1 = Math.Abs(m - (y - 22) * .9), x2 = Math.Abs(m + (y - 22) * .9); if (y > 19 && (x1 < 1 || x2 < 1)) return I(214, 186, 134, Tone(m / 3.9 * lx)); if (y <= 20) return FolkArms.Wrap(y, m, 3.9, lx, 194, 164, 114); }
+        double ry = 14 - y, rx = x + 3.6 + ry * .3 - c; if (ry > 0 && ry < 12 && Math.Abs(rx) < 2.4 - ry * .05 && ry < 11.5 - Math.Abs(rx)) return I(150, 82, 62, rx < -.7 ? 1.14 : rx > .8 ? .66 : .94);   // 赤茶のぼろ布
+        if (y < -41 || y > 24 || a >= 2.7) return None;
+        if (y > -35 && y < -25) return FolkArms.Wrap(y, m, 2.7, lx, 178, 150, 108);
+        return FolkArms.Wood(y, m, 2.7, lx, 13, 146, 112, 74);
+    }
+    // ─── 板盾：幅も色も違う 3 枚の板・鉄の帯 2 本と鋲・縄の取っ手（盾兵の盾と同じ形）───
+    static FolkArms.Ink Plank(double x, double y, double lx, double ly)
+    {
+        double a = Math.Abs(x), h = Math.Abs(y), band = Math.Abs(h - 18.6);
+        if (a < 23.4 && band < 3.5)   // 帯
+        {
+            double e = 3.5 - band, up = y > (y > 0 ? 18.6 : -18.6) ? ly : -ly; for (int i = -1; i <= 1; i++) { double qx = x - i * 16, qy = band, q = qx * qx + qy * qy, dy = y - (y > 0 ? 18.6 : -18.6); if (q < 4.6) return I(150, 152, 150, Tone((qx * lx + dy * ly) / 2)); if (q < 8.5 && qx * lx + dy * ly < 0) return I(58, 58, 60); }
+            double hh = Hash(Math.Floor(x / 2.5), Math.Floor(y / 2) + 9), k = (e < 1.1 ? Tone(up) : 1) * (hh < .2 ? .84 : hh > .85 ? 1.12 : 1); return Math.Sin(x * .5 + y) + Hash(Math.Floor(x), Math.Floor(y)) > 1.45 ? I(136, 88, 60, k) : I(98, 100, 102, k);
+        }
+        if (x < -20)   // 縄の取っ手
+        {
+            double c = -22 - 6 * Math.Sqrt(Math.Max(0, 1 - y * y / 225)), s = y + (x - c) * .9; if (h < 15 && Math.Abs(x - c) < 1.8) { s -= Math.Floor(s / 3.2) * 3.2; return I(182, 146, 96, Tone((x - c) / 1.8 * lx) * (s < 1.1 ? .6 : 1.05)); }
+        }
+        int b = x < -7.6 ? 0 : x < 7.2 ? 1 : 2; double l = b == 0 ? -22 : b == 1 ? -7.6 : 7.2, r = b == 0 ? -7.6 : b == 1 ? 7.2 : 22, top = b == 1 ? 34 : 31.5; if (b != 1) top -= Math.Max(0, a - 17) * .8; top -= Hash(Math.Floor(x / 3), y > 0 ? 3 : 6) * 1.4;
+        if (a > 22 || h > top) return None; double lo = x - l, hi = r - x; if (lo < .8 && b > 0) return I(44, 32, 28);   // 板のすき間
+        double lane = Math.Floor(x * .8 + 40), at = y + Hash(lane, 5) * 14, g = Hash(lane + b * 9, Math.Floor(at / 11)), k0 = g < .28 ? .78 : g > .84 ? 1.14 : 1;
+        double kx = x - (b == 0 ? -14 : b == 1 ? 1.5 : 15), ky = y - (b == 0 ? 6 : b == 1 ? -5 : 9), kn = kx * kx * 1.8 + ky * ky * .6; if (kn < 3) k0 = .5; else if (kn < 7) k0 = .82; else if (kn < 11) k0 = 1.16;   // 節
+        if (lo < 2) k0 = lx < 0 ? 1.34 : .66; else if (hi < 1.6) k0 = lx < 0 ? .62 : 1.3; else if (top - h < 1.6) k0 = Tone(y > 0 ? ly : -ly); if (band < 5.2 && y * ly < (y > 0 ? 18.6 : -18.6) * ly) k0 *= .7;   // 帯の影
+        return b == 0 ? I(168, 122, 80, k0) : b == 1 ? I(144, 102, 68, k0) : I(126, 88, 60, k0);
+    }
+
     // 自機の矢：羽根は白茶（赤は敵の攻撃の色なので使わない）
     public static FolkArms.Ink Leaf(double d, double w, double ld, double lw) { double q = d * d + w * w; if (q < 2.9) return q < .7 ? I(252, 240, 170) : I(196, 160, 70); FolkArms.Ink c = FolkArms.LeafBall(d, w, ld, lw); return c.a == 0 ? c : I(c.r * .86, c.g * 1.16, c.b * .9); }   // 葉の球：実は金色
     public static FolkArms.Ink Shaft(double d, double w, double ld, double lw)
