@@ -60,8 +60,8 @@ public static class WeaponArt
         switch (kind)   // 敵の手の武器と同じ絵を、細かさだけドットに合わせて大きく
         {
             case Kind.Harpoon: FolkArms.Detail = 1.4; c = FolkArms.Harpoon(y / 1.4 + 2.6, x / 1.4, ly, lx); FolkArms.Detail = 1; return c;
-            case Kind.Hoe: FolkArms.Detail = 1.75; c = FolkArms.Hoe(y / 1.75 + 11.5, (9 - x) / (y < 26 ? 1.3 : 1.75), ly, -lx); FolkArms.Detail = 1; return c;
-            case Kind.Sickle: FolkArms.Detail = 1.85; c = FolkArms.Sickle(y / 1.85 + 9.5, (x + 14) / 1.85, ly, lx); FolkArms.Detail = 1; return c;
+            case Kind.Hoe: FolkArms.Detail = 1.75; c = FolkArms.Hoe(y / 1.75 + 11.5, (9 - x) / (y < 26 && x > 1 ? 1.3 : 1.75), ly, -lx); FolkArms.Detail = 1; return c;
+            case Kind.Sickle: FolkArms.Detail = 1.85; c = FolkArms.Sickle(y / 1.85 + 9.5, (x + 14) / (y < -2 ? 1.35 : 1.85), ly, lx); FolkArms.Detail = 1; return c;
             case Kind.SlingStaff: return Staff(x, y, lx, ly);
             case Kind.Sling: return Sling(x, y, lx, ly);
             case Kind.TideSpear: return Spear(y, x, ly, lx, false);
