@@ -25,6 +25,8 @@ public class ShepherdFigure : LanternFigure
             return o;
         }
         if (r < Empty + .5) { o.pose.draw = r < Empty + .3 ? 0 : 1; o.pose.hy = 17; o.pose.lean = .5; o.pose.by = -10; o.speed = Normal; return o; }   // かがんで石を拾い、受けに載せる
+        if (i.fumble > .05)   // 当てられて紐が乱れる：よろけて首をすくめ、回す手が下がる
+        { o.pose.hy = 17; o.pose.lean = .1; o.pose.head = .2; o.pose.hx = -4; o.sway = 6; o.speed = Quick; Whirl(ref o, .05, i.spin); return o; }
         double power = Power(i);
         if (i.walking)   // 毛の重さで、のしのしと。房が遅れて揺れる
         {

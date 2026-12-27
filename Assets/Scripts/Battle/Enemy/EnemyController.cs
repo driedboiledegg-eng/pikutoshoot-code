@@ -745,6 +745,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
         }
 
         currentHP -= finalDamage;
+        FolkHurt();   // ★ 2026-12-26 羊飼い：石が軽くなる
         if (currentHP <= 0f && st != null && st.TryLastStand()) currentHP = 1f;
         if (breaker != null && currentHP > 0f) breaker.OnHit(finalDamage);   // ★ 2026-12-18 崩しのゲージ   // ★ 2026-10-29 不倒の角：HPを1残して無敵
 

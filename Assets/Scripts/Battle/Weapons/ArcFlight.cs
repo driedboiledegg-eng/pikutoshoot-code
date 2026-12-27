@@ -44,6 +44,7 @@ public class ArcFlight : MonoBehaviour
         a.wp = wp;
         a.from = wp.transform.position; a.from.z = 0f;
         to.z = 0f; a.to = to;
+        a.plain = wp.GetComponent<CodeShot>() != null;
         a.radius = radius; a.cap = Mathf.Max(0, cap);
         a.onLand = onLand; a.vortexHits = vortexHits;
         float dist = Vector2.Distance(a.from, to);
@@ -76,6 +77,8 @@ public class ArcFlight : MonoBehaviour
         return a;
     }
 
+    public float Lift01 => Mathf.Sin(K * Mathf.PI);   // 今の高さ（0〜1）
+    bool plain;   // コードで描く弾：点の線は残さない
     float K => Mathf.Clamp01(t / flight);
     Vector3 Ground => Vector3.Lerp(from, to, K);
     public bool Low => K >= 1f - LowPart;
@@ -90,7 +93,7 @@ public class ArcFlight : MonoBehaviour
         transform.position = g + lift * (4f * height * k * (1f - k));
         // 通った所に点を残して、山なりの線を見せる
         dotTimer -= Time.deltaTime;
-        if (dotTimer <= 0f)
+        if (dotTimer <= 0f && !plain)
         {
             dotTimer = 0.04f;
             SkillParticles.Burst(transform.position, wp.isEnemyProjectile ? new Color(1f, 0.5f, 0.4f, 0.7f) : new Color(1f, 0.95f, 0.8f, 0.7f), 1, 0f, 0.3f, 0.06f);

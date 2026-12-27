@@ -73,6 +73,9 @@ public static class EnemyTuning
         if (Chapter0.IsPlaying) return EnemyMoveStyle.None;
         switch (name)
         {
+            case "見回り兵_弓": return EnemyMoveStyle.Sentry;
+            case "木こり": return EnemyMoveStyle.Hewer;
+            case "羊飼い": return EnemyMoveStyle.Whirler;
             case "見回り兵_槍": return EnemyMoveStyle.File;
             case "農民": return EnemyMoveStyle.Row;
             case "草刈りの娘": return EnemyMoveStyle.Stalk;

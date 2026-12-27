@@ -309,6 +309,7 @@ public class WeaponProjectile : MonoBehaviour
     public void HitCollider(Collider2D c) { if (c != null) OnTriggerEnter2D(c); }
     public void ResetHits() { hitEnemies.Clear(); currentHitCount = 0; }   // ★ 葉の渦：同じ敵にまた当てる
 
+    public Vector2 Heading => moveDirection;
     public void SetSpin(float speed, Vector2 direction)
     {
         spinSpeed = direction.x >= 0f ? -Mathf.Abs(speed) : Mathf.Abs(speed);
@@ -1367,6 +1368,7 @@ bool CheckReflect(WeaponProjectile proj)
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     void AttachElementTrailParticle()
     {
+        if (GetComponent<CodeShot>() != null) return;   // ★ 2026-12-26 コードで描く弾：光の粒は付けない
         // ─── ① 属性に応じた色を決める ───────────────
         // この色は、プレイヤーの弾でも敵の弾でも同じ
         Color trailColor;

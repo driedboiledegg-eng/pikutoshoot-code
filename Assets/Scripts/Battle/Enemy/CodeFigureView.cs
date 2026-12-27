@@ -53,6 +53,7 @@ public class CodeFigureView : MonoBehaviour
     float headTop;   // 描いた頭の上の高さ（足元から。ユニット）
     public static float HeadOf(EnemyController e) { CodeFigureView v = e != null ? For(e) : null; return v != null && v.drawn && v.headTop > 0f ? v.shown.y + v.headTop * v.grow - e.transform.position.y : 0f; }
     public static float ThrownSizeOf(EnemyController e) { CodeFigureView v = For(e); return v != null ? v.figure.ThrownSize : 1f; }
+    public static bool DrawsFolk(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is LanternFigure; }   // 島の村人（コードで描く弾を使う）
     public static bool ShowCost;   // 描くのにかかった時間を戦闘に出す（デバッグの画面で切り替える）
     public Vector3 Feet => shown;
     public float StepPhase => (float)(input.distance / figure.StepLength % 1);   // 足の運び（0〜1。0＝着いた所）
@@ -202,7 +203,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
+        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.reload = -1; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
         lantern = f as LanternFigure;
         if (lantern != null) { floorLight = NewLight("LampFloor", "Shadow", 5); halo = NewLight("LampHalo", null, body.sortingOrder + 1); }
     }
@@ -340,7 +341,7 @@ public class CodeFigureView : MonoBehaviour
 
         // 武器を持たない動物：ひっかく・かみつく、突進、ほおをふくらませる
         input.bite = parts.AttackProgress;
-        input.low = enemy.FolkLow; input.stuck = enemy.FolkStuck; input.shiver = enemy.FolkShiver; input.flinch = enemy.FolkFlinch; input.stagger = enemy.FolkStagger;
+        input.low = enemy.FolkLow; input.stuck = enemy.FolkStuck; input.reload = enemy.FolkReload; input.fumble = enemy.FolkFumble; input.shiver = enemy.FolkShiver; input.flinch = enemy.FolkFlinch; input.stagger = enemy.FolkStagger;
         // 幻猪の突進はスキルが体を動かすので、速さで見分ける（当たって跳ね返る時は駆けない）
         bool rush = enemy.ChargingNow || (figure is BoarFigure && speed > (input.rush ? 4f : 5f));
         if (rush != input.rush) { input.rush = rush; rushAt = clock; }

@@ -49,7 +49,13 @@ public class EnemyWeapon : MonoBehaviour
     // ★ 2026-11-11 投石紐（idleChargeMax）：プレイヤーと同じく、撃たずに待った時間で威力が上がる（8秒で最大）。
     //   敵は間隔が決まっているので、撃てるようになってからも 2〜5 秒のどこかまで待ってから放つ（待った分だけ強い石。2026-11-12 満タン5秒）
     float lastShotTime = -99f, chargeWait = 4f;
-    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / SlingSpin.ChargeSeconds) : 0f;
+    public float IdleCharge01 => weaponData != null && weaponData.idleChargeMax > 1f ? Mathf.Clamp01((Time.time - lastShotTime) / SlingSpin.ChargeSeconds - chargeLost) : 0f;
+    // ★ 2026-12-26 羊飼い：回している間に当てられると、溜まりが 1 段（1/3）落ちる
+    float chargeLost;
+    public bool LoseCharge() { if (weaponData == null || weaponData.idleChargeMax <= 1f || IdleCharge01 < 0.08f) return false; chargeLost += Mathf.Min(1f / 3f, IdleCharge01); return true; }
+    // 離れて撃つ村人は、溜まりの上限を 2 倍に抑える（3 倍だと 1 発で HP の 2 割を超えた）
+    float ChargeMax => folkGun ? Mathf.Min(weaponData.idleChargeMax, 2f) : weaponData.idleChargeMax;
+    bool folkGun;
     public void DelayAttack(float seconds) => attackTimer -= seconds;   // ★ 2026-11-08 魔法剣：次の攻撃を遅らせる
     private Transform player;
     private SpriteRenderer weaponSprite;
@@ -155,7 +161,8 @@ public class EnemyWeapon : MonoBehaviour
 
         if (attackTimer < attackCooldown * cooldownScale) return;
         if (!Chapter7Field.EnemyMayAttack(GetComponentInParent<EnemyController>())) return;   // ★ 7章 対等の卓
-        if (!CodeFigureView.MayShoot(GetComponentInParent<EnemyController>(), attackCooldown)) return;   // ★ 2026-12-25 コードで描く敵：跳ぶ・スキルの構えの途中と、撃つ合間の歩く番では撃ち始めない
+        EnemyController folk = GetComponentInParent<EnemyController>();
+        if (folk != null && folk.IsFolkGunner ? !folk.FolkMayShoot() : !CodeFigureView.MayShoot(folk, attackCooldown)) return;   // ★ 2026-12-25 コードで描く敵：跳ぶ・スキルの構えの途中と、撃つ合間の歩く番では撃ち始めない
 
         // ★ 2026-10-26：近くに呼び出した動物がいれば、プレイヤーより先に動物を撃つ
         Transform target = EnemyTargets.For(transform.position, player, Mathf.Max(AllyBeast.AggroRadius, attackRange));
@@ -278,7 +285,8 @@ public class EnemyWeapon : MonoBehaviour
             transform.position,
             Quaternion.identity);
         ApplyBulletLook(proj);
-        ApplyBulletRim(proj);
+        CodeShot drawn = CodeShot.Attach(proj, weaponData, GetComponentInParent<EnemyController>()) ? proj.GetComponent<CodeShot>() : null;   // ★ 2026-12-26 敵と同じドットで描く矢・手斧・石
+        if (drawn == null) ApplyBulletRim(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();
@@ -306,6 +314,7 @@ public class EnemyWeapon : MonoBehaviour
     // ★ 続けて放つ（WeaponData.burstCount）。2発目からは同じ構えの位置から
     void FireAtPlayer(Vector3 from)
     {
+        EnemyController folk = GetComponentInParent<EnemyController>(); if (folk != null && folk.IsFolkGunner) folk.FolkShot();
         FireOne(from);
         int burst = weaponData != null ? weaponData.burstCount : 1;
         if (burst > 1) StartCoroutine(FireRest(from - transform.position, burst - 1, weaponData.burstInterval));
@@ -373,7 +382,8 @@ public class EnemyWeapon : MonoBehaviour
             from,
             Quaternion.identity);
         ApplyBulletLook(proj);
-        ApplyBulletRim(proj);
+        CodeShot drawn = CodeShot.Attach(proj, weaponData, GetComponentInParent<EnemyController>()) ? proj.GetComponent<CodeShot>() : null;   // ★ 2026-12-26 敵と同じドットで描く矢・手斧・石
+        if (drawn == null) ApplyBulletRim(proj);
 
         WeaponProjectile wp =
             proj.GetComponent<WeaponProjectile>();
@@ -407,10 +417,12 @@ public class EnemyWeapon : MonoBehaviour
             if (weaponData != null && weaponData.idleChargeMax > 1f)
             {
                 float idle = IdleCharge01;
-                damage *= Mathf.Lerp(1f, weaponData.idleChargeMax, idle);
-                if (idle > 0.5f) SkillFx.Burst(from, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
+                folkGun = enemyCtrl != null && enemyCtrl.IsFolkGunner;
+                damage *= Mathf.Lerp(1f, ChargeMax, idle); chargeLost = 0f;
+                if (drawn != null) drawn.Weight(idle);
+                else if (idle > 0.5f) SkillFx.Burst(from, 0.2f, 1f + idle, new Color(1f, 0.9f, 0.6f, 0.7f), 0.25f);
                 lastShotTime = Time.time;
-                chargeWait = Random.Range(2f, 5f);   // 2026-11-12 満タン5秒に合わせて
+                chargeWait = folkGun ? Random.Range(4.2f, 5.2f) : Random.Range(2f, 5f);   // 2026-11-12 満タン5秒に合わせて
             }
             // ★ 2026-11-10 狩猟弓：遠いほど威力が上がる（プレイヤーと同じ。射程いっぱいで distancePowerMax 倍）
             if (weaponData != null && weaponData.distancePowerMax > 1f && attackRange > 0.01f)

@@ -17,8 +17,14 @@ public class WoodcutterFigure : LanternFigure
 
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.ba = 1.6; return f; }
+        if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.ba = 1.6; f.pose.dx = i.dead < .1 ? 0 : 30; return f; }
         Shot o = new Shot { yaw = .61, pose = Calm }; double r = i.sinceRelease; bool wind = i.pull > .01;
+        if (i.reload >= 0)   // 斧が切れた：しゃがんで背の薪を探る → 2 度引いて → 抜いて立つ
+        {
+            double k = i.reload; o.pose.draw = k > .82 ? 1 : 0; o.pose.nx = -9; o.pose.fx = 9;
+            if (k > .82) { o.pose.by = .55; o.pose.ba = -.9; o.pose.hy = 21; o.pose.lean = .04; o.sway = 4; o.speed = Quick; return o; }
+            bool tug = (k > .34 && k < .44) || (k > .6 && k < .7); o.pose.by = .5; o.pose.bx = 0; o.pose.hy = tug ? 15.5 : 13; o.pose.lean = tug ? .3 : .5; o.pose.head = .2; o.sway = tug ? 5 : 0; o.speed = tug ? Quick : Normal; return o;
+        }
         if (i.aiming || r < Empty)
         {
             Aim(i.want, out double yaw, out _); o.yaw = yaw; o.pose.nx = -9; o.pose.fx = 10;
@@ -70,6 +76,13 @@ public class WoodcutterFigure : LanternFigure
         bool axe = p.draw > .5 && p.drop < .5;
         if (axe && p.by > .3) Axe(T);   // 振りかぶった斧は体の後ろ
 
+        if (p.drop > .5)   // 倒れた：縄がほどけて、薪が転がる
+            for (int k = 0; k < 7; k++)
+            {
+                double go = p.dx * (.35 + .65 * Hash(k, 87)) * (k % 3 == 0 ? -.8 : 1), hop = Math.Abs(Math.Sin(p.dx / 30 * Math.PI * 1.5)) * 6 * Hash(k, 88); P l = new P(8 + go, 3 + hop + (1 - Math.Min(1, p.dx / 30)) * 22 * Hash(k, 89), 9 - k * 3); double t = k * .7 + go * .06;
+                P m = new P(l.x + Math.Cos(t) * 9, Math.Max(2.5, l.y + Math.Sin(t) * 3), l.z); Limb(l, m, 3.2, 3.2, Dark); Limb(l, m, 2.5, 2.5, Log.Mul(.85 + Hash(k, 83) * .3)); Limb(m, m, 2.2, 2.2, Cut); Limb(m, m, .9, .9, Ring);
+            }
+        else {
         // 背負った薪の束：丸太の切り口が並ぶ
         double load = p.drop > .5 ? -.2 : 0; P b = On(.66 + load, 15, -2); double sag = sway * .12;
         for (int k = 0; k < 7; k++)
@@ -79,6 +92,7 @@ public class WoodcutterFigure : LanternFigure
             P q = new P(x, y, b.z + e + 1.5); Limb(q, q, 2.6, 2.6, Cut.Mul(.9 + Hash(k, 85) * .16)); Limb(q, q, 1.1, 1.1, Ring); Limb(q, q, .5, .5, Cut);
         }
 
+        }
         // 樹皮の板を 3 段に重ねた雨よけ
         Tier(.05, 1, .48, .92, Bark.Mul(.76), 91 + Kind, 3); Leaves(.46, .95, 6, 101 + Kind);
         Tier(.30, 1.04, .72, .86, Bark.Mul(.92), 92 + Kind, 1); Leaves(.68, .92, 5, 111 + Kind);

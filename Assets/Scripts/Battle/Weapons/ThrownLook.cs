@@ -16,7 +16,7 @@ public class ThrownLook : MonoBehaviour
 
     public static void Attach(GameObject proj, bool enemy, float size = 1f)
     {
-        if (proj == null || proj.GetComponent<ThrownLook>() != null) return;
+        if (proj == null || proj.GetComponent<ThrownLook>() != null || proj.GetComponent<CodeShot>() != null) return;
         SpriteRenderer sr = proj.GetComponentInChildren<SpriteRenderer>();
         if (sr == null || sr.sprite == null) return;
         if (size != 1f)   // 絵だけ小さく・大きくする（当たりの大きさは同じまま）

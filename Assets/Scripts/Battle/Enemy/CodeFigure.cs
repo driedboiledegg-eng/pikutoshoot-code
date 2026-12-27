@@ -73,7 +73,7 @@ public abstract class CodeFigure
         public double flute, sinceFlute, burst, sinceBurst; public bool demon;   // 獣使いの笛・半魔の目覚め：構えの進み（0〜1。していない間は 0）・放ってからの秒・目覚めた後
         public double kin; public bool widowed;         // 村長：妻の祈りの明るさ（0〜1）・妻が先に倒れたか
         public int strikes;                             // 近接の攻撃：この攻撃で当てた数（三連の何太刀目か）
-        public double low, stuck; public bool shiver, flinch, stagger;   // 1 章の村人（EnemyFolkMoves）：沈み・鍬が刺さっている進み（していない間は -1）・震え・すくみ・よろけ
+        public double low, stuck, reload, fumble; public bool shiver, flinch, stagger;   // 1 章の村人（EnemyFolkMoves）：沈み・鍬が刺さっている進み（していない間は -1）・震え・すくみ・よろけ
         public double dead;                             // 倒れてからの秒（生きている間は -1）
     }
     // 描く 1 枚。同じなら描き直さない。speed：この形へ向かう速さ（大きいほど一気に。0 なら Normal）

@@ -17,7 +17,7 @@ public class WatchmanFigure : LanternFigure
 
     public override Shot Motion(in Input i)
     {
-        if (i.dead >= 0) return Fall(i.dead);
+        if (i.dead >= 0) { Shot f = Fall(i.dead); if (i.dead < .3) { f.pose.ba = .25; f.pose.light = 1; } f.speed = Slow + 4; return f; }   // 長い竿が、遅れてゆっくり倒れる
         Shot o = new Shot { yaw = .61, pose = Calm }; Pose legs = Calm; double u = -1;
         if (i.walking) u = Feet(i.distance, 6, 3.5, ref legs);
         if (i.aiming)

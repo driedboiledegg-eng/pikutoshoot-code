@@ -11,7 +11,7 @@ using UnityEngine;
 public partial class EnemyController
 {
     public bool IsFolk => moveStyle >= EnemyMoveStyle.File;
-    float FolkStop => moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, _ => 0.76f };
+    float FolkStop => moveStyle switch { EnemyMoveStyle.File => 1.55f, EnemyMoveStyle.Row => 1.2f, EnemyMoveStyle.Stalk => 1.05f, EnemyMoveStyle.Huddle => 0.76f, EnemyMoveStyle.Sentry => 4f, EnemyMoveStyle.Hewer => 3f, _ => 4.5f };
 
     // 見た目（CodeFigureView が読む）
     public float FolkLow { get; private set; }       // 沈んでいる深さ（0〜1。草刈りの娘）
@@ -75,6 +75,9 @@ public partial class EnemyController
             case EnemyMoveStyle.File: MoveFile(p, r); break;
             case EnemyMoveStyle.Row: MoveRow(p, r); break;
             case EnemyMoveStyle.Stalk: MoveStalk(p, r); break;
+            case EnemyMoveStyle.Sentry: MoveSentry(p, r); break;
+            case EnemyMoveStyle.Hewer: MoveHewer(p, r); break;
+            case EnemyMoveStyle.Whirler: MoveWhirler(p, r); break;
             default: MoveHuddle(p, r); break;
         }
         return true;
@@ -215,5 +218,94 @@ public partial class EnemyController
         if (moveStyle != EnemyMoveStyle.Huddle) return;
         foreach (EnemyController e in Active)
             if (e != null && e != this && !e.isDead && e.moveStyle == EnemyMoveStyle.Huddle && e.folkState != 3 && Vector2.Distance(e.transform.position, transform.position) < 2.4f) e.flinchUntil = Time.time + Random.Range(0.45f, 0.65f);
+    }
+
+    // ━━━ 離れて撃つ 3 体（docs/CHAPTER1_REWORK.md §33-3）━━━
+    //   見回り兵の弓：2 本撃つごとに、同じ遠さのまま横へ移る（移っている間は撃たない）
+    //   木こり      ：投げるたびに 2 歩近づく。3 本投げると、しゃがんで背の薪から斧を抜き直す（叩きどころ）
+    //   羊飼い      ：いちばん後ろで紐を回す。前に仲間がいれば、その陰へ。回している間に当てられると石が軽くなる
+    public bool IsFolkGunner => moveStyle >= EnemyMoveStyle.Sentry;
+    public float FolkReload { get; private set; } = -1f;   // 木こりが抜き直している進み（0〜1。していない間は -1）
+    public float FolkFumble => Mathf.Clamp01((fumbleUntil - Time.time) / 0.35f);   // 羊飼いが当てられて、紐が乱れている（1→0）
+    EnemyWeapon folkGun; int folkShots; float hewR = 3f, fumbleUntil = -1f;
+    const float ReloadTime = 1.6f;
+
+    public bool FolkMayShoot()
+    {
+        if (!folkReady || FolkReload >= 0f || movementPauseTimer > 0f) return false;
+        return folkState == 1 && folkTimer <= 0f;
+    }
+    public void FolkShot() => folkShots++;
+
+    void GunSetup() { if (folkGun != null) return; folkGun = GetComponentInChildren<EnemyWeapon>(); if (folkGun != null) folkGun.cooldownScale = moveStyle == EnemyMoveStyle.Sentry ? 0.45f : moveStyle == EnemyMoveStyle.Hewer ? 1.08f : 1f; }
+
+    // 0＝近づく 1＝立って撃つ 2＝横へ移る
+    void MoveSentry(Vector2 p, float r)
+    {
+        GunSetup(); Vector2 v = (Vector2)transform.position - p; float now = Vector2.SignedAngle(Vector2.up, v);
+        switch (folkState)
+        {
+            case 0:
+                Separate(); RunTo(p, CurrentSpeed * StepPace(0.3f) * 1.1f, 0f);
+                if (r <= FolkStop) { folkState = 1; folkTimer = 0.35f; }
+                break;
+            case 1:
+                if (r > FolkStop + 0.8f) { folkState = 0; break; }
+                if (folkShots >= 2) { folkShots = 0; folkState = 2; folkTimer = 1.15f; folkAngle = NextPost(p, now); }
+                break;
+            default:
+                Separate(); Arc(p, folkAngle, FolkStop, CurrentSpeed * 1.9f * Mathf.Clamp01(0.35f + folkTimer * 2f));
+                if (folkTimer <= 0f || Mathf.Abs(Mathf.DeltaAngle(now, folkAngle)) < 1.5f) { folkState = 1; folkTimer = Mathf.Max(0f, folkTimer) + 1.4f; }   // 立ち止まって、灯りが静まってから
+                break;
+        }
+    }
+    // 次に立つ所：近づいて斬る仲間がいればその真後ろ。いなければ左右を代わる代わる（画面の端へは行かない）
+    float NextPost(Vector2 p, float now)
+    {
+        if (Mathf.Abs(now) > 60f) return Mathf.Sign(now) * 40f;
+        EnemyController m = Shelter(p, 3f);
+        if (m != null) { float a = Vector2.SignedAngle(Vector2.up, (Vector2)m.transform.position - p); if (Mathf.Abs(a) < 34f && Mathf.Abs(Mathf.DeltaAngle(now, a)) > 6f) return a; }
+        folkSide = now > 14f ? -1f : now < -14f ? 1f : -folkSide;
+        return Mathf.Clamp(now + folkSide * Random.Range(15f, 20f), -28f, 28f);
+    }
+    // 自機との間にいる、いちばん近い仲間（within より自機に近い敵だけ）
+    EnemyController Shelter(Vector2 p, float within)
+    {
+        EnemyController best = null; float d = 99f;
+        foreach (EnemyController e in Active)
+        {
+            if (e == null || e == this || e.isDead || e.isObjective || e.IsCharmed || Vector2.Distance(e.transform.position, p) > within || e.transform.position.y < p.y + 0.5f) continue;
+            float q = Vector2.Distance(e.transform.position, transform.position); if (q < d) { d = q; best = e; }
+        }
+        return best;
+    }
+
+    void MoveHewer(Vector2 p, float r)
+    {
+        GunSetup();
+        if (FolkReload >= 0f) { FolkReload += Time.deltaTime / ReloadTime; if (FolkReload < 1f) return; FolkReload = -1f; folkTimer = 0.25f; }
+        if (folkShots >= 3) { folkShots = 0; folkBites = 0; FolkReload = 0f; if (folkGun != null) folkGun.DelayAttack(ReloadTime); return; }
+        if (folkShots != folkBites) { folkBites = folkShots; if (folkShots > 0) hewR = Mathf.Max(1.8f, hewR - 0.45f); }   // 投げたら、2 歩近づく
+        if (r > hewR) { Separate(); RunTo(p, CurrentSpeed * StepPace(0.9f) * (folkState == 1 ? 1.35f : 1.1f), 0f); }
+        if (r <= FolkStop + 0.1f && folkState == 0) { folkState = 1; folkTimer = 0.3f; }
+        if (folkState == 1 && r > hewR + 0.1f) folkTimer = Mathf.Max(folkTimer, 0.2f);   // 歩いている間は投げない
+    }
+
+    void MoveWhirler(Vector2 p, float r)
+    {
+        GunSetup();
+        if (r > FolkStop + (folkState == 1 ? 0.7f : 0f)) { folkState = 0; Separate(); RunTo(p, CurrentSpeed * StepPace(0.5f) * 1.1f, 0f); return; }
+        if (folkState == 0) { folkState = 1; folkTimer = 0.3f; }
+        if (folkShots > 0) { folkShots = 0; folkTimer = 1.1f; return; }   // かがんで石を拾う
+        EnemyController m = Shelter(p, 3.4f); if (m == null) return;
+        float now = Vector2.SignedAngle(Vector2.up, (Vector2)transform.position - p), a = Mathf.Clamp(Vector2.SignedAngle(Vector2.up, (Vector2)m.transform.position - p), -26f, 26f);
+        if (Mathf.Abs(Mathf.DeltaAngle(now, a)) > 5f) Arc(p, a, Mathf.Min(r, FolkStop), CurrentSpeed * 0.7f);   // 回しながら、ゆっくり仲間の陰へ
+    }
+
+    // 当てられた（TakeDamage）
+    void FolkHurt()
+    {
+        if (moveStyle != EnemyMoveStyle.Whirler || folkGun == null || Time.time < fumbleUntil + 0.25f) return;
+        if (folkGun.LoseCharge()) fumbleUntil = Time.time + 0.35f;
     }
 }
