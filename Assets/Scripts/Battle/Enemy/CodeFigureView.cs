@@ -225,7 +225,7 @@ public class CodeFigureView : MonoBehaviour
         RenderLayers.Set(shadow, "Shadow");
         float w = f.ShadowWidth / ppu / Mathf.Max(0.01f, shadow.sprite.bounds.size.x);
         shadow.transform.localScale = new Vector3(w * 1.25f, w * 0.45f, 1f);
-        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.reload = -1; input.reeled = -1; input.guardWind = -1; input.sinceGuard = 10; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
+        input.dead = -1; input.bite = -1; input.grip = -1; input.stuck = -1; input.reload = -1; input.reeled = -1; input.grief = -1; input.guardWind = -1; input.sinceGuard = 10; input.sincePuff = input.sinceRush = input.sinceTrick = input.sinceHop = 10;
         lantern = f as LanternFigure;
         if (lantern != null) { floorLight = NewLight("LampFloor", "Shadow", 5); halo = NewLight("LampHalo", null, body.sortingOrder + 1); }
     }
@@ -358,7 +358,7 @@ public class CodeFigureView : MonoBehaviour
         input.pace = speed; input.away = enemy.Withdrawing; input.climb = drift.y / Mathf.Max(0.3f, drift.magnitude);
         bool runs = figure.FacesTravel && speed > 1.3f && !input.away && parts.AttackProgress < 0f && parts.PoseNow == EnemyPartsVisual.SkillPose.None;   // ★ 2026-12-26 走っている狐・狼は、進む方を向く
         if (runs) { if (Mathf.Abs(drift.x) > 0.6f) Face(drift.x < 0f ? 1f : -1f); }
-        else if (!input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) Face(to.x < 0f ? 1f : -1f);
+        else if (input.grief < 0 && !input.leap && Mathf.Abs(to.x) > (aiming || input.volley ? 0.8f : 0.25f)) Face(to.x < 0f ? 1f : -1f);
         float goal = Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(0.1f, Mathf.Abs(to.x))), -1.1f, 1.15f);
         if ((!aiming || pull > 0.01f) && Mathf.Abs(goal - want) > 0.1f) want = goal;   // 少しのずれでは弓を動かさない
 
@@ -406,6 +406,7 @@ public class CodeFigureView : MonoBehaviour
         if (woke && input.burst > 0) Waken();
         input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
         if (figure is ChiefFigure) { if (hail && !StageCinematics.BossOnStage) hail = false; input.hail = hail; input.iai = enemy.bossMove != null && enemy.bossMove.Iai; input.sinceLamp = lampAt < 0f ? -1 : Time.unscaledTime - lampAt; Kin(dt); }
+        if (figure is ChiefFigure || figure is MothFigure) Mourn();
         if (IsBear || IsBoar) Beasts(dt);
         bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
         if (hop && !hopping) hoppedAt = clock;
@@ -433,7 +434,7 @@ public class CodeFigureView : MonoBehaviour
     }
 
     // 村長：妻（聖職者ルチア）が祈ると、板の溝がともる。先に倒れると、二度とともらない
-    bool hadKin; float lampAt = -1f;
+    float lampAt = -1f;
     public bool hail { get; private set; }   // 登場：剣を掲げたまま、妻の灯を待っている
     public void Hail(bool on) { hail = on; if (on) lampAt = -1f; }
     public void LampLands() { lampAt = Time.unscaledTime; }
@@ -446,11 +447,61 @@ public class CodeFigureView : MonoBehaviour
     public void GuardWind(Vector3 from) { guardFrom = clock; Vector3 d = from - enemy.transform.position; if (Mathf.Abs(d.x) > 0.25f) Face(d.x < 0f ? 1f : -1f); input.guardAim = Mathf.Clamp(Mathf.Atan2(-d.y, Mathf.Max(0.1f, Mathf.Abs(d.x))), -1.1f, 1.3f); }
     public void Guarded(Vector3 from) { if (guardFrom < 0f) GuardWind(from); guardFrom = -1f; guardedAt = clock; input.guards++; }
     public void GuardDrop() { guardFrom = -1f; }
+    // ★ 2026-12-27 相手が先に倒れた時（docs/CHAPTER1_REWORK.md §36-3）：今の動きが終わってから、手を止めて悲しむ。攻撃も技も出さない
+    //   技・崩れている間は必ず待つ。斬る・弾く途中も待つが、斬り続けている時は 1.2 秒まで
+    float swingWait = -1f;
+    public bool Engaged
+    {
+        get
+        {
+            if (input.rally > 0 || input.sinceRally < 0.6 || input.pray > 0 || input.lunge > 0 || reeledAt >= 0f || input.entering || hail) return true;
+            if (!input.melee && input.guardWind < 0 && !(input.guards > 0 && input.sinceGuard < 0.4)) { swingWait = -1f; return false; }
+            if (swingWait < 0f || clock - swingWait > 3f) swingWait = clock; return clock - swingWait < 1.2f;
+        }
+    }
+    float griefAt = -1f; bool grieved, mateSeen; Vector3 mateAt; int baseOrder; int shed;
+    public static bool Grieving(EnemyController e) { CodeFigureView v = For(e); return v != null && (v.input.grief >= 0 || v.input.widowed && !v.grieved); }   // 今の動きが終わるのを待っている間も、新しい技・踏み込みは始めない
+    public static bool Hurting(EnemyController e) { CodeFigureView v = For(e); return v != null && v.figure is ChiefFigure && (v.input.grief >= 0 || v.grip >= 0f); }
+    void Mourn()
+    {
+        CodeFigureView mate = null; foreach (CodeFigureView v in views.Values) if (v != null && v != this && (figure is ChiefFigure ? v.figure is MothFigure : v.figure is ChiefFigure)) { mate = v; break; }
+        if (mate != null) { mateSeen = true; mateAt = mate.shown; }
+        input.widowed = mateSeen && mate == null; double length = figure is ChiefFigure ? ChiefFigure.GriefEnd : MothFigure.GriefEnd;
+        if (input.widowed && !grieved) SkillStatus.Of(enemy).HoldAttacks(0.3f);
+        if (input.widowed && !grieved && !Engaged && grip < 0f && (enemy.bossMove == null || !enemy.bossMove.Acting))
+        {
+            grieved = true; griefAt = clock; baseOrder = body.sortingOrder; SkillStatus.Of(enemy).HoldAttacks((float)length); if (figure is MothFigure) body.sortingOrder += 3;
+        }
+        if (griefAt >= 0f && clock - griefAt >= length) { griefAt = -1f; body.sortingOrder = baseOrder; }
+        input.grief = griefAt < 0f ? -1 : clock - griefAt;
+        if (griefAt >= 0f) { float x = mateAt.x - enemy.transform.position.x; if (figure is ChiefFigure && Mathf.Abs(x) > 0.2f) Face(x < 0f ? 1f : -1f); }
+    }
+    // 悲しんでいる間は、自分では動かない。ルチアだけ、夫の上着の所まで静かにすべって行く
+    public static bool Grieve(EnemyController e)
+    {
+        if (!Grieving(e)) return false; CodeFigureView v = For(e); double t = v.input.grief; if (e.bossMove != null && e.bossMove.Acting) return false;
+        if (v.figure is MothFigure && t > 0.6 && t < MothFigure.Cover)
+        {
+            Vector3 to = v.mateAt - v.shown; to.z = 0f; float d = to.magnitude, left = (float)(MothFigure.Cover - t);
+            if (d > 0.03f) e.transform.position += to / d * Mathf.Min(d, Mathf.Min(2.4f, 1.6f * d / Mathf.Max(0.15f, left)) * Mathf.Clamp01((float)(t - 0.6) / 0.4f) * Time.deltaTime);
+        }
+        return true;
+    }
+    // 上着が 1 枚はがれた時：体から落ちて、その場に残る
+    void Sheds()
+    {
+        if (!(figure is ChiefFigure c)) return;
+        while (shed < c.Shed)
+        {
+            int kind = shed++; if (kind > 1) { FallenCoat.Drop(shown, shown + new Vector3(0.2f * side, 0f, 0f), 2, side, "Shadow", 1, ppu, 1.25f, true); continue; }
+            Vector3 from = shown + new Vector3((kind == 0 ? 0.45f : -0.35f) * side, 0.3f, 0f), to = shown + new Vector3((kind == 0 ? 1.15f : -0.95f) * side, kind == 0 ? 0.1f : 0.24f, 0f);
+            FallenCoat.Drop(from, to, kind, kind == 0 ? side : -side, "Shadow", 2 + kind, ppu, 1.25f, false); ChiefFx.Slip(this);
+        }
+    }
     void Kin(float dt)
     {
         input.guardWind = guardFrom < 0f ? -1 : clock - guardFrom; input.sinceGuard = clock - guardedAt;
         CodeFigureView wife = null; foreach (CodeFigureView v in views.Values) if (v != null && v.figure is MothFigure) { wife = v; break; }
-        if (wife != null) hadKin = true; input.widowed = hadKin && wife == null;
         float lit = wife == null ? 0f : wife.input.pray > 0 ? (float)wife.input.pray : wife.input.sincePray < 2.5 ? 1f : 0f;
         input.kin = Mathf.MoveTowards((float)input.kin, lit, dt / 0.5f);
     }
@@ -549,7 +600,7 @@ public class CodeFigureView : MonoBehaviour
         if (drawn && key == drawnKey) return;
         drawnKey = key; drawTimer = 0f; drawn = true;
         watch.Restart();
-        figure.Draw(shot);
+        figure.Draw(shot); Sheds();
         texture.LoadRawTextureData(figure.Pixels);
         texture.Apply(false, false);
         if (ghost == null && figure.Weapon.paint != null) ghost = SwingGhost.Attach(transform, ppu);
@@ -648,6 +699,7 @@ public class CodeFigureView : MonoBehaviour
         bool act = figure.HasDeathAct;
         input.dead = t;
         if (figure is GatekeeperFigure gate) GateFall(gate, t);
+        if (figure is ChiefFigure) ChiefFall(t); else if (figure is MothFigure && fallStep == 0 && t >= MothFigure.DeadOut) { fallStep = 1; ChiefFx.GoOut(this); }
         if (!weaponShown && t >= (act ? figure.DropAt : 0f))
         {
             // ここからは、落ちて奪われる本物の弓を見せる
@@ -690,6 +742,14 @@ public class CodeFigureView : MonoBehaviour
         if (fallStep == 0 && t >= GatekeeperFigure.LastToll) { fallStep = 1; BellToll.Last(this); }
         if (fallStep == 1 && t >= GatekeeperFigure.Sink + 0.3f) { fallStep = 2; BellToll.Unravel(this); }
         if (fallStep == 2 && t >= GatekeeperFigure.Settle) { fallStep = 3; BellToll.Land(this); }
+    }
+
+    // ★ 2026-12-27 村長の倒れる所：剣を突き立てる・崩れ落ちる。立って残る剣は、描いた剣から、奪って飛んで来る本物の剣へ入れ替わる
+    public Vector3 PlantedSword => shown + new Vector3(-52f / ppu * side, 32f / ppu, 0f);
+    void ChiefFall(float t)
+    {
+        if (fallStep == 0 && t >= ChiefFigure.Plant) { fallStep = 1; ChiefFx.Plant(this); }
+        if (fallStep == 1 && t >= ChiefFigure.Slump + 0.18f) { fallStep = 2; ChiefFx.Slump(this); }
     }
 
     void OnGUI()

@@ -406,6 +406,7 @@ public partial class EnemyController : MonoBehaviour   // ★ 2026-12-16 動き�
             lastStandIn = moveTarget;
         }
         MoveTargetPos = moveTarget.position;
+        if (CodeFigureView.Grieve(this)) return;   // ★ 2026-12-27 村長・ルチア：相手が先に倒れた
         if (bossMove != null && bossMove.Tick(MoveTargetPos)) return;          // ★ 2026-11-09 ボス固有の動き
         if (formation != null && moveStyle != EnemyMoveStyle.File && formation.Holds(this, MoveTargetPos)) { Separate(); return; }   // ★ 陣形：前の列より前へ出ない
         // ★ 2026-12-16 隊は横並びのまま進む：遠いうちは自分の横の位置の分ずらした所へ向かい、近づくと寄せる（近接が届くように）

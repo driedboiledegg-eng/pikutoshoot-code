@@ -10,8 +10,8 @@ public class MothFigure : BrushFigure
     public override float ShadowWidth => 84f;
     public override bool Heavy => true;
     public override bool HasDeathAct => true;
-    public override float DropAt => 1.4f;
-    public override float FadeFrom => 2.2f;
+    public override float DropAt => 2.4f;
+    public override float FadeFrom => 3.5f;
     public override bool OwnSize => true;
     protected override double Stride => 30;
     protected override double Weave(double lx, double ly, double fromLeft, double toRight, int y) => 1;
@@ -19,17 +19,28 @@ public class MothFigure : BrushFigure
     static readonly Rgb[] Wing = Ramp(0x1d1819, 0x3a3130, 0x5b4e4a, 0x7f7068, 0xa39287, 0xc6b7aa), Fur = Ramp(0x2a2322, 0x4c413d, 0x73665f, 0x9b8c82, 0xc0b1a5, 0xdfd3c7), Spot = Ramp(0x1a1618, 0x2f292b, 0x4b4143, 0x6b5a4e, 0x8e7a66), Void = Ramp(0x0b080a, 0x15100f, 0x211918, 0x30241f),
         Blue = Ramp(0x15141c, 0x282734, 0x3c3b4e, 0x545369, 0x706f88, 0x908fa4), Brown = Ramp(0x1a1214, 0x35251f, 0x533a2d, 0x6d4c3b, 0x8a6650), Fire = Ramp(0xc8702c, 0xf0a04a, 0xffd080, 0xfff0c4);
 
+    public const double DeadOut = 1.25, DeadSink = 2.3, Cover = 2.6, GriefEnd = 5.4;   // Cover：夫の上着の所に着いて、おおい始める
     public const double EnterOpen = 1.9, EnterFold = 4.5;
     static readonly Pose Calm = new Pose { hy = 20, light = .3, head = .1 };
-    public override Shot Motion(in Input i)
+    public override Shot Motion(in Input i) { Shot o = Move(i); if (i.widowed && i.pray <= 0 && i.sincePray > 1.4 && i.grief < 0) o.pose.light = 0; return o; }   // 夫が倒れた後は、祈る時しか火がともらない
+    Shot Move(in Input i)
     {
         Shot o = new Shot { yaw = Front, pose = Calm };
-        if (i.dead >= 0)   // 倒れる：翅を開きかける → 火が消える → 翅がしぼんで落ち、布だけが残る
+        if (i.dead >= 0)   // 倒れる：翅をゆっくりいっぱいに開き、火が一度だけ高く燃える → 火が消える → 触角が垂れ、翅が静かにたたまれる → 布だけが残る
         {
-            double t = i.dead; o.speed = Normal;
-            if (t < .8) { o.pose.open = .5; o.pose.ba = .7; o.pose.light = .7; o.pose.hy = 20.5; o.sway = 2 * Math.Sin(t * 40); }
-            else if (t < 1.35) { o.pose.open = .22; o.pose.ba = .1; o.pose.light = 0; o.pose.head = .5; o.pose.hy = 16; o.speed = Slow; }
-            else { o.pose.hy = t < 1.6 ? 9 : 1; o.pose.head = .8; o.pose.light = 0; o.pose.lean = .3; o.speed = Slow + 4; }
+            double t = i.dead; o.speed = 6;
+            if (t < DeadOut) { double u = Ease(t / .9); o.pose.open = .9 * u; o.pose.ba = u; o.pose.light = .3 + .7 * u; o.pose.hy = 20 + 1.2 * u; o.pose.head = .1 - .3 * u; o.sway = 1.8 * Math.Sin(t * 5); }
+            else if (t < DeadSink) { o.pose.open = .3; o.pose.ba = 0; o.pose.light = 0; o.pose.head = .55; o.pose.hy = 16.5; o.speed = 3.8; }
+            else { o.pose.hy = t < DeadSink + .35 ? 9 : 1; o.pose.head = .8; o.pose.light = 0; o.pose.lean = .25; o.speed = 5; }
+            return o;
+        }
+        if (i.grief >= 0)   // 夫が先に倒れた：息をのんで翅がひらく → 火を消し、夫の上着の上へ深くかがんで、翅でおおう → 火のないまま、身を起こす
+        {
+            double t = i.grief; o.speed = 5;
+            if (t < .7) { o.pose.open = .5; o.pose.ba = 1; o.pose.light = .8; o.pose.hy = 21; o.pose.head = -.12; o.speed = 9; }
+            else if (t < Cover) { double u = Ease((t - .7) / 1.2); o.pose.open = .14; o.pose.ba = .4 * (1 - u); o.pose.light = .8 - .45 * u; o.pose.head = .1 + .3 * u; o.pose.lean = .12; o.pose.hy = 21 - 2 * u; o.sway = 4 + 1.4 * Math.Sin(t * 3); }   // 静かにすべって行く
+            else if (t < 4.5) { double u = Ease((t - Cover) / .9); o.pose.open = .14 + .5 * u; o.pose.ba = 0; o.pose.light = Math.Max(0, .35 - .5 * u); o.pose.head = .4 + .32 * u; o.pose.lean = .12 + .1 * u; o.pose.hy = 19 - 5 * u; o.sway = 1.2 * Math.Sin(t * 1.9); }
+            else { o.pose.light = 0; o.pose.head = .3; o.speed = 3.8; }
             return o;
         }
         if (i.entering)   // 登場（BossEntranceAct.GiveLamp の時刻）：翅を閉じてうつむく → 火がゆっくりともる → 翅がゆっくりひらく（決め）→ 夫へ火を送る → 深くうなずきながら翅をたたむ。どれも 1 秒より長くかける

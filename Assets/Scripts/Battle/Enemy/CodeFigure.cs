@@ -75,6 +75,7 @@ public abstract class CodeFigure
         public double grip; public bool awake;          // ボスの構え直し：0〜0.6＝握ってうつむく、1〜＝立ち直る（していない間は -1）・その後ずっと
         public double rally, sinceRally, pray, sincePray;   // 村長の号令・聖職者の祈りの灯：構えの進み（0〜1。していない間は 0）・放ってからの秒
         public double flute, sinceFlute, burst, sinceBurst; public bool demon;   // 獣使いの笛・半魔の目覚め：構えの進み（0〜1。していない間は 0）・放ってからの秒・目覚めた後
+        public double grief;    // 村長・ルチア：相手が先に倒れてからの秒（芝居をしていない間は -1）
         public double reeled;   // 村長・ルチア：崩されて動けない間の秒（していない間は -1）
         public double guardWind, sinceGuard, guardAim; public int guards;   // 村長：矢を弾く構えの秒（していない間は -1）・弾いてからの秒・矢の来る向き（want と同じ）・何度目か
         public bool hail, iai; public double sinceLamp;     // 村長：登場で剣を掲げたまま妻の灯を待つ・今の踏み込みが居合か・灯が剣に届いてからの秒（届く前は負）

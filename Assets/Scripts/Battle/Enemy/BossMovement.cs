@@ -258,7 +258,8 @@ public partial class BossMovement : MonoBehaviour
 
     // ★ 2026-12-27 村長：号令で剣を掲げている間は、踏み込みを始めない（体は 1 つなので）
     bool Calling { get { EnemyPartsVisual p = pattern == Pattern.Swordsman ? GetComponent<EnemyPartsVisual>() : null; return p != null && p.PoseNow != EnemyPartsVisual.SkillPose.None && CodeFigureView.For(enemy) != null; } }
-    bool HoldWound { get { CodeFigureView b = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; return b != null && (Throwing || UnderRoof(b) || (enemy.Status != null && enemy.Status.Stunned)); } }
+    bool HoldWound { get { if (pattern == Pattern.Swordsman && CodeFigureView.For(enemy) is CodeFigureView s) return s.Engaged || CodeFigureView.Grieving(enemy);   // 村長：掲げている・斬っている・崩れている間は待つ
+        CodeFigureView b = pattern == Pattern.GateGuard ? CodeFigureView.For(enemy) : null; return b != null && (Throwing || UnderRoof(b) || (enemy.Status != null && enemy.Status.Stunned)); } }
     static bool UnderRoof(CodeFigureView who) => StageScenery.Gate(who.Feet.y, out float foot, out _) && who.Feet.y >= foot;
     bool Throwing => visual != null && Mathf.Max(visual.GetHeldWindup(0), visual.GetHeldWeaponDraw(0)) > 0.01f;
 
@@ -444,6 +445,7 @@ public partial class BossMovement : MonoBehaviour
         CodeFigureView figure = pattern == Pattern.Skirmisher ? CodeFigureView.For(enemy) : null;
         if (figure != null) { yield return Regrip(figure); yield break; }
         if (pattern == Pattern.GateGuard && CodeFigureView.For(enemy) != null) { yield return GateWound(CodeFigureView.For(enemy), strong ? 2 : 1); yield break; }
+        if (pattern == Pattern.Swordsman && CodeFigureView.For(enemy) != null) { yield return ChiefWound(CodeFigureView.For(enemy), strong ? 2 : 1); yield break; }
         Sound.Play(Sound.EnemySkill, 0.9f);
         if (strong) Sound.PlayFirst(Sound.HitCombined, Sound.EnemyHitCrit, 1f, null, 0f);
         if (visual != null) visual.Flash(strong ? 0.5f : 0.35f);
@@ -509,6 +511,21 @@ public partial class BossMovement : MonoBehaviour
         }
         SlowMotion.Release(this);
         g.grip = -1f; busy = false;
+    }
+
+    // ★ 2026-12-27 村長の傷み（docs/CHAPTER1_REWORK.md §36-3）：2/3 は上着が 1 枚ずり落ちて両手の構えに、1/3 は膝が落ち、剣を杖にして立ち上がる。光の輪・点滅・まとう光は出さない
+    IEnumerator ChiefWound(CodeFigureView v, int n)
+    {
+        v.wear = n; v.tolls = n; SkillStatus.Of(enemy).HoldAttacks((float)(n == 2 ? ChiefFigure.WoundEnd2 : ChiefFigure.WoundEnd));
+        ChiefFx.Hurt(v, n == 2); SlowMotion.Request(this, 0.4f); bool knelt = false, up = false;
+        for (float t = 0f; t < (n == 2 ? ChiefFigure.WoundEnd2 : enemy.HPRatio <= stage3Hp ? 0.85f : ChiefFigure.WoundEnd) && !Dead; t += Time.deltaTime)   // もう 1/3 を切っていたら、続けて次の傷みへ
+        {
+            v.grip = t; if (t > 0.1f) SlowMotion.Release(this);
+            if (n == 2 && !knelt && t >= 0.55f) { knelt = true; ChiefFx.Plant(v); }
+            if (!up && t >= (n == 2 ? 2.08f : 1.22f)) { up = true; v.awake = true; ChiefFx.Rise(v, n == 2); }
+            yield return null;
+        }
+        SlowMotion.Release(this); v.awake = true; v.grip = -1f; busy = false;
     }
 
     void LateUpdate()

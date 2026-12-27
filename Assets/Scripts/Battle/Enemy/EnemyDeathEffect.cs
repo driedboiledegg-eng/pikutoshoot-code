@@ -218,6 +218,13 @@ public class EnemyDeathEffect : MonoBehaviour
         if (s != null) actWeapon.targetAngle = s.bounds.size.y >= s.bounds.size.x ? -actDir * 90f : actDir > 0f ? 0f : 180f;   // 倒れた側へ、穂先を向けたまま横たわる
     }
 
+    // ★ 2026-12-27 コードで描く村長：剣は、体が崩れた後もしばらく立って残る
+    public void StandSword(Vector3 at, float seconds)
+    {
+        if (act != BossDeathAct.SwordPlant || actWeapon == null) return;
+        plantCenter = at; actWeapon.delay = actLen = seconds;
+    }
+
     void OnDestroy()
     {
         foreach (Sprite sprite in createdSprites)

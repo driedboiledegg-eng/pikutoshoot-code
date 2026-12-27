@@ -160,6 +160,7 @@ public class EnemySkillController : MonoBehaviour
             if (enemyController.hasEntrance && CodeFigureView.For(enemyController) is CodeFigureView v && v.GuardsByBody)
                 foreach (EnemySkillSlot s in skillSlots) if (s != null && s.skill is RallySkill) { s.cooldownTimer = s.GetCooldown(); s.readyToCast = true; s.waitTimer = -20f; }
         }
+        if (CodeFigureView.Hurting(enemyController) || CodeFigureView.Grieving(enemyController)) return;   // ★ 2026-12-27 傷み・悲しむ芝居の間
         if (Chapter5Field.IsSilenced(enemyController)) return;   // ★ 2026-11-02 5章 沈黙
         if (enemyController.Burrowed) return;   // ★ 2026-12-21 潜っている間（土竜）は使わない
         if (enemyController.breaker != null && enemyController.breaker.Broken) return;   // ★ 2026-12-18 崩れている間は使わない（クールタイムも進まない）
