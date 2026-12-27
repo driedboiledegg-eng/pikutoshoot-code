@@ -626,3 +626,32 @@ Wood: sun-bleached and salt-worn, light greyish tan with visible grain, clearly 
 Clear light and shadow in 5 or 6 flat tones for each material. Soft warm morning sunlight from the top-left, cool bluish shadows, medium brightness, not high-contrast, crisp square pixels of one single size, as if the big boat were about 125 pixels wide and the net rack about 110 pixels wide. Edges are a darker shade of the object's own color, no thick black outline.
 NOT cute, not a toy, not new, not a luxury boat, no people, no animals, no fish, no letters, no emblem, no flag, no red, no gold, no glow, no sparkles, no text, no numbers, no sand, no ground, no water, no shadow on the ground, no pink or magenta tint on the objects.
 ```
+
+# 1 章の地図（2026-12-27）
+マップの画面の、島 1 枚の絵。前の地図は、作り直した面と合わない（畑が門の外・噴水・難破船・尖塔の教会・風車・赤と青の屋根・紫の遺跡）。下絵＝`Tools/scenery/c1_map_guide.py`（面の位置 `SPOTS` は、入れる時の `StageData.mapPosition` の元。番号入りは `ArtSource/work/map_c1_番号入り.png`）。
+- **印・番号・道の点線はゲームが描く**ので、絵には入れない
+- 左下の岩礁の折れた柱は 0 章の封印跡（★案。開発者が要らなければ、その 1 文と下絵の柱を消す）
+
+## 1 章の地図「セルペンティア島」（真四角 1 枚）
+見る所：①畑が門の内側（柵の中）にあるか　②噴水・難破船・風車・高い尖塔・赤や青の屋根が残っていないか　③村の奥でいちばん大きいのが、灯りのついた村長の家か　④右の森が下へ行くほど暗く、道が途中で消えるか　⑤文字・番号・点線・丸い印が描かれていないか　⑥左下の小舟から大門まで、道がつながっているか
+見本：ArtSource/raw/ch1/pose/map_guide.png, ArtSource/raw/ch1/pose/map_places.png, ArtSource/raw/ch1/pose/map_ref.png
+→ `ArtSource/raw/ch1/map_c1.png`
+```
+Pixel art game world map, one square image, a whole island seen from above, framed by a narrow torn parchment border.
+IMAGE 1 is a plain block layout. It defines the exact position and size of every place, road, field, building, forest and rock. Follow it exactly: do not move, add, remove or mirror any place. Its flat colors, smooth coastline and round trees are only placeholders.
+IMAGE 2 shows twelve finished places of this island, in order, left to right and top to bottom. The buildings and landmarks on the map must be recognizable small versions of these: same materials, same roofs, same muted colors.
+IMAGE 3 shows pieces of an older map. Use it only for how small things are drawn on a map: rugged rocky cliffs, little rocks in the shallow water, dense tree crowns, torn paper edge, pixel size. It is too bright and too colorful: make the new map darker, warmer and more muted.
+Camera: orthographic, looking down from above at a steep angle, no perspective, the same view for every building and tree. No sky, no horizon.
+Style: a richly detailed 2D illustration painted by hand in pixels, with a strong feeling of volume through painted light and shadow. It must look painted, NOT like a 3D render. Light from the top-left, cool shadows.
+Story: an island of earthquakes at the edge of the world. A small, poor fishing village lives between the sea and a deep forest. It is quiet, because the people have just heard the alarm bell. Thin dark cracks from the earthquakes run through the ground, as drawn in IMAGE 1.
+Lower left: a pale sand beach in shallow turquoise water. One small wooden fishing boat with a rolled-up cream sail is pulled up on the sand, with a drying net rack beside it.
+From the beach a narrow dirt road leads up to the right through a green daylight forest: first past a great tree torn out by its roots, lying beside the road, then past mossy boulders with a small spring pool, then to the main gate of the village.
+Center and upper middle: the village, inside one low fence of rough logs. At the bottom of the fence stands the main gate: a simple open wooden gate with a flat shingle roof on leaning log posts. Directly behind the gate, INSIDE the fence, lie the four fields on both sides of the road: two of ripe wheat with haystacks and two with rows of green vegetables. Above the fields is a round cobblestone square with a roofed stone well in the middle and four poor market stalls with patched, faded striped cloth. Around and above the square stand a few small crooked houses with brown wooden shingle roofs or straw roofs, and one small, low stone chapel with a round window glowing warm yellow and a tiny wooden bell frame on its roof. At the top of the village stands the largest building, the house of the village chief: a wide, low, brown-roofed wooden house with a wide open door full of warm lamp light.
+Right side of the fence: a small back gate. From it a road with an abandoned loaded cart leads into the forest on the right.
+The whole right side: old, deep, dark green forest, darker and denser toward the bottom. The road passes under a huge arch of tree roots, becomes a faint trail and then disappears. Further down, with no road at all, a tall broken tree trunk with claw marks stands in a tiny clearing.
+Lower right: a cold grey rocky hollow with the black mouth of a beast den, held by thick old tree roots, with weathered animal bones on the ground in front of it.
+Lower left corner, in the sea: a small dark reef with a few broken, very old grey stone pillars.
+Colors: muted and earthy. Old wood brown, straw, dull olive green, dark blue-green, grey stone, pale sand, deep teal sea. The only bright spots are the warm lights of the chapel window and the chief's door.
+Clear light and shadow in 5 or 6 flat tones for each material, crisp square pixels of one single size, readable when shown small.
+NO text, NO letters, NO numbers, NO icons, NO map pins, NO circles, NO dotted line, NO compass, NO fountain, NO shipwreck, NO windmill, NO tall church tower, NO castle walls, NO stone towers, NO red roofs, NO blue roofs, NO palm trees, NO purple, NO people, NO animals, NO monsters, NO dragon, NO glow effects, NO sparkles. NOT cute, not a toy.
+```

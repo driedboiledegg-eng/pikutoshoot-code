@@ -19,7 +19,7 @@ TITLES = {
     'BOSS_ART_PROMPTS.md':
         '★ ボスの本当の姿（いま作る物は無し（1 章の 4 人はそろった）。黒塗りはゲームが付ける）',
     'SCENERY_ART_PROMPTS.md':
-        '背景の置き物（視点をそろえる版：1 章 1 面 舟と網・2・3 面 倒れた大木・水場の岩・12 面 洞窟・骨の山・ねぐら'
+        '★ いま作る物：1 章の地図 1 枚（すぐ下）。ほかは作り終わった背景の置き物（1 章 1 面 舟と網・2・3 面 倒れた大木・水場の岩・12 面 洞窟・骨の山・ねぐら'
         'の物・1 章 11 面 倒木・折れ木・森の奥の物・1 章 10 面 大きな根・獣の骨・森の中の物・1 章 9 面 荷車・'
         '裏の門・道ばたの物・1 章 8 面 村長の家・庭の物・1 章 7 面 家・礼拝堂・庭の物・1 章 6 面 市の屋台・井戸'
         '・小物・1 章 4 面 村の大門・1 章 2・3 面の森・2 章 4 面・0 章 1 面 封印跡）',
@@ -54,7 +54,7 @@ def pose_images(refs):
 
 
 def main():
-    docs = sys.argv[1:] or ["docs/BOSS_ART_PROMPTS.md", "docs/SKILL_ICON_PROMPTS.md", "docs/SCENERY_ART_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
+    docs = sys.argv[1:] or ["docs/SCENERY_ART_PROMPTS.md", "docs/BOSS_ART_PROMPTS.md", "docs/SKILL_ICON_PROMPTS.md", "docs/FIGURE_ART_PROMPTS.md", "docs/CHAPTER3_ART_FIX.md", "docs/CHAPTER2_ART_FIX.md", "docs/CHAPTER1_ART_FIX.md", "docs/WEAPON_MOTION_PROMPTS.md"]
     groups = []
     for d in docs:
         jobs = ga.parse(os.path.join(ROOT, d))
@@ -68,6 +68,7 @@ def main():
                 done = False
             # ★ 2026-12-26 もう絵が届いた物は、見本の画像を入れない（ページは 16 MB まで）
             items.append({"name": name, "path": path, "size": ga.size_for(path), "refs": refs, "pose": [] if done else pose_images(refs), "prompt": prompt, "done": done})
+        items.sort(key=lambda it: it["done"])   # まだの物を上に
         groups.append({"doc": d, "title": TITLES.get(os.path.basename(d), os.path.basename(d)), "items": items})
     data = json.dumps(groups, ensure_ascii=False)
     page = TEMPLATE.replace("__DATA__", data.replace("</", "<\\/")).replace("__IMAGES__", json.dumps(IMAGES))
