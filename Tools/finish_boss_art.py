@@ -13,6 +13,7 @@ ap.add_argument("src"); ap.add_argument("name")
 ap.add_argument("--shadow", type=float, default=1.0, help="大きな影の強さ")
 ap.add_argument("--face", default="0.43,0.2", help="顔の場所（左から, 上から。0〜1）。ここは影を浅く、線を残す")
 ap.add_argument("--flat", action="store_true", help="線と平らな色だけの絵（型で作った絵）。元の線と色を残し、影・色味・かすれだけを足す")
+ap.add_argument("--earth", type=float, default=0, help="桃色に寄った茶色を、土の茶色へ直す強さ（0〜1。肌とはっきりした赤は変えない）")
 ap.add_argument("--out")
 o = ap.parse_args()
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,10 @@ alpha = np.clip(1 - (pink - .12) / .5, 0, 1)
 g = a[..., 1]
 a[..., 0] = np.where(pink > .05, np.minimum(a[..., 0], g + 12), a[..., 0])
 a[..., 2] = np.where(pink > .05, np.minimum(a[..., 2], g + 16), a[..., 2])
+if o.earth > 0:   # ★ 2026-12-27 村長の上着
+    hi, lo = a.max(-1), a.min(-1)
+    pick = o.earth * (a[..., 0] >= a[..., 1]) * smooth(8, 20, hi - lo) * (1 - smooth(70, 100, hi - lo)) * (1 - smooth(150, 185, hi)) * (a[..., 0] >= a[..., 2])
+    a[..., 0] *= 1 - .05 * pick; a[..., 1] *= 1 + .07 * pick; a[..., 2] *= 1 - .13 * pick
 # 背景だった所は、いちばん近い体の色で埋める（細い枝や髪の先に、背景の色が混ざらないように）
 near = nd.distance_transform_edt(alpha < .9, return_distances=False, return_indices=True)
 a = a[near[0], near[1]]
