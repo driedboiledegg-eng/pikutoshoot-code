@@ -19,6 +19,7 @@ public class BearRageSkill : SkillBase
     public override SkillChannel Channels => SkillChannel.Cast | SkillChannel.Buff | SkillChannel.Duration;
     protected override bool StunCancelsWindup => true;
     protected override bool EnemyUsesCircle => false;
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null && DrawnCaster.IsBear;   // ★ 2026-12-26 コードで描く熊：土と体の動きだけで見せる
 
     public override void CollectHighlights(List<Component> into) { AddPlayerWeapons(into); }
 
@@ -83,7 +84,7 @@ public class BearRageSkill : SkillBase
             EnemyVisualController ev = CasterTransform.GetComponentInChildren<EnemyVisualController>();
             Bounds b = ev != null && ev.MainBody != null && ev.MainBody.sprite != null ? ev.MainBody.bounds : new Bounds(CasterPosition, new Vector3(0.8f, 1f, 0f));
             float cs = Mathf.Clamp(b.size.y * 1.3f, 1.8f, 2.8f);
-            crest = BearCrestFx.Spawn(CasterTransform, new Vector3(b.center.x, b.max.y + cs * 0.42f, 0f) - CasterPosition, cs, color, duration * 0.6f, "Effect", 4);
+            if (!BodyOnly) crest = BearCrestFx.Spawn(CasterTransform, new Vector3(b.center.x, b.max.y + cs * 0.42f, 0f) - CasterPosition, cs, color, duration * 0.6f, "Effect", 4);
             enemyClaws = StartCoroutine(EnemyScratch(duration));
         }
         return c;
@@ -109,17 +110,25 @@ public class BearRageSkill : SkillBase
         float steam = 0f;
         int done = 0;
         float[] at = { 0.35f, 0.7f };
+        CodeFigureView drawn = BodyOnly ? DrawnCaster : null;
         while (Time.time - t0 < duration && CasterAlive)
         {
             float k = (Time.time - t0) / duration;
             if ((steam -= Time.deltaTime) <= 0f)
             {
                 steam = Mathf.Lerp(0.18f, 0.06f, k);
-                SkillParticles.Burst(CasterPosition + new Vector3(Random.Range(-0.4f, 0.4f), 0.6f, 0f), SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.45f), 1, 0.5f, 0.8f, 0.14f, -0.6f);
+                if (drawn != null) WildDots.Steam(drawn.PictureCenter + new Vector3(Random.Range(-0.3f, 0.3f), 0.35f, 0f));
+                else SkillParticles.Burst(CasterPosition + new Vector3(Random.Range(-0.4f, 0.4f), 0.6f, 0f), SkillFx.A(Color.Lerp(color, Color.white, 0.5f), 0.45f), 1, 0.5f, 0.8f, 0.14f, -0.6f);
             }
             if (done < at.Length && k >= at[done])
             {
                 float side = done % 2 == 0 ? -1f : 1f;
+                if (drawn != null)
+                {
+                    Vector3 paw = drawn.Feet + new Vector3(drawn.FacingX * 0.5f + side * 0.14f, 0f, 0f);
+                    WildDots.Gouge(paw + new Vector3(0f, -0.06f, 0f), side < 0f, 3.5f); WildDots.Kick(paw, new Vector2(-drawn.FacingX, 0.3f), 14, 2.6f, 0.4f);
+                    CameraShake.Shake(0.04f, 0.1f); done++; yield return null; continue;
+                }
                 GroundClaw(CasterPosition + new Vector3(side * 0.6f, -0.3f, 0f), 0.9f, side, 1.4f);
                 SkillParticles.Burst(CasterPosition + new Vector3(side * 0.55f, -0.4f, 0f), new Color(0.55f, 0.4f, 0.3f, 0.8f), 8, 1.8f, 0.4f, 0.1f, 0.4f);
                 CameraShake.Shake(0.04f, 0.1f);
@@ -341,6 +350,19 @@ public class BearRageSkill : SkillBase
     protected override void OnDestroy() { base.OnDestroy(); if (rageKey != null) EndRage(); ClearSpirit(); }
 
     // ─── 敵（熊）：立って胸を叩いた後、8 秒 攻撃 ×1.3・はじかれない。体が赤く熱を帯びて湯気（SkillStatusVisual の縁取り・昇る粒） ───
+    // 立ち上がった前足で、地面を叩く。土の輪が地面を這って広がり、土が四方へ跳ねる
+    IEnumerator Slam(CodeFigureView drawn)
+    {
+        yield return new WaitForSeconds(0.1f);
+        if (drawn == null || !CasterAlive) yield break;
+        Vector3 at = drawn.Feet + new Vector3(drawn.FacingX * 0.4f, 0f, 0f);
+        WildDots.Wave(at, 40, 1.5f);
+        WildDots.Kick(at, Vector2.left, 16, 3.2f, 0.7f); WildDots.Kick(at, Vector2.right, 16, 3.2f, 0.7f); WildDots.Kick(at, Vector2.up * 0.6f, 12, 3f, 0.6f);
+        WildDots.Gouge(at + new Vector3(-0.16f, -0.05f, 0f), true, 3.5f); WildDots.Gouge(at + new Vector3(0.16f, -0.05f, 0f), false, 3.5f);
+        CameraShake.Shake(0.16f, 0.3f);
+        yield return HitStop(0.06f);
+    }
+
     void EnemyRage()
     {
         EnemyController self = caster is EnemySkillCaster ec ? ec.Enemy : null;
@@ -348,6 +370,7 @@ public class BearRageSkill : SkillBase
         SkillStatus.Of(self).Add(enemyDuration, power: enemyPower, knockbackImmune: true, color: color);
         Vector3 pos = CasterPosition;
         if (enemyClaws != null) { StopCoroutine(enemyClaws); enemyClaws = null; }
+        if (BodyOnly) { DrawnCaster.Rage(enemyDuration); StartCoroutine(Slam(DrawnCaster)); return; }
         SkillFx.Burst(pos, 0.5f, 3f, color, 0.5f);
         SkillFx.Burst(pos, 0.5f, 2.2f, color, 0.4f);
         SkillFx.Burst(pos, 0.8f, 2.2f, SkillFx.A(color, 0.6f), 0.35f, SkillFx.Glow);

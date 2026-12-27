@@ -17,7 +17,7 @@ public class ClericFigure : LanternFigure
         if (i.dead >= 0) { Shot f = Fall(i.dead); f.pose.light = i.dead < .15 ? .6 : 0; f.pose.open = .5; return f; }
         Shot o = new Shot { yaw = .5, pose = Calm };
         if (i.pray > 0) { double q = Ease(i.pray * 1.2); o.pose.hy = 17.5 + 3 * q; o.pose.lean = .22 - .18 * q; o.pose.head = .4 - .42 * q; o.pose.open = q; o.pose.light = .35 + .55 * q; o.sway = 1.4 * Math.Sin(i.time * 17) * q; o.speed = Normal; return o; }
-        if (i.sincePray < .9) { o.pose.hy = 21; o.pose.lean = .02; o.pose.head = -.04; o.pose.open = 1; o.pose.light = 1; o.sway = i.sincePray < .15 ? 5 : 0; o.speed = Quick; return o; }
+        if (i.sincePray < .9) { o.pose.hy = 21; o.pose.lean = .02; o.pose.head = -.04; o.pose.open = 1; o.pose.light = i.sincePray < .5 ? 1.8 : 1; o.sway = i.sincePray < .15 ? 5 : 0; o.speed = Quick; return o; }
         if (i.stagger) { o.pose.hy = 16.5 + .3 * Math.Sin(i.time * 2.2); o.pose.lean = .3; o.pose.head = .62; o.pose.open = 0; o.pose.light = .12; o.speed = Slow; return o; }   // 祈った後：灯りが弱まり、深くうつむく
         if (i.bite >= 0) { if (i.bite < .5) { o.pose.lean = -.02; o.pose.hx = -3; } else if (i.bite < .72) { o.pose.lean = .5; o.pose.hx = 6; o.sway = -5; o.speed = Snap; } return o; }
         if (i.walking) { Pose legs = Calm; double u = Feet(i.distance, 3.5, 2, ref legs), side = Math.Cos(i.distance / Stride * Math.PI); o.pose = legs; o.pose.hy = 19.4 + .9 * Math.Sin(u * Math.PI); o.pose.lean = .2; o.yaw = .5 + .1 * side; o.sway = 2.6 * side; return o; }   // 小さな歩幅で、よちよちと揺れる
@@ -46,13 +46,13 @@ public class ClericFigure : LanternFigure
         // すき間：黒い中に灯り
         for (int s = 0; s <= 24; s++) { double u = .17 + s * .026, w = Math.Pow(Math.Sin(Math.PI * Math.Min(1, (s + .8) / 25.0)), .8) * (1.5 + 3.4 * o); P c = On2(u, -.28); Limb(new P(c.x, c.y, c.z - w), new P(c.x, c.y, c.z + w), 1.1, 1.1, Dark); }
         P lamp = On2(.46, -.28); lamp.z += .5; keep = true;
-        if (p.light > .05) { double k = p.light, r = 1.4 + 1.3 * o; Limb(new P(lamp.x, lamp.y - 1, lamp.z), new P(lamp.x, lamp.y + 2 + 6 * o, lamp.z), r, r * .4, new Rgb(255, 166, 78).Mul(.55 + .45 * k)); if (k > .3) Limb(lamp, new P(lamp.x, lamp.y + 2.5 * o, lamp.z), r * .5, .6, new Rgb(255, 232, 176).Mul(.65 + .35 * k)); }
+        if (p.light > .05) { double k = Math.Min(1, p.light), r = 1.4 + 1.3 * o + 1.4 * Math.Max(0, p.light - 1); Limb(new P(lamp.x, lamp.y - 1, lamp.z), new P(lamp.x, lamp.y + 2 + 6 * o, lamp.z), r, r * .4, new Rgb(255, 166, 78).Mul(.55 + .45 * k)); if (k > .3) Limb(lamp, new P(lamp.x, lamp.y + 2.5 * o, lamp.z), r * .5, .6, new Rgb(255, 232, 176).Mul(.65 + .35 * k)); }
         keep = false; Glim(lamp, p.light * (.4 + .4 * o)); Eye = Eye2 = At(lamp.x, lamp.y, lamp.z); Muzzle = Eye;
         for (int k = 0; k < 6; k++) { double u = .2 + k * .125 + Vary(k + 9, .03), d = (k & 1) == 0 ? -.34 : .3; Wrap(u - d * .5, u + d * .5, R(u) * 1.03, .45, String, o > .4 && k < 5 ? gap : 0); }   // 細い糸だけが、すき間を渡る
         // 頭の先：絞った布の端が、前へ垂れる
         P top = Spine(.95); for (int k = 0; k < 5; k++) { double a = .5 + k * .3 + sway * .04; P m = new P(top.x + Math.Sin(a) * 4, top.y + Math.Cos(a) * 4 + 1, top.z + (k - 2)), e = new P(m.x + Math.Sin(a + .7) * (4 + 3 * Hash(k, 5)), m.y + Math.Cos(a + .7) * 5, m.z); Limb(top, m, 2, 1.6, k % 2 == 0 ? Linen : LinenDark); Limb(m, e, 1.5, .7, k % 2 == 0 ? LinenLight : Linen); }
         Wrap(.905, .925, .36, .9, String, 0);
         for (int k = 0; k < 5; k++) { P a = On(.22 + k * .13, (k % 2 == 0 ? .7 : -.66) * wide * R(.22 + k * .13), wide * .5), b = new P(a.x - .5 * sway + (Hash(k, 2) - .5) * 3, Math.Max(1, a.y - 7 - 5 * Hash(k, 8 + Kind)), a.z + 1); Line(a, b, String.Mul(.85)); }   // ほどけた糸
-        Lit(12 + 20 * o);
+        Lit(12 + 20 * o + 18 * Math.Max(0, p.light - 1));
     }
 }

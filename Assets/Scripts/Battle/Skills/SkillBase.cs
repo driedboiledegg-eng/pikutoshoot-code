@@ -541,8 +541,8 @@ public abstract class SkillBase : MonoBehaviour
         else
         {
             NotifyActivation();
-            PlayCastBurst();
-            if (IsEnemyCast && CasterAlive) SkillCastFx.ReleaseOnly(CastLook(), CasterPosition);   // ★ ためない敵のスキルも、放つ瞬間ははじける
+            if (!BodyOnly) PlayCastBurst();
+            if (IsEnemyCast && CasterAlive && !BodyOnly) SkillCastFx.ReleaseOnly(CastLook(), CasterPosition);   // ★ ためない敵のスキルも、放つ瞬間ははじける
             PlayEnemyRelease();
             InvokeActivate();
             BeginCooldown();
@@ -559,7 +559,7 @@ public abstract class SkillBase : MonoBehaviour
             Sound.Play(Sound.EnemySkill);
             Color ec = SkillColor;
             Announce(ec);
-            EnemySkillEffect.Burst(CasterPosition, ec);
+            if (!BodyOnly) EnemySkillEffect.Burst(CasterPosition, ec);
             return;
         }
         NotifyPlayerUse();
@@ -690,7 +690,7 @@ public abstract class SkillBase : MonoBehaviour
 
         // スキル発動！
         if (!notified) NotifyActivation();
-        if (charge != null) charge.Release(); else PlayCastBurst();
+        if (charge != null) charge.Release(); else if (!BodyOnly) PlayCastBurst();
         PlayEnemyRelease();
         InvokeActivate();
 

@@ -36,6 +36,9 @@ public class BoarFigure : BallFigure
             Stepping(ref o.pose, 1, .3, Cycle(i.pace), Size); o.pose.lean = -.1; o.pose.head = -1.25; o.pose.hx = 2; o.speed = Snap;
             return o;
         }
+        if (i.skid > 0) { o.pose.hx = -4; o.pose.hy = 14; o.pose.lean = .14; o.pose.head = .1; o.pose.bx = 6; o.pose.dx = 6; o.speed = Quick; return o; }   // 外れた：前足で踏ん張って滑る
+        if (i.daze > 0) { o.pose.hy = 15.4; o.pose.hx = 1.2 * Math.Sin(i.time * 5); o.pose.head = -.45 + .5 * Math.Sin(i.time * 15) * Clamp(i.daze * 2, 0, 1); o.pose.lean = .05 * Math.Sin(i.time * 5); o.yaw = Front + .16 * Math.Sin(i.time * 15); if (i.time % .5 < .2) o.pose.light = 1; o.speed = Quick; return o; }   // 当たった：頭を振ってふらつく
+        if (i.back) { Stepping(ref o.pose, 0, .6, Cycle(i.pace), Size); o.pose.lean = -.05; o.pose.head = -.55; o.pose.hx = -1; o.speed = Quick; return o; }   // 助走を取る後ずさり
         if (i.charge > 0)   // 突進の構え：頭を下げ、前足で地面をかく
         {
             double w = Ease(i.charge * 3), s = Math.Sin(i.time * 9);

@@ -46,6 +46,7 @@ public class BoarChargeSkill : DragSkillBase
     // ★ 2026-11-14 ための演出：共通の魔法陣を獣の魔法陣にし（Emerge 側の魔法陣は出さない）、光の柱・光の線は出さない
     protected override SkillCastFx.Motif CastMotif => SkillCastFx.Motif.Beast;
     protected override MagicCircleTextures.Style? CastCircle => MagicCircleTextures.Style.Beast;
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null && DrawnCaster.IsBoar;   // ★ 2026-12-26 コードで描く猪：光の輪を出さない
     public override bool PlayerUsesRange => true;      // 強化の画面に「範囲」を出す
 
     // ★ 敵が使う時の「ため」とモーション
@@ -354,6 +355,25 @@ public class BoarChargeSkill : DragSkillBase
         EnemyController enemy = ec.Enemy;
         float dashTime = len / Mathf.Max(0.1f, enemySpeed);
         float cw = chargeWindup * EnemyWindupMul;   // ★ 2026-11-14 敵のための倍率
+        CodeFigureView drawn = DrawnCaster; if (drawn != null && !drawn.IsBoar) drawn = null;   // ★ 2026-12-26 コードで描く猪：後ずさり・土・踏ん張り
+        Transform near = NearestOpponent();
+        if (drawn != null && near != null)
+        {
+            // 0. 助走を取る：自機から後ずさる。突進が届かなくなる所までは下がらない
+            Vector2 off = enemy.transform.position - near.position; float room = Mathf.Min(BackStep, len - 0.6f - off.magnitude);
+            if (room > 0.25f)
+            {
+                Vector2 away = off.sqrMagnitude > 0.01f ? off.normalized : Vector2.up; float bt = BackTime * room / BackStep;
+                enemy.PauseMovement(bt + 0.2f); drawn.Back(bt); Vector3 from = enemy.transform.position;
+                for (float b = 0f; b < bt; b += Time.deltaTime)
+                {
+                    if (enemy == null) yield break;
+                    if (StunnedNow(enemy)) { drawn.Back(0f); CancelCharge(enemy, null); yield break; }
+                    float k = Mathf.Clamp01(b / bt); enemy.transform.position = from + (Vector3)(away * room * (k * k * (3f - 2f * k)));
+                    yield return null;
+                }
+            }
+        }
         enemy.PauseMovement(cw + warnDuration + dashTime + 0.3f);
 
         // 1. 身をかがめて足で地面をかく
@@ -363,15 +383,16 @@ public class BoarChargeSkill : DragSkillBase
             parts.PlaySkillPose(EnemyPartsVisual.SkillPose.Charge, cw + warnDuration + 0.3f,
                 aimAt != null ? aimAt.position : enemy.transform.position);
         windupParts = parts;
-        float t = 0f;
+        float t = 0f, rakeIn = 0.2f;
         BeginWindup(cw);   // ★ 2026-11-14 黒羽の群れなどで外から延ばせる（DelayWindup）
         while (WindupRunning)
         {
             if (enemy == null) { EndWindup(); yield break; }
             if (StunnedNow(enemy)) { EndWindup(); CancelCharge(enemy, parts); yield break; }   // すくんだら取りやめ
-            if (Random.value < 0.15f)
+            if (drawn != null) Rake(drawn, enemy, ref rakeIn);
+            else if (Random.value < 0.15f)
                 SkillParticles.Burst(enemy.transform.position + Vector3.down * 0.3f, Dust, 4, 1.5f, 0.5f, 0.18f, -0.2f);
-            if (Random.value < 0.5f)
+            if (drawn == null && Random.value < 0.5f)
                 SkillFx.Burst(enemy.transform.position + (Vector3)(Random.insideUnitCircle * 0.3f) + Vector3.down * 0.3f,
                     0.2f, 0.7f, Dust, 0.4f, SkillFx.Glow, "Shadow", 4);
             t += Time.deltaTime;
@@ -389,6 +410,7 @@ public class BoarChargeSkill : DragSkillBase
         SpriteRenderer ring = target != null
             ? SkillFx.Make("BoarWarnRing_Auto", SkillFx.TargetRing, target.position + Vector3.down * 0.3f, 1.1f, Warn, "Shadow", 3)
             : null;
+        float bandLen = drawn != null && target != null ? Mathf.Min(len, Vector2.Distance(target.position, enemy.transform.position) + 0.5f) : len;   // ★ 2026-12-26 自機の少し先まで
         t = 0f;
         BeginWindup(warnDuration);
         while (WindupRunning)
@@ -400,7 +422,7 @@ public class BoarChargeSkill : DragSkillBase
             float grow = Mathf.Clamp01(t / 0.3f);
             if (bandWobble > 0f) { bandWobble -= Time.deltaTime; grow *= 1f - 0.35f * Mathf.Sin(Mathf.Clamp01(bandWobble / 0.3f) * Mathf.PI); }
             float blink = 0.45f + 0.4f * Mathf.Abs(Mathf.Sin(t * 10f));
-            float L = len * grow;
+            float L = bandLen * grow; if (drawn != null) Rake(drawn, enemy, ref rakeIn);
             band.transform.position = enemy.transform.position + (Vector3)(dir * L * 0.5f) + (bandWobble > 0f ? (Vector3)(Random.insideUnitCircle * 0.06f) : Vector3.zero);
             band.transform.localScale = new Vector3(Mathf.Max(0.01f, L) / bandNative, 0.55f / bandNative, 1f);
             band.color = SkillFx.A(Warn, Warn.a * blink * 0.55f);   // ★ 2026-12-26 共通の光の絵がほぼ透明で、帯が見えていなかった
@@ -421,13 +443,14 @@ public class BoarChargeSkill : DragSkillBase
         {
             if (enemy == null) yield break;
             enemy.transform.position += (Vector3)(dir * enemySpeed * Time.deltaTime);
-            if (Random.value < 0.6f)
+            if (drawn != null) { if ((rakeIn -= Time.deltaTime) <= 0f) { rakeIn = 0.035f; WildDots.Kick(drawn.Feet + (Vector3)(-dir * 0.2f), -dir, 5, 3f, 0.45f); } }
+            else if (Random.value < 0.6f)
                 SkillFx.Burst(enemy.transform.position + Vector3.down * 0.3f, 0.2f, 0.6f, Dust, 0.3f, SkillFx.Glow, "Shadow", 4);
             foreach (Component c in SkillEffects.OpponentsIn(caster, enemy.transform.position, hitRadius + 0.2f))
             {
                 // 4. プレイヤーに当たった：少し跳ね返って 1 秒ふらつく（反撃の時間）
                 SkillEffects.Damage(caster, c, damage);
-                hit = true;
+                hit = true; if (drawn != null) drawn.Daze(staggerTime);
                 yield return Recoil(enemy, -dir, staggerTime);
                 break;
             }
@@ -435,7 +458,29 @@ public class BoarChargeSkill : DragSkillBase
             t += Time.deltaTime;
             yield return null;
         }
+        if (!hit && enemy != null && drawn != null)
+        {
+            // 外れた：前足で踏ん張り、土を前へ押しながら滑って止まる
+            enemy.PauseMovement(SkidTime + 0.35f); drawn.Skid(SkidTime + 0.25f); float dustIn = 0f;
+            for (float s = 0f; s < SkidTime; s += Time.deltaTime)
+            {
+                if (enemy == null) yield break;
+                if (StunnedNow(enemy)) yield break;
+                float v = enemySpeed * 0.45f * (1f - s / SkidTime); enemy.transform.position += (Vector3)(dir * v * Time.deltaTime);
+                if ((dustIn -= Time.deltaTime) <= 0f) { dustIn = 0.05f; WildDots.Kick(drawn.Feet + (Vector3)(dir * 0.35f), dir, 5, 2.4f, 0.6f); }
+                yield return null;
+            }
+            yield break;
+        }
         if (!hit && enemy != null) SkillParticles.Burst(enemy.transform.position, Dust, 12, 2f, 0.5f, 0.2f);
+    }
+
+    const float BackStep = 1.5f, BackTime = 0.4f, SkidTime = 0.35f;
+    // 前足で地面をかくたびに、土が後ろへ飛ぶ（BoarFigure の構えの足と同じ速さ）
+    static void Rake(CodeFigureView drawn, EnemyController enemy, ref float next)
+    {
+        if ((next -= Time.deltaTime) > 0f) return;
+        next = 0.7f; WildDots.Kick(drawn.Feet + new Vector3(drawn.FacingX * 0.25f, 0.02f, 0f), new Vector2(-drawn.FacingX, 0.2f), 14, 2.8f, 0.4f);
     }
 
     // 当たった後：少し跳ね返り、ふらつく（SkillStatus のすくみ → 頭の上に星）
@@ -445,7 +490,8 @@ public class BoarChargeSkill : DragSkillBase
         enemy.PauseMovement(stagger + 0.3f);
         SkillStatus.Of(enemy).Stun(stagger);
         Vector3 p = enemy.transform.position;
-        SkillFx.Burst(p + Vector3.up * 0.2f, 0.3f, 1.1f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Ring);
+        if (BodyOnly) WildDots.Kick(DrawnCaster.Feet - (Vector3)(back * 0.25f), back * 0.5f, 18, 3f, 0.9f);   // ぶつかった土けむり
+        else SkillFx.Burst(p + Vector3.up * 0.2f, 0.3f, 1.1f, SkillFx.A(Color.white, 0.8f), 0.2f, SkillFx.Ring);
         float t = 0f, dur = 0.15f, dist = 0.5f;
         while (t < dur)
         {

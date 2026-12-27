@@ -78,7 +78,13 @@ public class PrayerLightSkill : AutoSkillBase
         {
             enemyTarget = PickPlace();
             if (Tender != null) Tender.FolkPray(duration);
-            if (enemyTarget != null)
+            if (enemyTarget != null && BodyOnly)
+            {
+                // ★ 2026-12-26 コードで描く聖職者：体の糸がほどけて、相手のまわりに編まれる（光の線・予告の輪は出さない）
+                if (enemyRing != null) enemyRing.Close();
+                enemyRing = PrayerRingFx.Spawn(enemyTarget.position, enemyTarget, enemyTarget != CasterTransform ? CasterTransform : null, radius, duration * 0.95f);
+            }
+            else if (enemyTarget != null)
             {
                 enemyMark = SkillFx.WarnRing(enemyTarget.position, radius, SkillFx.A(color, 0.9f), duration, enemyTarget);
                 // ★ 2026-12-14 置く相手の足元に、祈りの魔法陣がための間に描かれていく（そのまま輪になる）
@@ -103,6 +109,8 @@ public class PrayerLightSkill : AutoSkillBase
 
     // ─── ★ 2026-12-14 ため：灯のペン ───
     MagicCircleFx enemyCircle, preCircle;
+    PrayerRingFx enemyRing;
+    protected override bool BodyOnly => IsEnemyCast && DrawnCaster != null;
     readonly List<SpriteRenderer> preLamps = new List<SpriteRenderer>();
     readonly List<SpriteRenderer> preHalos = new List<SpriteRenderer>();
     SpriteRenderer pen;
@@ -210,6 +218,7 @@ public class PrayerLightSkill : AutoSkillBase
     {
         ClearPre();
         if (enemyCircle != null) { enemyCircle.Close(); enemyCircle = null; }
+        if (enemyRing != null) { enemyRing.Close(); enemyRing = null; }
         if (slowKey != null && PlayerSlimeVisual.Current != null) PlayerSlimeVisual.Current.ClearMood(slowKey);
         slowKey = null;
         if (enemyMark != null) enemyMark.Close();
@@ -363,11 +372,13 @@ public class PrayerLightSkill : AutoSkillBase
         float healPerSecond = lv != null ? CalculateHeal(lv) : 4f;
         EnemyController target = at != null ? at.GetComponent<EnemyController>() : null;
         if (target != null) healPerSecond = Mathf.Max(healPerSecond, target.maxHP * (Tender != null ? 0.04f : enemyHealRatioPerSecond));
-        if (at != null && at != CasterTransform) SkillFx.Beam(CasterPosition + Vector3.up * 0.4f, pos, color, 0.35f);
+        if (BodyOnly && (enemyRing == null || enemyRing.Closing)) enemyRing = PrayerRingFx.Spawn(pos, at, null, radius, 0.3f);
+        if (at != null && at != CasterTransform && !BodyOnly) SkillFx.Beam(CasterPosition + Vector3.up * 0.4f, pos, color, 0.35f);
         GameObject obj = new GameObject("PrayerLight_Auto");
         obj.transform.position = pos;
         PrayerLightZone zone = obj.AddComponent<PrayerLightZone>();
-        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: Tender != null ? 0.75f : enemyDamageTaken, follow: Tender != null ? at : null, color: color, drawn: enemyCircle);
+        zone.Setup(caster, radius, duration, tickInterval, healPerSecond, damageTaken: Tender != null ? 0.75f : enemyDamageTaken, follow: Tender != null ? at : null, color: color, drawn: enemyCircle, ring: enemyRing);
+        enemyRing = null;
         if (Tender != null) { zone.keeper = Tender; Tender.FolkPrayed(); }   // 輪は治す仲間について行き、聖職者が倒れると消える
         enemyCircle = null;   // ためで描いた魔法陣がそのまま輪になる（時間で消える）
     }

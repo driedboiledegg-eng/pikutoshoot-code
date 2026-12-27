@@ -25,6 +25,14 @@ public class BearFigure : BallFigure
 
     public override Shot Motion(in Input i)
     {
+        Shot o = Move(i);
+        if (i.dead >= 0) return o;
+        o.release = i.rage; if (i.rage > .5) o.pose.light = -1;   // 怒っている間：毛が逆立ち、目が赤い
+        if (i.rage <= 0 && i.sinceRage < 1.6 && i.bite < 0 && i.rear <= 0) { o.pose.head = -.75 + .08 * Math.Sin(i.time * 9); o.pose.hy -= 1; o.pose.lean -= .06; }   // 解けた後：頭を下げて息をつく
+        return o;
+    }
+    Shot Move(in Input i)
+    {
         Shot o = new Shot { pose = Stand, yaw = Front, speed = Slow + 2, phase = i.phase };
         if (i.dead >= 0) { o.pose.hy = 8; o.pose.head = -.5; o.pose.light = 1; o.pose.drop = 1; o.speed = Normal; return o; }
         if (i.rear > 0)   // 荒熊の怒り
@@ -59,12 +67,14 @@ public class BearFigure : BallFigure
     static Rgb LegSkin(double a, double b, double c, double t) => NightSkin(a, b, c, t);
     static Rgb BodySkin(double a, double b, double c, double t) => b < -.55 ? Flat(Dark, t) : Flat(Fur, t);
     static Rgb ClawSkin(double a, double b, double c, double t) => Flat(Claw, t + .6);
+    static readonly Rgb Red = new Rgb(224, 52, 36);
+    static readonly Skin RedEye = (a, b, c, t) => Red, WhiteEye = (a, b, c, t) => Stare;
     static Rgb NoseSkin(double a, double b, double c, double t) => Black;
     static Rgb MouthSkin(double a, double b, double c, double t) => Mouth;
 
     public override void Draw(in Shot shot)
     {
-        Pose p = Begin(shot, out double _); BeginBalls();
+        Pose p = Begin(shot, out double _); BeginBalls(); double up1 = Clamp(shot.release, 0, 1);
         double r = Clamp(p.open, 0, 1), th = p.lean + r * 1.12, cl = Math.Cos(th), sl = Math.Sin(th); bool down = p.drop > .5;
         // 後ろ足の付け根を軸にして起きる
         double ax = p.hx - 9 + r * 3, ay = p.hy - 1 + p.jump; if (down) ay = p.hy;
@@ -96,7 +106,7 @@ public class BearFigure : BallFigure
         for (int s = -1; s <= 1; s += 2)   // 垂れた毛の束と、こぶの上の逆立った毛
         {
             for (int k = 0; k < 7; k++) { double f = 11.5 - k * 4.1, l = Mix(14, 10, k / 6.0) * (k % 2 == 0 ? 1 : .8); P a = C(f, 5 - k * .3, s * 6.8), b = C(f - 2.4, 5 - l, s * 8.6); b.y = Math.Max(b.y, 2.2); Lock(a, b, 3, Fur, k); }
-            for (int k = 0; k < 5; k++) Lock(C(11 - k * 3.6, 11 - k * .9, s * 2), C(6.5 - k * 4, 14.6 - k * 1.7 - k % 2, s * 3.8), 2.4, Fur, k + 1);
+            for (int k = 0; k < 5; k++) Lock(C(11 - k * 3.6, 11 - k * .9, s * 2), C(6.5 - k * 4 + 1.5 * up1, 14.6 - k * 1.7 - k % 2 + (6.5 - k * .5) * up1, s * (3.8 - 1.4 * up1)), 2.4 + .3 * up1, Fur, k + 1);
         }
         Dot(C(-17.4, 2.5), 1.7, LegSkin);
 
@@ -106,12 +116,12 @@ public class BearFigure : BallFigure
         double ca = Math.Cos(ha), sa = Math.Sin(ha); P H(double f, double h, double z) => new P(hd.x + f * ca - h * sa, hd.y + f * sa + h * ca, z);
         for (int s = -1; s <= 1; s += 2) { Ball(H(-1.6, 5, s * 5), 1.4, 2.3, 2.3, ha, 0, (a, b, c, t) => a > .2 && b < .45 && Math.Abs(c) < .6 ? Dark[0] : Flat(Fur, t)); }
         Ball(hd, 6.2, 5.6, 6.1, ha, 0, (a, b, c, t) => a < -.05 ? Flat(Fur, t) : NightSkin(a, b, c, t));
-        for (int k = 0; k < 9; k++) { double q = k * 2 * Math.PI / 9, u = Math.Cos(q), z = Math.Sin(q); Lock(H(-1.5, u * 4.4, z * 5.2), H(-6.5, u * 7.4 - 2.6, z * 8.6), 2.6, Fur, k); }   // 首のまわり
+        for (int k = 0; k < 9; k++) { double q = k * 2 * Math.PI / 9, u = Math.Cos(q), z = Math.Sin(q); Lock(H(-1.5, u * 4.4, z * 5.2), H(-6.5 - 1.2 * up1, u * (7.4 + 3 * up1) - 2.6 * (1 - up1), z * (8.6 + 2 * up1)), 2.6, Fur, k); }   // 首のまわり
         double gape = Clamp(p.draw, 0, 1);
         Ball(H(6, -1.2 + gape * .7, 0), 4.8, 2.5, 2.9, ha + gape * .12, 0, NightSkin);
         if (gape > .2) { Ball(H(4.6, -3 - gape * 2.2, 0), 3.8, 1.3, 2.4, ha - gape * .4, 0, NightSkin); Ball(H(5.4, -2.4 - gape * .9, 0), 3.2, .6 + gape * 1.2, 2.3, ha - gape * .2, 0, MouthSkin); for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) Dot(H(8.6 - k * 2, -2.7 + gape * .3, s * 1.9), .8, (a, b, c, t) => Stare); }
         Ball(H(10, -.1 + gape, 0), 1.4, 1.4, 1.9, ha, 0, NoseSkin);
-        if (p.light < .5) for (int s = -1; s <= 1; s += 2) Dot(H(4.9, 1.7, s * 3.1), .95, (a, b, c, t) => Stare);
+        if (p.light < .5) for (int s = -1; s <= 1; s += 2) Dot(H(4.9, 1.7, s * 3.1), .95 + .2 * up1, p.light < -.5 ? RedEye : WhiteEye);
         Ink();
         P e1 = H(5, 1.7, 4), e2 = H(5, 1.7, -4), m = H(11, -1.6, 0);
         Eye = At(e1.x * Size, e1.y * Size, e1.z * Size); Eye2 = At(e2.x * Size, e2.y * Size, e2.z * Size); Muzzle = At(m.x * Size, m.y * Size, 0);

@@ -3,17 +3,17 @@ using UnityEngine;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ★ 2026-12-26 1 章の動物の技に使う、ドットのかけら（docs/CHAPTER1_REWORK.md §34）
-//   落ち葉・羽・白い息。敵の絵と同じ細かさ（1 ユニット 48 ドット）で、位置もドットにそろえる。光らせない・ぼかさない
+//   落ち葉・羽・白い息・土・湯気・地面の爪跡。敵の絵と同じ細かさ（1 ユニット 48 ドット）で、位置もドットにそろえる。光らせない・ぼかさない
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 public class WildDots : MonoBehaviour
 {
-    public enum Kind { Leaf, Feather, Breath }
+    public enum Kind { Leaf, Feather, Breath, Earth, Gouge }
     const float Dot = 1f / 48f;
-    const int Most = 260;
+    const int Most = 300;
 
     class Piece
     {
-        public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint;
+        public SpriteRenderer sr; public Kind kind; public Vector2 at, v; public float life, age, flutter, fall, spin; public int tint; public bool steam;
         public Transform around; public float angle, rise, wide, tall, turn;   // 渦：この相手のまわりを回る
     }
     static WildDots one;
@@ -39,6 +39,37 @@ public class WildDots : MonoBehaviour
             Piece p = One.New(Kind.Breath, (Vector2)mouth + dir * 0.05f * i, 0.45f + 0.09f * i); if (p == null) return;
             p.v = dir * (0.35f + 0.16f * i) + new Vector2(Random.Range(-0.12f, 0.12f), 0.1f); p.fall = -0.5f;
         }
+    }
+    // 土：dir の向きへ跳ね上がって、重く落ちる
+    public static void Kick(Vector3 pos, Vector2 dir, int count, float speed, float spread = 0.5f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Piece p = One.New(Kind.Earth, (Vector2)pos + Random.insideUnitCircle * 0.1f, Random.Range(0.3f, 0.55f)); if (p == null) return;
+            p.v = (dir + Random.insideUnitCircle * spread) * speed * Random.Range(0.5f, 1.1f) + Vector2.up * speed * 0.45f; p.fall = 6.5f;
+        }
+    }
+    // 土の輪：地面を這って、reach まで広がる（縦 6 割の楕円）
+    public static void Wave(Vector3 pos, int count, float reach)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float a = (i + Random.value * 0.6f) * Mathf.PI * 2f / count; Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.6f);
+            Piece p = One.New(Kind.Earth, (Vector2)pos + d * 0.25f, Random.Range(0.42f, 0.55f)); if (p == null) return;
+            p.v = d * reach * 4.2f * Random.Range(0.92f, 1.05f); p.fall = 0f;
+        }
+    }
+    // 湯気：肩から、まっすぐ立ちのぼる
+    public static void Steam(Vector3 pos)
+    {
+        Piece p = One.New(Kind.Breath, (Vector2)pos, Random.Range(0.6f, 0.95f)); if (p == null) return;
+        p.steam = true; p.v = new Vector2(Random.Range(-0.12f, 0.12f), 1.1f); p.fall = -0.4f;
+    }
+    // 地面の爪跡：えぐれた土。seconds の間残る。left＝左の前足
+    public static void Gouge(Vector3 pos, bool left, float seconds)
+    {
+        Piece p = One.New(Kind.Gouge, pos, seconds); if (p == null) return;
+        p.tint = left ? 0 : 1; p.v = Vector2.zero; RenderLayers.Set(p.sr, "Shadow"); p.sr.sortingOrder = 4;
     }
     // 渦：body のまわりを回りながら立ちのぼり、体を隠していく。seconds の後は、Burst で弾けさせる
     public static void Swirl(Transform body, int index, int total, float seconds)
@@ -76,16 +107,16 @@ public class WildDots : MonoBehaviour
                 p.at = (Vector2)p.around.position + new Vector2(Mathf.Cos(p.angle) * wide, s * wide * 0.42f - 0.35f + p.rise * grow);
                 p.sr.sortingOrder = s < 0f ? 6 : 1;
             }
-            else
+            else if (p.kind != Kind.Gouge)
             {
                 p.v.y -= p.fall * dt; p.v *= Mathf.Exp(-(p.kind == Kind.Breath ? 2.2f : 3.2f) * dt);
-                p.at += p.v * dt; if (p.kind != Kind.Breath) p.at.x += Mathf.Sin(p.flutter * 0.8f) * 0.35f * dt;
+                p.at += p.v * dt; if (p.kind == Kind.Leaf || p.kind == Kind.Feather) p.at.x += Mathf.Sin(p.flutter * 0.8f) * 0.35f * dt;
             }
             Sprite[] set = Set(p.kind);
-            p.sr.sprite = p.kind == Kind.Breath ? set[Mathf.Min(set.Length - 1, (int)(k * set.Length))] : set[p.tint * 4 + ((int)p.flutter & 3)];
+            p.sr.sprite = p.kind == Kind.Breath ? set[Mathf.Min(3, (int)(k * 4)) + (p.steam ? 4 : 0)] : p.kind == Kind.Gouge ? set[p.tint] : set[p.tint * 4 + ((int)p.flutter & 3)];
             p.sr.transform.position = new Vector3(Mathf.Round(p.at.x / Dot) * Dot, Mathf.Round(p.at.y / Dot) * Dot, 0f);
             // 消える時は薄くせず、ちらついて消える（息だけは段で薄れる）
-            if (p.kind == Kind.Breath) p.sr.color = new Color(1f, 1f, 1f, k < 0.35f ? 0.8f : k < 0.7f ? 0.55f : 0.3f);
+            if (p.kind == Kind.Breath) p.sr.color = new Color(1f, 1f, 1f, (k < 0.35f ? 0.8f : k < 0.7f ? 0.55f : 0.3f) * (p.steam ? 0.7f : 1f));
             else p.sr.enabled = p.around != null || k < 0.75f || ((int)(p.age * 24f) & 1) == 0;
         }
     }
@@ -111,6 +142,15 @@ public class WildDots : MonoBehaviour
         new[] { "..bbb.", ".bcccb", "bcccb.", ".bbb.." },
         new[] { "..bb.b", ".b..b.", "b...b.", ".bb..b" },
         new[] { ".b...b", "......", "b...b.", "..b..." } };
+    static readonly string[][] EarthArt = { new[] { ".bcc.", "abbcb", "aabbb", ".aaa." }, new[] { ".bc", "abb", "aa." }, new[] { "..bc..", ".bbccb", "abbbbb", "aaabb.", ".aaa.." }, new[] { "bc", "ab" } };
+    static readonly string[][] GougeArt = {
+        new[] { "...b.....b.....b", "..ba....ba....ba", "..ba...bba....ba", ".baa...ba....baa", ".ba...baa....ba.", "baa...ba....baa.", "ba...baa....ba..", "ba...ba....baa..", "a....ba....ba...", ".....a.....a...." },
+        new[] { "b.....b.....b...", "ab....ab....ab..", "ab....abb...ab..", "aab....ab...aab.", ".ab....aab...ab.", ".aab....ab...aab", "..ab....aab...ab", "..aab....ab...ab", "...ab....ab....a", "....a.....a....." } };
+    static readonly Color32[][] EarthInk = {
+        new[] { new Color32(48, 36, 26, 255), new Color32(86, 66, 46, 255), new Color32(124, 100, 72, 255) },
+        new[] { new Color32(42, 32, 26, 255), new Color32(74, 56, 42, 255), new Color32(106, 84, 62, 255) },
+        new[] { new Color32(58, 44, 30, 255), new Color32(100, 78, 52, 255), new Color32(142, 116, 82, 255) } };
+    static readonly Color32[][] GougeInk = { new[] { new Color32(34, 25, 20, 255), new Color32(112, 90, 64, 255) } };
     static readonly Color32[][] LeafInk = {
         new[] { new Color32(70, 44, 26, 255), new Color32(128, 80, 38, 255), new Color32(178, 124, 58, 255) },
         new[] { new Color32(58, 46, 28, 255), new Color32(104, 86, 46, 255), new Color32(152, 130, 72, 255) },
@@ -120,8 +160,17 @@ public class WildDots : MonoBehaviour
         new[] { new Color32(24, 18, 34, 255), new Color32(50, 38, 70, 255), new Color32(96, 78, 126, 255) },
         new[] { new Color32(16, 16, 22, 255), new Color32(32, 34, 46, 255), new Color32(68, 72, 92, 255) } };
     static readonly Color32[][] BreathInk = { new[] { new Color32(150, 156, 160, 255), new Color32(186, 192, 194, 255), new Color32(224, 226, 222, 255) } };
-    static Sprite[] leaves, feathers, breaths;
-    static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : breaths ??= Make(BreathArt, BreathInk);
+    static Sprite[] leaves, feathers, breaths, earths, gouges;
+    static Sprite[] Set(Kind k) => k == Kind.Leaf ? leaves ??= Leaves() : k == Kind.Feather ? feathers ??= Make(FeatherArt, FeatherInk) : k == Kind.Earth ? earths ??= Make(EarthArt, EarthInk) : k == Kind.Gouge ? gouges ??= Make(GougeArt, GougeInk) : breaths ??= Puffs();
+    static Sprite[] Puffs()   // 息・湯気（湯気は大きい）
+    {
+        List<Sprite> l = new List<Sprite>(Make(BreathArt, BreathInk)); l.AddRange(Make(SteamArt, BreathInk)); return l.ToArray();
+    }
+    static readonly string[][] SteamArt = {
+        new[] { "..bbb..", ".bcccb.", "bcccccb", ".bcccb.", "..bb..." },
+        new[] { "..bbbb...", ".bccccbb.", "bcccccccb", "bbccccccb", ".bbccbbb.", "...bb...." },
+        new[] { "...bbb...", ".bbccc.b.", "bccc.cccb", ".cc...ccb", "bb.cc.bb.", "..bbb...." },
+        new[] { "..b...b..", ".b..b....", "....b..b.", "b.....b..", "...b....." } };
     static Sprite[] Leaves()   // 大きい葉 3 色・小さい葉 3 色
     {
         List<Sprite> l = new List<Sprite>(Make(LeafArt, LeafInk)); l.AddRange(Make(LeafSmall, LeafInk)); return l.ToArray();

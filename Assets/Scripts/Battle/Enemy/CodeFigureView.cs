@@ -61,6 +61,21 @@ public class CodeFigureView : MonoBehaviour
     public Vector3 PictureCenter => transform.position + new Vector3(0f, 26f / ppu, 0f) * grow;
     float packGoal, packUntil;
     public void Bristle(float k, float seconds) { packGoal = k; packUntil = Time.time + seconds; }   // 群猟：毛を逆立てる
+    // ★ 2026-12-26 熊の怒り・猪の突進（スキルから知らせる）
+    float rageUntil = -10f, backUntil = -10f, skidUntil = -10f, dazeUntil = -10f, steamIn;
+    public bool IsBear => figure is BearFigure;
+    public bool IsBoar => figure is BoarFigure;
+    public void Rage(float seconds) => rageUntil = Time.time + seconds;
+    public void Back(float seconds) => backUntil = Time.time + seconds;
+    public void Skid(float seconds) => skidUntil = Time.time + seconds;
+    public void Daze(float seconds) => dazeUntil = Time.time + seconds;
+    void Beasts(float dt)
+    {
+        bool rage = Time.time < rageUntil; input.rage = Mathf.MoveTowards((float)input.rage, rage ? 1f : 0f, dt / 0.3f); input.sinceRage = Time.time - rageUntil;
+        input.back = Time.time < backUntil; input.skid = Mathf.Max(0f, skidUntil - Time.time); input.daze = Mathf.Max(0f, dazeUntil - Time.time);
+        if (!rage || (steamIn -= dt) > 0f) return;
+        steamIn = 0.1f; for (int n = 0; n < 2; n++) WildDots.Steam(shown + new Vector3(Random.Range(-0.3f, 0.3f), Mathf.Max(0.6f, headTop * Random.Range(0.85f, 1f)), 0f) * grow);
+    }
     public float StepPhase => (float)(input.distance / figure.StepLength % 1);   // 足の運び（0〜1。0＝着いた所）
     [System.NonSerialized] public float enterAt = -1f, hide, enterAlpha = 1f;   // enterAlpha：影が霧の中に浮かんでくる時の透け具合
 
@@ -368,7 +383,7 @@ public class CodeFigureView : MonoBehaviour
         input.sinceTrick = clock - trickedAt;
         bool rear = parts.PoseNow == EnemyPartsVisual.SkillPose.RearUp, slammed = rear && parts.PoseReleased;   // 熊：荒熊の怒り
         if (slammed && input.rear > 0) rearedAt = clock;
-        input.rear = rear && !slammed ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
+        input.rear = rear && !slammed && clock - rearedAt > 1.5f ? Mathf.Max(0.01f, parts.PoseWind) : 0f;
         input.sinceRear = clock - rearedAt;
         bool howl = parts.PoseNow == EnemyPartsVisual.SkillPose.Howl;   // 狼：群猟の連携がたまった時
         if (howl && !howling) howledAt = clock;
@@ -386,6 +401,7 @@ public class CodeFigureView : MonoBehaviour
         if (woke && input.burst > 0) Waken();
         input.burst = waken && !woke ? Mathf.Max(0.01f, parts.PoseWind) : 0f; input.sinceBurst = clock - burstAt;
         if (figure is ChiefFigure) Kin(dt);
+        if (IsBear || IsBoar) Beasts(dt);
         bool hop = parts.PoseNow == EnemyPartsVisual.SkillPose.Hop;   // 野うさぎ：脱兎でよけて跳ぶ
         if (hop && !hopping) hoppedAt = clock;
         hopping = hop; input.sinceHop = clock - hoppedAt; input.ear = parts.earPerk;
@@ -427,7 +443,7 @@ public class CodeFigureView : MonoBehaviour
     // ★ 2026-12-26 四本足の動物の足の運び。熊は、前足が着くたびに土が舞う
     void Step(float dots)
     {
-        double before = input.phase; input.phase += dots / figure.Cycle(speed) / grow;
+        double before = input.phase; input.phase += (input.back ? -dots : dots) / figure.Cycle(speed) / grow;
         if (figure is BearFigure && System.Math.Floor(before * 2) != System.Math.Floor(input.phase * 2))
             SkillParticles.Burst(shown + new Vector3(-side * 0.3f, 0.02f, 0f), new Color(0.6f, 0.52f, 0.4f, 0.55f), 3, 0.7f, 0.35f, 0.09f, -0.1f);
     }

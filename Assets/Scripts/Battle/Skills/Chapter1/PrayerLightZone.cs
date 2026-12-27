@@ -10,14 +10,16 @@ public class PrayerLightZone : MonoBehaviour
     ParticleSystem motes;
     [System.NonSerialized] public EnemyController keeper;   // ★ 2026-12-26 祈った聖職者。倒れると輪も消える（無ければ時間まで残る）
     bool kept;
+    PrayerRingFx ring;
     MagicCircleFx circle;   // ★ 2026-12-14 残り時間で外の輪が減っていく
 
     public void Setup(ISkillCaster c, float r, float d, float tickInterval, float heal,
-                      float damageTaken, Transform follow, Color color, MagicCircleFx drawn = null)
+                      float damageTaken, Transform follow, Color color, MagicCircleFx drawn = null, PrayerRingFx ring = null)
     {
         caster = c; radius = r; duration = d; tick = Mathf.Max(0.1f, tickInterval);
         healPerSecond = heal; this.damageTaken = damageTaken; this.follow = follow; this.color = color;
 
+        this.ring = ring; if (ring != null) { ring.Light(follow == null); return; }   // ★ 2026-12-26 聖職者：編んだ糸の輪に灯がともる
         // 地面に聖なる魔法陣が展開し、中から光の粒が立ちのぼる
         // ★ 2026-12-14 ためで魔法陣を描いてある時は描かない（drawn）。無い時も、ぱっと開かず短く描く
         circle = drawn != null ? drawn : MagicCircleFx.Spawn(transform.position, r * 2f, color, MagicCircleTextures.Style.Holy, d, transform, buildTime: 0.35f);
@@ -32,8 +34,10 @@ public class PrayerLightZone : MonoBehaviour
         timer += Time.deltaTime;
         if (keeper != null) kept = true;
         if (kept && timer < duration && (keeper == null || keeper.IsDeadNow)) { timer = duration; if (circle != null) circle.Close(); }
+        if (timer >= duration && ring != null) ring.Close();
         if (timer >= duration) { if (timer >= duration + 1f) Destroy(gameObject); if (motes != null) { var m = motes.emission; m.enabled = false; } return; }
         if (circle != null) circle.SetRemain(1f - timer / duration);
+        if (ring != null) ring.SetRemain(1f - timer / duration);
 
         tickTimer += Time.deltaTime;
         if (tickTimer >= tick)
